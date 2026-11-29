@@ -2017,7 +2017,7 @@ impl Rule {
     /// The `subjects` half of [`Rule::validate`]: the filter names kinds a
     /// shim collects, beside the one table that hands this rule a subject.
     fn validate_subjects(&self) -> Result<()> {
-        const KINDS: [&str; 6] = ["text", "title", "path", "ref", "argv", "tool"];
+        const KINDS: [&str; 7] = ["text", "title", "path", "ref", "argv", "tool", "status"];
         let Some(kinds) = self.subjects.as_ref() else {
             return Ok(());
         };

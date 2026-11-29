@@ -10191,3 +10191,442 @@ fn a_text_guard_is_listed_at_guard_text_and_not_at_scan_text() {
         assert_eq!(code(&output), expected, "{args:?}: {}", stderr(&output));
     }
 }
+
+// ── the head commit's statuses, read on a merge ──────────────────────
+
+/// What a consuming repository writes to refuse a merge whose head commit's
+/// gate did not pass: the contexts on its `gh` table, and an ordinary rule
+/// saying which states may merge.
+const HEAD_STATUS_POLICY: &str = r#"
+[rule.merge-needs-passing-gate]
+message = "Merge only a head commit whose gate passed."
+require_regexp = '^success$'
+subjects = ["status"]
+command.before = ["gh pr merge", "gh api"]
+command.scope = "always"
+
+[[shim]]
+command = "gh"
+match = ["pr:merge", "api:*"]
+title_flags = ["-t", "--subject"]
+text_flags = ["-b", "--body"]
+collect = "head-status"
+contexts = ["gate/{repository}"]
+"#;
+
+/// A stub `gh` that is also the forge: it answers a pull request's head
+/// commit (`pr view --json headRefOid,url`, or the REST pull request), the
+/// statuses on that commit page by page out of `statuses-<page>.json`, and the
+/// merge message a squash composes. Each question is logged to `asked.log`;
+/// `forge-down` makes every one fail and `forge-garbage` makes every one
+/// answer something that is not JSON. Anything else -- the merge itself, the
+/// REST `PUT` included -- is the real command running.
+const GH_STATUS_STUB: &str = r#"#!/bin/sh
+here="$(dirname "$0")/.."
+case "$*" in
+  "pr view"*|"api graphql"*|"api repos/"*"/pulls/5"|"api repos/"*"/status?"*)
+    echo "$*" >> "$here/asked.log"
+    if [ -f "$here/forge-down" ]; then
+      echo "error connecting to api.github.com" >&2
+      exit 1
+    fi
+    if [ -f "$here/forge-garbage" ]; then
+      echo "<html>not json</html>"
+      exit 0
+    fi
+    case "$*" in
+      *headRefOid*) echo '{"headRefOid":"c0ffee","url":"https://github.com/acme/widget/pull/5"}' ;;
+      *"/status?"*) cat "$here/statuses-$(echo "$*" | sed 's/.*page=//').json" 2>/dev/null ||
+           echo '{"state":"pending","total_count":0,"statuses":[]}' ;;
+      "pr view"*) echo '{"id":"PR_stub"}' ;;
+      "api graphql"*) echo '{"data":{"node":{"viewerMergeHeadlineText":"Fix the cache (#5)","viewerMergeBodyText":""}}}' ;;
+      *) echo '{"head":{"sha":"d00d"},"base":{"repo":{"full_name":"acme/widget"}}}' ;;
+    esac
+    exit 0 ;;
+esac
+echo "gh ran: $*"
+"#;
+
+fn head_status_workspace(policy: &str) -> PathBuf {
+    let root = workspace(policy);
+    stub(&root, "gh", GH_STATUS_STUB);
+    root
+}
+
+/// The statuses [`GH_STATUS_STUB`] lists on one page, under a count of
+/// `total` across every page.
+fn posts_page(root: &Path, page: usize, total: usize, statuses: &[(&str, &str)]) {
+    let listed: Vec<serde_json::Value> = statuses
+        .iter()
+        .map(|(context, state)| serde_json::json!({"context": context, "state": state}))
+        .collect();
+    let answer = serde_json::json!({"state": "pending", "total_count": total, "statuses": listed});
+    std::fs::write(
+        root.join(format!("statuses-{page}.json")),
+        answer.to_string(),
+    )
+    .unwrap();
+}
+
+/// The statuses on the head commit, all on one page.
+fn posts(root: &Path, statuses: &[(&str, &str)]) {
+    posts_page(root, 1, statuses.len(), statuses);
+}
+
+const PR_MERGE: &[&str] = &["gh", "pr", "merge", "5", "--merge", "-t", "Fix", "-b", "ok"];
+
+#[test]
+fn a_pull_request_merge_runs_only_when_the_named_status_on_its_head_commit_is_success() {
+    let root = head_status_workspace(HEAD_STATUS_POLICY);
+    posts(
+        &root,
+        &[("lint", "failure"), ("gate/acme/widget", "success")],
+    );
+    let output = shim(&root, PR_MERGE);
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert!(
+        stdout(&output).contains("gh ran: pr merge 5"),
+        "{}",
+        stdout(&output)
+    );
+    // The head commit is the one the forge named, in the repository the pull
+    // request belongs to, and `{repository}` is that repository.
+    assert!(
+        asked(&root).contains("pr view 5 --json headRefOid,url"),
+        "{}",
+        asked(&root)
+    );
+    assert!(
+        asked(&root).contains("api repos/acme/widget/commits/c0ffee/status?per_page=100&page=1"),
+        "{}",
+        asked(&root)
+    );
+    assert!(
+        stderr(&output).contains("carries \"gate/acme/widget\" as success"),
+        "{}",
+        stderr(&output)
+    );
+
+    // Every other state, and no status at all, is refused by the policy's own
+    // rule, naming the state, and the merge never runs.
+    for (posted, state) in [
+        (None, "missing"),
+        (Some("pending"), "pending"),
+        (Some("failure"), "failure"),
+        (Some("error"), "error"),
+    ] {
+        match posted {
+            Some(posted) => posts(&root, &[("gate/acme/widget", posted)]),
+            None => posts(&root, &[("gate/acme/other", "success")]),
+        }
+        let output = shim(&root, PR_MERGE);
+        assert_eq!(code(&output), 1, "{state}: {}", stderr(&output));
+        assert!(!stdout(&output).contains("gh ran:"), "{state}");
+        assert!(
+            stderr(&output).contains(&format!(
+                "merge-needs-passing-gate: the status subject \"{state}\" does not satisfy"
+            )),
+            "{state}: {}",
+            stderr(&output)
+        );
+        // The way out is the gate, not the text of the merge.
+        assert!(
+            stderr(&output).contains("Fix the head commit's status,"),
+            "{state}: {}",
+            stderr(&output)
+        );
+    }
+
+    // `--auto` and a squash whose message the forge composes merge all the
+    // same, so they are held to the same status.
+    posts(&root, &[("gate/acme/widget", "failure")]);
+    for form in [
+        vec!["gh", "pr", "merge", "5", "--auto", "--squash"],
+        vec!["gh", "pr", "merge", "5", "--squash"],
+        vec![
+            "gh",
+            "pr",
+            "merge",
+            "-R",
+            "acme/widget",
+            "5",
+            "--admin",
+            "--merge",
+        ],
+    ] {
+        let output = shim(&root, &form);
+        assert_eq!(code(&output), 1, "{form:?}: {}", stderr(&output));
+        assert!(!stdout(&output).contains("gh ran:"), "{form:?}");
+    }
+    assert!(
+        asked(&root).contains("pr view 5 -R acme/widget --json headRefOid,url"),
+        "{}",
+        asked(&root)
+    );
+}
+
+#[test]
+fn a_rest_merge_call_is_held_to_the_same_status_as_gh_pr_merge() {
+    let root = head_status_workspace(HEAD_STATUS_POLICY);
+    for endpoint in [
+        "repos/acme/widget/pulls/5/merge",
+        "repos/{owner}/{repo}/pulls/5/merge",
+    ] {
+        let merge = [
+            "gh",
+            "api",
+            "-X",
+            "PUT",
+            endpoint,
+            "-f",
+            "merge_method=squash",
+        ];
+        for (posted, state) in [
+            (None, "missing"),
+            (Some("pending"), "pending"),
+            (Some("failure"), "failure"),
+            (Some("error"), "error"),
+        ] {
+            let _ = std::fs::remove_file(root.join("asked.log"));
+            match posted {
+                Some(posted) => posts(&root, &[("gate/acme/widget", posted)]),
+                None => posts(&root, &[]),
+            }
+            let output = shim(&root, &merge);
+            assert_eq!(code(&output), 1, "{endpoint} {state}: {}", stderr(&output));
+            assert!(!stdout(&output).contains("gh ran:"), "{endpoint} {state}");
+            assert!(
+                stderr(&output)
+                    .contains(&format!("the status subject \"{state}\" does not satisfy")),
+                "{endpoint} {state}: {}",
+                stderr(&output)
+            );
+        }
+        // The pull request is asked for through the same endpoint, placeholders
+        // and all, so `gh` fills them as it fills the merge's.
+        let pull = endpoint.trim_end_matches("/merge");
+        assert!(
+            asked(&root).contains(&format!("api {pull}\n")),
+            "{endpoint}: {}",
+            asked(&root)
+        );
+        assert!(
+            asked(&root).contains("api repos/acme/widget/commits/d00d/status?"),
+            "{endpoint}: {}",
+            asked(&root)
+        );
+
+        posts(&root, &[("gate/acme/widget", "success")]);
+        let output = shim(&root, &merge);
+        assert_eq!(code(&output), 0, "{endpoint}: {}", stderr(&output));
+        assert!(stdout(&output).contains("gh ran: api -X PUT"), "{endpoint}");
+    }
+
+    // A call that merges nothing reads no status: a GET of the merge endpoint
+    // asks whether the pull request was merged, and a PATCH of the pull request
+    // edits it.
+    let _ = std::fs::remove_file(root.join("asked.log"));
+    posts(&root, &[("gate/acme/widget", "failure")]);
+    for call in [
+        vec!["gh", "api", "repos/acme/widget/pulls/5/merge"],
+        vec![
+            "gh",
+            "api",
+            "-X",
+            "PATCH",
+            "repos/acme/widget/pulls/5",
+            "-f",
+            "body=ok",
+        ],
+    ] {
+        let output = shim(&root, &call);
+        assert_eq!(code(&output), 0, "{call:?}: {}", stderr(&output));
+        assert!(stdout(&output).contains("gh ran:"), "{call:?}");
+    }
+    assert!(!asked(&root).contains("/status?"), "{}", asked(&root));
+}
+
+#[test]
+fn a_policy_that_names_no_context_runs_every_merge_unchanged() {
+    // The collector with no contexts, and the table with no collector: neither
+    // asks the forge about a status, and a failed gate stops neither.
+    let without_contexts = HEAD_STATUS_POLICY.replace("contexts = [\"gate/{repository}\"]\n", "");
+    let without_collector = without_contexts.replace("collect = \"head-status\"\n", "");
+    for policy in [without_contexts, without_collector] {
+        let root = head_status_workspace(&policy);
+        posts(&root, &[("gate/acme/widget", "failure")]);
+        for merge in [
+            PR_MERGE.to_vec(),
+            vec!["gh", "api", "-X", "PUT", "repos/acme/widget/pulls/5/merge"],
+        ] {
+            let output = shim(&root, &merge);
+            assert_eq!(code(&output), 0, "{merge:?}: {}", stderr(&output));
+            assert!(stdout(&output).contains("gh ran:"), "{merge:?}");
+        }
+        assert!(asked(&root).is_empty(), "{policy}: {}", asked(&root));
+    }
+}
+
+#[test]
+fn a_status_that_could_not_be_read_is_exit_two_and_the_merge_never_runs() {
+    let rest = ["gh", "api", "-X", "PUT", "repos/acme/widget/pulls/5/merge"];
+    for (file, said) in [
+        ("forge-down", "error connecting to api.github.com"),
+        ("forge-garbage", "printed no JSON"),
+    ] {
+        let root = head_status_workspace(HEAD_STATUS_POLICY);
+        posts(&root, &[("gate/acme/widget", "success")]);
+        std::fs::write(root.join(file), "").unwrap();
+        for merge in [PR_MERGE, &rest] {
+            let output = shim(&root, merge);
+            assert_eq!(code(&output), 2, "{file} {merge:?}: {}", stderr(&output));
+            assert!(!stdout(&output).contains("gh ran:"), "{file} {merge:?}");
+            assert!(
+                stderr(&output).contains("could not read the head commit"),
+                "{file} {merge:?}: {}",
+                stderr(&output)
+            );
+            assert!(
+                stderr(&output).contains(said),
+                "{file}: {}",
+                stderr(&output)
+            );
+        }
+    }
+
+    // A state outside the four the forge defines is not read as any of them,
+    // and a count the pages do not reach is not read as a context missing.
+    let root = head_status_workspace(HEAD_STATUS_POLICY);
+    posts(&root, &[("gate/acme/widget", "skipped")]);
+    let output = shim(&root, PR_MERGE);
+    assert_eq!(code(&output), 2, "{}", stderr(&output));
+    assert!(
+        stderr(&output).contains("\"skipped\""),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!stdout(&output).contains("gh ran:"));
+
+    posts_page(&root, 1, 2, &[("lint", "success")]);
+    let output = shim(&root, PR_MERGE);
+    assert_eq!(code(&output), 2, "{}", stderr(&output));
+    assert!(
+        stderr(&output).contains("counted 2 statuses and listed 1"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!stdout(&output).contains("gh ran:"));
+}
+
+#[test]
+fn a_context_past_the_first_page_of_statuses_is_read_and_not_taken_for_missing() {
+    let root = head_status_workspace(HEAD_STATUS_POLICY);
+    let names: Vec<String> = (0..100).map(|index| format!("check/{index}")).collect();
+    let first: Vec<(&str, &str)> = names
+        .iter()
+        .map(|name| (name.as_str(), "success"))
+        .collect();
+    posts_page(&root, 1, 101, &first);
+    posts_page(&root, 2, 101, &[("gate/acme/widget", "success")]);
+    let output = shim(&root, PR_MERGE);
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert!(stdout(&output).contains("gh ran:"), "{}", stdout(&output));
+    assert!(asked(&root).contains("page=2"), "{}", asked(&root));
+}
+
+#[test]
+fn a_contexts_list_nothing_reads_is_refused_at_load() {
+    for (policy, said) in [
+        (
+            HEAD_STATUS_POLICY.replace("collect = \"head-status\"\n", ""),
+            "its `collect` is not \"head-status\"",
+        ),
+        (
+            HEAD_STATUS_POLICY.replace("gate/{repository}", "gate/{repo}"),
+            "carries a placeholder other than `{repository}`",
+        ),
+        (
+            HEAD_STATUS_POLICY.replace("gate/{repository}", " "),
+            "which is blank",
+        ),
+        (
+            HEAD_STATUS_POLICY.replace(
+                "match = [\"pr:merge\", \"api:*\"]",
+                "match = [\"pr:create\"]",
+            ),
+            "names neither `pr:merge` nor `api:*`",
+        ),
+        (
+            format!(
+                "{HEAD_STATUS_POLICY}\n[[shim]]\ncommand = \"git\"\nmatch = [\"push:*\"]\n\
+                 collect = \"head-status\"\n"
+            ),
+            "reads a pull request's head commit through `gh`",
+        ),
+    ] {
+        let root = head_status_workspace(&policy);
+        let output = shim(&root, PR_MERGE);
+        assert_eq!(code(&output), 2, "{said}: {}", stderr(&output));
+        assert!(
+            stderr(&output).contains(said),
+            "{said}: {}",
+            stderr(&output)
+        );
+        assert!(!stdout(&output).contains("gh ran:"), "{said}");
+    }
+}
+
+#[test]
+fn the_bundled_status_rule_arrives_from_published_text() {
+    // The same refusal with no rule of the repository's own: the set ships
+    // `merge-needs-passing-head-status`, and the table's contexts switch it on.
+    let policy = r#"
+owner = "acme"
+
+[inherit]
+sets = ["published-text"]
+
+[[shim]]
+command = "gh"
+match = ["pr:merge", "api:*"]
+title_flags = ["-t", "--subject"]
+text_flags = ["-b", "--body"]
+target = "git-remote"
+collect = "head-status"
+contexts = ["gate/{repository}"]
+
+[[shim]]
+command = "git"
+match = ["push:*"]
+"#;
+    let root = head_status_workspace(policy);
+    support::git(
+        &root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/acme/widget.git",
+        ],
+    );
+    // The machine's own private-owner list is not this case's to read.
+    let config = user_config(&root, None);
+    let config = config.to_str().unwrap();
+    let variables = [("XDG_CONFIG_HOME", config)];
+    posts(&root, &[("gate/acme/widget", "pending")]);
+    let output = shim_with(&root, PR_MERGE, &variables);
+    assert_eq!(code(&output), 1, "{}", stderr(&output));
+    assert!(
+        stderr(&output).contains(
+            "merge-needs-passing-head-status: the status subject \"pending\" does not satisfy"
+        ),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!stdout(&output).contains("gh ran:"));
+
+    posts(&root, &[("gate/acme/widget", "success")]);
+    let output = shim_with(&root, PR_MERGE, &variables);
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert!(stdout(&output).contains("gh ran:"), "{}", stdout(&output));
+}

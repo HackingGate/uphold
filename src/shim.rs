@@ -49,6 +49,7 @@ use crate::text::{Answer, Judgment, Verdict};
 
 mod checker;
 mod destination;
+pub(crate) mod head_status;
 
 pub(crate) use checker::pattern_finding;
 use checker::{consult, pattern_refusal};
@@ -371,6 +372,13 @@ pub(crate) enum Collect {
     /// TREE -- README, description, keywords, everything not excluded -- so the
     /// subject kinds are `text` for the metadata and `path` for the tree.
     NpmPackage,
+    /// The flags, as `flags` reads them, and on a merge the state of each
+    /// commit status `contexts` names on the head commit being merged. A
+    /// merge's text says nothing about whether the commit it lands passed a
+    /// gate, and the forge holds that answer: each named context's state is a
+    /// `status` subject, `missing` where the commit carries none, and the
+    /// policy's own rule decides which states may merge.
+    HeadStatus,
 }
 
 /// A flag vocabulary that holds only for the verbs it names.
@@ -507,6 +515,11 @@ pub(crate) struct Shim {
     pub unresolved: Unresolved,
     #[serde(default)]
     pub collect: Collect,
+    /// The commit-status contexts `collect = "head-status"` reads off a
+    /// merge's head commit. `{repository}` in one is the pull request's
+    /// `owner/name`. Empty reads nothing, and every merge runs as it did.
+    #[serde(default)]
+    pub contexts: Vec<String>,
     /// Flag vocabularies for verbs whose grammar differs from the table's.
     ///
     /// `target_flags` is deliberately not overridable: `-R`/`--repo` means the
@@ -3521,7 +3534,10 @@ impl Shim {
         let mut collected = effective.collect_flags(argv)?;
         self.drop_unsent(argv, &mut collected);
         match self.collect {
-            Collect::Flags => {}
+            // The status read is a forge round trip, asked after the
+            // credential and the scopes are judged and only where a rule will
+            // read the answer: see [`head_status::read`].
+            Collect::Flags | Collect::HeadStatus => {}
             Collect::GitRefs => {
                 collected.subjects = self.collect_git_refs(argv)?;
                 // Never hand git an editor: a message written in one passes
@@ -6368,9 +6384,10 @@ enum Fix {
     /// The credential: an invocation guard refused the account it runs as,
     /// and nothing else was asked.
     Credential,
-    /// The text, the destination, or both, by how many of the refusals were
-    /// about the destination.
-    Counted(usize),
+    /// The text, the destination, the head commit's status, or several, by
+    /// how many of the refusals were about the destination and how many about
+    /// a status: a gate that did not pass is not fixed by rewording the body.
+    Counted { destination: usize, status: usize },
 }
 
 /// Report every refusal one run collected, and the line that says what to fix.
@@ -6379,10 +6396,27 @@ fn refused(name: &str, refusals: &[String], fix: Fix) -> Exit {
         eprintln!("{name}: {refusal}");
     }
     let what = match fix {
-        Fix::Credential => "the credential",
-        Fix::Counted(0) => "the text",
-        Fix::Counted(destination) if destination == refusals.len() => "the destination",
-        Fix::Counted(_) => "the text and the destination",
+        Fix::Credential => String::from("the credential"),
+        Fix::Counted {
+            destination,
+            status,
+        } => {
+            let text = refusals.len().saturating_sub(destination + status);
+            let parts: Vec<&str> = [
+                (text, "the text"),
+                (status, "the head commit's status"),
+                (destination, "the destination"),
+            ]
+            .into_iter()
+            .filter(|(count, _)| *count > 0)
+            .map(|(_, part)| part)
+            .collect();
+            match parts.as_slice() {
+                [] => String::from("the text"),
+                [only] => (*only).to_owned(),
+                [first @ .., last] => format!("{} and {last}", first.join(", ")),
+            }
+        }
     };
     eprintln!("Nothing was published. Fix {what}, or override once with UPHOLD_ALLOW.");
     Exit::Violations
@@ -6576,6 +6610,8 @@ pub(crate) fn run(
     // both seams, and a reader told only one of the two goes and fixes half of
     // what is holding the command.
     let mut destination_refusals = 0usize;
+    // And how many were about the state of the commit a merge lands.
+    let mut status_refusals = 0usize;
 
     let mut collected = Collected::default();
     let mut any_applies = false;
@@ -6683,6 +6719,9 @@ pub(crate) fn run(
         }
         // What the forge holds of this text, before anything judges it.
         composed_read = held_text(shim, name, &words, &checkers, any_applies, &mut collected)?;
+        // The state of the commit a merge lands, where the table names the
+        // contexts to read.
+        head_status::read(shim, name, &words, &checkers, any_applies, &mut collected)?;
         // Where a checker judges the DESTINATION rather than the text.
         //
         // This is the seam's other question, and for a long time it had no
@@ -6890,6 +6929,9 @@ pub(crate) fn run(
                         rule,
                         record.ledger.get(start..).unwrap_or_default(),
                     ) {
+                        if subject.kind == head_status::KIND {
+                            status_refusals += 1;
+                        }
                         refusals.push(refusal.report);
                     }
                 }
@@ -6898,7 +6940,14 @@ pub(crate) fn run(
     }
 
     if crate::text::refusals(&record.ledger) > 0 {
-        return Ok(refused(name, &refusals, Fix::Counted(destination_refusals)));
+        return Ok(refused(
+            name,
+            &refusals,
+            Fix::Counted {
+                destination: destination_refusals,
+                status: status_refusals,
+            },
+        ));
     }
 
     // Exec through. A shim that checked and then did not run the command is a
@@ -6977,6 +7026,7 @@ mod tests {
             // The default, which is what the shipped policy leaves it at.
             unresolved: Unresolved::Refuse,
             collect: Collect::Flags,
+            contexts: Vec::new(),
             // No verb differs from the table here; every shim written
             // before `[[shim.verbs]]` existed is this case.
             verbs: Vec::new(),
@@ -7007,6 +7057,7 @@ mod tests {
             // The default, which is what the shipped policy leaves it at.
             unresolved: Unresolved::Refuse,
             collect: Collect::GitRefs,
+            contexts: Vec::new(),
             // No verb differs from the table here; every shim written
             // before `[[shim.verbs]]` existed is this case.
             verbs: Vec::new(),

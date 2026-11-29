@@ -112,7 +112,7 @@ destination, would be a rule looking at nothing and reporting clean.
 
 A pattern rule at this seam may also say **which subjects** it is asked about,
 with `subjects` — a list drawn from `text`, `title`, `path`, `ref`, `argv`,
-`tool` —
+`tool`, `status` —
 and the filter narrows every kind of checker the same way. Absent means every
 subject, which is every rule written before the field existed; `subjects`
 anywhere but beside `command.before` is refused, because nothing else hands a
@@ -2451,7 +2451,10 @@ publishes it as written.
 `scope = { command = { command = "..." } }` as the escape hatch — exit `0` to
 be in scope, for a question that is none of the other three (the doubly nested
 form is the enum's own spelling). `collect = "git-refs"` replaces the argv walk
-for `git`, whose published text is positional.
+for `git`, whose published text is positional. `collect = "head-status"` keeps
+the `gh` table's argv walk and adds, on a merge, the state of each commit status
+its `contexts` names on the head commit (see
+[A merge whose head commit did not pass](#a-merge-whose-head-commit-did-not-pass)).
 
 For `gh`, an explicit repository flag takes precedence over `GH_REPO`, which
 takes precedence over the current origin. An environment-selected destination
@@ -2870,6 +2873,93 @@ The refusal is a pattern rule's: the rule id, the subject kind and where it was
 found, and the rule's message, ending at the shim with `Fix the text`, and at
 the hook as the harness's `deny` document, naming the tool and the key.
 `UPHOLD_ALLOW=no-empty-merge-subject` stands it down for one invocation.
+
+### A merge whose head commit did not pass
+
+A gate that posts its result as a commit status on a pull request's head
+commit holds nothing by itself: where the forge has no branch protection to
+require that status, `gh pr merge` merges a pull request whose gate failed or
+never ran. `collect = "head-status"` on the `gh` table reads that status before
+the merge runs, and a pattern rule decides which states may merge:
+
+```toml
+[[shim]]
+command = "gh"
+match = ["pr:merge", "api:*"]
+collect = "head-status"
+contexts = ["gate/{repository}"]
+```
+
+**What is read.** On a merge, and only on a merge, the shim asks the forge for
+the pull request's head commit and the
+[combined status](https://docs.github.com/en/rest/commits/statuses) of that
+commit, which is the latest status per context, page by page up to the count the
+forge gives. Every question goes to the same `gh`, under the same environment,
+as the command it stands in front of, so it carries the credential the merge
+does. Two doors merge, and both are read:
+
+| invocation | the head commit and repository, from |
+|---|---|
+| `gh pr merge [<selector>] [-R <repo>] ...`, `--auto` and `--admin` included | `gh pr view [<selector>] [-R <repo>] --json headRefOid,url` |
+| `gh api` with a method other than GET (or a field) on `repos/<owner>/<repo>/pulls/<n>/merge`, in any spelling the endpoint takes: a whole URL, a leading slash, a query string, `{owner}`/`{repo}` placeholders | `gh api [--hostname <host>] repos/<owner>/<repo>/pulls/<n>` as written, so `gh` fills its placeholders as it fills the merge's; `head.sha` and `base.repo.full_name` |
+
+A `gh pr merge` given an inert flag (`--help`, `--disable-auto`, as the table
+names them) merges nothing and reads nothing, and so does a `gh api` GET of the
+merge endpoint.
+
+**The subjects.** Each context in `contexts` becomes one subject of kind
+`status`, in the order written. `{repository}` in a context is the pull
+request's `owner/name`. The value is the context's state as the forge reports
+it, `error`, `failure`, `pending` or `success`, or `missing` where the head
+commit carries no status under that context. A refusal of a `status` subject
+names the value (`the status subject "pending" does not satisfy "^success$"`),
+the shim prints each context's state on stderr before any rule is asked, and
+the closing line is `Fix the head commit's status`.
+
+**The judging is the policy's.** `published-text` ships
+`merge-needs-passing-head-status`, which lets only `success` merge:
+
+```toml
+[rule.merge-needs-passing-head-status]
+require_regexp = '^success$'
+subjects = ["status"]
+command.before = ["gh pr merge", "gh api"]
+command.scope = "always"
+```
+
+A repository that does not inherit the set writes the same rule under its own
+id, or a different pattern. `subjects = ["status"]` keeps the pattern off the
+merge's title and body, and every rule without a `subjects` list is handed the
+`status` subjects as well. `command.scope = "always"` keeps the rule asked on a
+private repository, the one most likely to lack branch protection.
+
+**No context, no read.** A table with no `contexts`, or none at all, collects no
+`status` subject and asks the forge nothing, so every merge runs as before. The
+read is also skipped where no rule in front of the invocation applies, or every
+such rule is switched off with `UPHOLD_ALLOW`.
+
+**A read that fails is exit `2`.** A `gh` that cannot be run or exits non-zero
+(no network, no credential, a rate limit, a pull request that does not exist),
+an answer that is not JSON or lacks the head commit, the repository, the
+status count or a status's context and state, a state outside the four, and
+pages that run out before the count the forge gave each refuse the merge with
+exit `2`, naming the question and the cause. None of them is read as a
+`missing` subject, and none as a pass.
+
+Each door is read only where the table's `match` stands in front of it, so a
+table that holds merges to a status names both `pr:merge` and `api:*`. The load
+refuses `contexts` beside any other `collect`, `contexts` on a table whose
+`match` names neither door, `collect = "head-status"` on a command other than
+`gh`, and a context that is blank or carries a placeholder other than
+`{repository}`.
+
+**Limits.** The head commit is read before the merge runs, so a push to the
+branch between the read and the merge lands a commit that was not read;
+`--match-head-commit <sha>` on `gh pr merge`, given the commit the shim
+reports, closes that window on the forge's side.
+A merge through `gh api graphql` (`mergePullRequest`), the web interface,
+another client, or the real `gh` run by its full path is not read. A commit's
+check runs (the Checks API) are not commit statuses and are not read.
 
 ### A ruling's citations
 

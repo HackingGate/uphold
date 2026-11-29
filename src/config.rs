@@ -2417,6 +2417,7 @@ pub(crate) fn load_text(root: &Path, policy_path: &Path, text: &str) -> Result<P
     validate_shim_commands(policy_path, &file.shims)?;
     validate_shim_verbs(policy_path, &file.shims)?;
     validate_shim_editor(policy_path, &file.shims)?;
+    validate_shim_contexts(policy_path, &file.shims)?;
     validate_shim_unresolved(policy_path, &rules, &file.shims)?;
     validate_shims(policy_path, &rules, &file.shims)?;
     let mut hooks = load_hooks(policy_path, &rules, Some(&file.shims), file.hooks.clone())?;
@@ -3174,6 +3175,76 @@ fn validate_shim_editor(policy_path: &Path, shims: &[crate::shim::Shim]) -> Resu
                          \"interactive\". The list names flags that take an offered editor away, \
                          and nothing here offers one, so it is read by nothing.",
                         shim.command
+                    ),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `contexts` is read by one collector, on one command, and in one spelling.
+///
+/// The list names commit-status contexts `collect = "head-status"` reads off a
+/// merge's head commit. Beside any other collector it is read by nothing, and
+/// on a command other than `gh` there is no merge this tool knows how to ask
+/// about. A context that is blank, or that carries a placeholder other than
+/// `{repository}`, is a name no status is ever posted under, so the merge it
+/// was written to hold would be refused forever as `missing` for a typo.
+fn validate_shim_contexts(policy_path: &Path, shims: &[crate::shim::Shim]) -> Result<()> {
+    use crate::shim::Collect;
+    for shim in shims {
+        if !shim.contexts.is_empty() && shim.collect != Collect::HeadStatus {
+            return Err(Fatal::at(
+                policy_path,
+                format!(
+                    "the `[[shim]]` for {:?} writes `contexts` and its `collect` is not \
+                     \"head-status\", so nothing reads the statuses it names. Write \
+                     `collect = \"head-status\"`, or take the list off.",
+                    shim.command
+                ),
+            ));
+        }
+        if shim.collect == Collect::HeadStatus && shim.command != "gh" {
+            return Err(Fatal::at(
+                policy_path,
+                format!(
+                    "the `[[shim]]` for {:?} writes `collect = \"head-status\"`, which reads a \
+                     pull request's head commit through `gh`, and this table stands in front of \
+                     another command.",
+                    shim.command
+                ),
+            ));
+        }
+        // A list no merge reaches: the table stands in front of neither door.
+        let doors = ["*", "pr:*", "pr:merge", "api:*"];
+        if !shim.contexts.is_empty()
+            && !shim
+                .match_
+                .iter()
+                .any(|entry| doors.contains(&entry.as_str()))
+        {
+            return Err(Fatal::at(
+                policy_path,
+                format!(
+                    "the `[[shim]]` for {:?} names `contexts` and its `match` names neither \
+                     `pr:merge` nor `api:*`, so the shim stands in front of no merge and the \
+                     statuses are read by nothing. Add both to `match`.",
+                    shim.command
+                ),
+            ));
+        }
+        for context in &shim.contexts {
+            let rest = context.replace(crate::shim::head_status::PLACEHOLDER, "");
+            if context.trim().is_empty() || rest.contains(['{', '}']) {
+                return Err(Fatal::at(
+                    policy_path,
+                    format!(
+                        "the `[[shim]]` for {:?} names the context {context:?}, which is blank \
+                         or carries a placeholder other than `{}`. No status is posted under \
+                         such a name, so every merge would be refused as missing it.",
+                        shim.command,
+                        crate::shim::head_status::PLACEHOLDER
                     ),
                 ));
             }
@@ -5554,6 +5625,7 @@ mod tests {
             arrived,
             [
                 "citations-linked",
+                "merge-needs-passing-head-status",
                 "no-empty-merge-subject",
                 "no-published-host-identity",
                 "no-published-markers",

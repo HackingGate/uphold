@@ -404,7 +404,12 @@ examples.
 **`git` is why a shim is not just a flag table.** Its published text is
 *positional* (`git push origin fix/acme-outage` puts that name on a public
 forge), so `collect = "git-refs"` replaces the argv walk rather than forking the
-shim.
+shim. A merge's subject is not in its argv either: whether the commit it lands
+passed a gate is a fact the forge holds, so `collect = "head-status"` reads the
+named commit statuses off the head commit (`shim::head_status`), after the
+credential and the scopes are judged and only where a rule will read them, and
+hands each state to the rules as a `status` subject. Which states may merge is
+a pattern rule's to say, not the collector's.
 
 ### Publication adapter boundaries
 

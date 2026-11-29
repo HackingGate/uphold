@@ -30,6 +30,11 @@
           "const": "npm-package",
           "description": "A package's metadata and its tree. What `npm publish` sends is a FILE\nTREE -- README, description, keywords, everything not excluded -- so the\nsubject kinds are `text` for the metadata and `path` for the tree.",
           "type": "string"
+        },
+        {
+          "const": "head-status",
+          "description": "The flags, as `flags` reads them, and on a merge the state of each\ncommit status `contexts` names on the head commit being merged. A\nmerge's text says nothing about whether the commit it lands passed a\ngate, and the forge holds that answer: each named context's state is a\n`status` subject, `missing` where the commit carries none, and the\npolicy's own rule decides which states may merge.",
+          "type": "string"
         }
       ]
     },
@@ -520,6 +525,14 @@
         "command": {
           "description": "The command this stands in front of.",
           "type": "string"
+        },
+        "contexts": {
+          "default": [],
+          "description": "The commit-status contexts `collect = \"head-status\"` reads off a\nmerge's head commit. `{repository}` in one is the pull request's\n`owner/name`. Empty reads nothing, and every merge runs as it did.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "editor": {
           "$ref": "#/$defs/Editor",
