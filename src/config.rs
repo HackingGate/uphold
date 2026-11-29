@@ -3235,16 +3235,25 @@ fn validate_shim_contexts(policy_path: &Path, shims: &[crate::shim::Shim]) -> Re
             ));
         }
         for context in &shim.contexts {
-            let rest = context.replace(crate::shim::head_status::PLACEHOLDER, "");
+            let placeholders = crate::shim::head_status::PLACEHOLDERS;
+            let rest = placeholders
+                .iter()
+                .fold(context.clone(), |rest, placeholder| {
+                    rest.replace(placeholder, "")
+                });
             if context.trim().is_empty() || rest.contains(['{', '}']) {
                 return Err(Fatal::at(
                     policy_path,
                     format!(
                         "the `[[shim]]` for {:?} names the context {context:?}, which is blank \
-                         or carries a placeholder other than `{}`. No status is posted under \
+                         or carries a placeholder other than {}. No status is posted under \
                          such a name, so every merge would be refused as missing it.",
                         shim.command,
-                        crate::shim::head_status::PLACEHOLDER
+                        placeholders
+                            .iter()
+                            .map(|placeholder| format!("`{placeholder}`"))
+                            .collect::<Vec<String>>()
+                            .join(", ")
                     ),
                 ));
             }

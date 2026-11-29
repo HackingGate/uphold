@@ -517,7 +517,8 @@ pub(crate) struct Shim {
     pub collect: Collect,
     /// The commit-status contexts `collect = "head-status"` reads off a
     /// merge's head commit. `{repository}` in one is the pull request's
-    /// `owner/name`. Empty reads nothing, and every merge runs as it did.
+    /// `owner/name`, `{owner}` and `{name}` its two halves. Empty reads
+    /// nothing, and every merge runs as it did.
     #[serde(default)]
     pub contexts: Vec<String>,
     /// Flag vocabularies for verbs whose grammar differs from the table's.

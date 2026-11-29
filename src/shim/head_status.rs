@@ -35,9 +35,24 @@ const MISSING: &str = "missing";
 /// The states a commit status takes, and nothing else is read as one.
 const STATES: &[&str] = &["error", "failure", "pending", "success"];
 
-/// The placeholder a context is written with for the pull request's
-/// `owner/name`.
-pub(crate) const PLACEHOLDER: &str = "{repository}";
+/// The placeholders a context may be written with: the pull request's base
+/// repository as `owner/name`, and each half of that name on its own. A gate
+/// that posts `gate/<name>` names the repository the way its own recorder
+/// does, and a placeholder that could only spell `owner/name` would refuse
+/// every merge as missing that context.
+pub(crate) const PLACEHOLDERS: &[&str] = &["{repository}", "{owner}", "{name}"];
+
+/// `context` with each placeholder filled from `repository`, `owner/name`.
+fn filled(context: &str, repository: &str) -> String {
+    let (owner, name) = repository.split_once('/').unwrap_or((repository, ""));
+    // In the order `PLACEHOLDERS` lists them.
+    PLACEHOLDERS
+        .iter()
+        .zip([repository, owner, name])
+        .fold(context.to_owned(), |filled, (placeholder, value)| {
+            filled.replace(placeholder, value)
+        })
+}
 
 /// The largest page the combined-status endpoint hands back.
 const PAGE: usize = 100;
@@ -117,7 +132,7 @@ pub(super) fn read(
     let head = merge.head(name, &shim.contexts)?;
     let states = statuses(name, &head, &shim.contexts)?;
     for context in &shim.contexts {
-        let context = context.replace(PLACEHOLDER, &head.repository);
+        let context = filled(context, &head.repository);
         let state = states.get(&context).map_or(MISSING, String::as_str);
         eprintln!(
             "{name}: the head commit {} of {} carries {context:?} as {state}.",
@@ -437,6 +452,17 @@ mod tests {
         );
         assert_eq!(absolute_base("repos/acme/widget/pulls/5"), "");
         assert_eq!(absolute_base("/repos/acme/widget/pulls/5"), "");
+    }
+
+    #[test]
+    fn a_context_is_filled_from_the_repository_and_each_half_of_its_name() {
+        assert_eq!(
+            filled("gate/{repository}", "acme/widget"),
+            "gate/acme/widget"
+        );
+        assert_eq!(filled("gate/{name}", "acme/widget"), "gate/widget");
+        assert_eq!(filled("{owner}/ci", "acme/widget"), "acme/ci");
+        assert_eq!(filled("lint", "acme/widget"), "lint");
     }
 
     #[test]

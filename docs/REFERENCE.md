@@ -2887,7 +2887,7 @@ the merge runs, and a pattern rule decides which states may merge:
 command = "gh"
 match = ["pr:merge", "api:*"]
 collect = "head-status"
-contexts = ["gate/{repository}"]
+contexts = ["gate/{name}"]
 ```
 
 **What is read.** On a merge, and only on a merge, the shim asks the forge for
@@ -2911,8 +2911,10 @@ merge endpoint with any method but `PUT`: a GET reads, and its fields are a
 query.
 
 **The subjects.** Each context in `contexts` becomes one subject of kind
-`status`, in the order written. `{repository}` in a context is the pull
-request's `owner/name`. The value is the context's state as the forge reports
+`status`, in the order written. Three placeholders name the pull request's
+base repository: `{repository}` is its full `owner/name`, `{owner}` the half
+before the `/` and `{name}` the half after it, so a gate that posts
+`gate/<name>` is named `gate/{name}`. The value is the context's state as the forge reports
 it, `error`, `failure`, `pending` or `success`, or `missing` where the head
 commit carries no status under that context. A refusal of a `status` subject
 names the value (`the status subject "pending" does not satisfy "^success$"`),
@@ -2960,7 +2962,7 @@ table that holds merges to a status names both `pr:merge` and `api:*`. The load
 refuses `contexts` beside any other `collect`, `contexts` on a table whose
 `match` names neither door, `collect = "head-status"` on a command other than
 `gh`, and a context that is blank or carries a placeholder other than
-`{repository}`.
+`{repository}`, `{owner}` and `{name}`.
 
 **Limits.** The head commit is read before the merge runs, so a push to the
 branch between the read and the merge lands a commit that was not read;
