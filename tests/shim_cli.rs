@@ -10224,7 +10224,7 @@ contexts = ["gate/{repository}"]
 const GH_STATUS_STUB: &str = r#"#!/bin/sh
 here="$(dirname "$0")/.."
 case "$*" in
-  "pr view"*|"api graphql"*|"api repos/"*"/pulls/5"|"api repos/"*"/status?"*)
+  "pr view"*|"api graphql"*|"api "*"/pulls/5"|"api "*"/status?"*)
     echo "$*" >> "$here/asked.log"
     if [ -f "$here/forge-down" ]; then
       echo "error connecting to api.github.com" >&2
@@ -10297,7 +10297,9 @@ fn a_pull_request_merge_runs_only_when_the_named_status_on_its_head_commit_is_su
         asked(&root)
     );
     assert!(
-        asked(&root).contains("api repos/acme/widget/commits/c0ffee/status?per_page=100&page=1"),
+        asked(&root).contains(
+            "api --hostname github.com repos/acme/widget/commits/c0ffee/status?per_page=100&page=1"
+        ),
         "{}",
         asked(&root)
     );
@@ -10429,6 +10431,25 @@ fn a_rest_merge_call_is_held_to_the_same_status_as_gh_pr_merge() {
     posts(&root, &[("gate/acme/widget", "failure")]);
     for call in [
         vec!["gh", "api", "repos/acme/widget/pulls/5/merge"],
+        // An explicit GET sends its fields as a query, and reads.
+        vec![
+            "gh",
+            "api",
+            "-X",
+            "GET",
+            "repos/acme/widget/pulls/5/merge",
+            "-f",
+            "probe=1",
+        ],
+        // Fields with no method are a POST, which the merge endpoint does
+        // not merge on.
+        vec![
+            "gh",
+            "api",
+            "repos/acme/widget/pulls/5/merge",
+            "-f",
+            "merge_method=squash",
+        ],
         vec![
             "gh",
             "api",
@@ -10629,4 +10650,83 @@ match = ["push:*"]
     let output = shim_with(&root, PR_MERGE, &variables);
     assert_eq!(code(&output), 0, "{}", stderr(&output));
     assert!(stdout(&output).contains("gh ran:"), "{}", stdout(&output));
+}
+
+#[test]
+fn the_status_is_asked_for_on_the_host_the_pull_request_is_on() {
+    // `-R` names github.com while `GH_HOST` names another forge: the pull
+    // request answers from github.com, and its statuses are read there too,
+    // not from the ambient default host.
+    let root = head_status_workspace(HEAD_STATUS_POLICY);
+    posts(&root, &[("gate/acme/widget", "success")]);
+    let output = shim_with(
+        &root,
+        &[
+            "gh",
+            "pr",
+            "merge",
+            "-R",
+            "github.com/acme/widget",
+            "5",
+            "--merge",
+            "-t",
+            "Fix",
+            "-b",
+            "ok",
+        ],
+        &[("GH_HOST", "forge.example.test")],
+    );
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert!(
+        asked(&root).contains("api --hostname github.com repos/acme/widget/commits/c0ffee/status?"),
+        "{}",
+        asked(&root)
+    );
+
+    // An absolute merge endpoint names its own host, and the statuses are
+    // asked for under the same prefix.
+    let _ = std::fs::remove_file(root.join("asked.log"));
+    let output = shim(
+        &root,
+        &[
+            "gh",
+            "api",
+            "-X",
+            "PUT",
+            "https://forge.example.test/api/v3/repos/acme/widget/pulls/5/merge",
+        ],
+    );
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert!(
+        asked(&root).contains(
+            "api https://forge.example.test/api/v3/repos/acme/widget/commits/d00d/status?"
+        ),
+        "{}",
+        asked(&root)
+    );
+}
+
+#[test]
+fn no_status_is_read_where_the_only_rule_judging_it_is_switched_off() {
+    // A text rule still stands in front of the merge; the status rule is
+    // switched off for this run, so nothing would judge a status and the
+    // forge is not asked -- not even when it is down.
+    let policy = format!(
+        "{HEAD_STATUS_POLICY}\n[rule.no-wip-subject]\nmessage = \"no draft subject\"\nregexp = '^W[I]P'\n\
+         subjects = [\"title\"]\ncommand.before = [\"gh pr merge\"]\ncommand.scope = \"always\"\n"
+    );
+    let root = head_status_workspace(&policy);
+    std::fs::write(root.join("forge-down"), "").unwrap();
+    let output = shim_with(
+        &root,
+        PR_MERGE,
+        &[("UPHOLD_ALLOW", "merge-needs-passing-gate")],
+    );
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert!(stdout(&output).contains("gh ran:"), "{}", stdout(&output));
+    assert!(!asked(&root).contains("/status?"), "{}", asked(&root));
+
+    // With it on, the same forge is asked and its silence is exit 2.
+    let output = shim(&root, PR_MERGE);
+    assert_eq!(code(&output), 2, "{}", stderr(&output));
 }

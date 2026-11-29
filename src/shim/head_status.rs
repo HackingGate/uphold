@@ -19,8 +19,9 @@
 
 use std::collections::BTreeMap;
 
+use super::destination::{CommandContext, effective_scope};
 use super::{ApiCall, Collect, Collected, Operands, Shim, Silence, Subject, Withheld, gh_json};
-use crate::config::Rule;
+use crate::config::{Policy, Rule};
 use crate::error::{Fatal, Result};
 
 /// The subject kind a context's state is collected as.
@@ -58,32 +59,54 @@ enum Merge {
 struct Head {
     sha: String,
     repository: String,
-    /// The host to ask, where it is not the one `gh` asks by default.
+    /// The host to ask, named whenever the forge's answer said which: `gh`
+    /// otherwise asks its ambient default (`GH_HOST`), which need not be the
+    /// host the pull request is on.
     hostname: Option<String>,
+    /// What an absolute endpoint puts in front of `repos/`, so the statuses
+    /// are asked for where the pull request was; empty for a relative one.
+    base: String,
 }
 
 /// Add a `status` subject for each context the table names, where this
 /// invocation merges a pull request.
 ///
 /// Asked only where a rule will read the answer, the way the composed merge
-/// message is: a forge round trip for a subject nobody judges is a network
-/// call made for nothing, and a forge that is down would then refuse a merge
-/// nothing checks. Where it IS asked and the forge cannot answer, the answer is
-/// exit 2: a status that could not be read is not a status that passed.
+/// message is: some rule that names `status` in its `subjects`, is not
+/// switched off, and whose scope holds here. A forge round trip for a subject
+/// nobody judges is a network call made for nothing, and a forge that is down
+/// would then refuse a merge nothing checks. Where it IS asked and the forge
+/// cannot answer, the answer is exit 2: a status that could not be read is not
+/// a status that passed.
 pub(super) fn read(
     shim: &Shim,
-    name: &str,
     words: &[String],
     checkers: &[&Rule],
-    any_applies: bool,
+    scopes: &mut CommandContext<'_>,
+    policy: &Policy,
     collected: &mut Collected,
 ) -> Result<()> {
     if shim.collect != Collect::HeadStatus || shim.contexts.is_empty() {
         return Ok(());
     }
-    if !any_applies || checkers.iter().all(|rule| crate::guard::bypassed(&rule.id)) {
+    let mut judged = false;
+    for rule in checkers {
+        let names_status = rule
+            .subjects
+            .as_ref()
+            .is_some_and(|kinds| kinds.iter().any(|kind| kind == KIND));
+        if !names_status || crate::guard::bypassed(&rule.id) {
+            continue;
+        }
+        if scopes.holds(effective_scope(rule, shim), policy)? {
+            judged = true;
+            break;
+        }
+    }
+    if !judged {
         return Ok(());
     }
+    let name = shim.command.as_str();
     // `--help` and `--disable-auto` merge nothing.
     if collected.withheld == Withheld::Everything {
         return Ok(());
@@ -120,7 +143,13 @@ fn merge(shim: &Shim, name: &str, words: &[String]) -> Result<Option<Merge>> {
                  Nothing was merged"
             ))
         })?;
-        if !call.publishes() {
+        // Only a PUT merges: `-X GET` with fields sends them as a query and
+        // reads, and a POST to the merge endpoint is not a merge either.
+        if !call
+            .method
+            .as_deref()
+            .is_some_and(|method| method.eq_ignore_ascii_case("PUT"))
+        {
             return Ok(None);
         }
         return Ok(call
@@ -208,7 +237,8 @@ impl Merge {
                 Ok(Head {
                     sha: sha.to_owned(),
                     repository,
-                    hostname: (!crate::git::is_github_host(&host)).then_some(host),
+                    hostname: Some(host),
+                    base: String::new(),
                 })
             }
             Self::Rest { pull, hostname } => {
@@ -238,10 +268,25 @@ impl Merge {
                     sha: sha.to_owned(),
                     repository: repository.to_owned(),
                     hostname: hostname.clone(),
+                    base: absolute_base(pull),
                 })
             }
         }
     }
+}
+
+/// What an absolute endpoint puts in front of its `repos/` segment --
+/// `https://forge.example.test/api/v3/` -- or nothing for a relative one,
+/// which `gh` sends to the host it selects.
+fn absolute_base(endpoint: &str) -> String {
+    if !endpoint.contains("://") {
+        return String::new();
+    }
+    endpoint
+        .find("/repos/")
+        .and_then(|at| endpoint.get(..=at))
+        .unwrap_or_default()
+        .to_owned()
 }
 
 /// The host and `owner/name` of a pull request's web url,
@@ -279,8 +324,8 @@ fn statuses(name: &str, head: &Head, contexts: &[String]) -> Result<BTreeMap<Str
     let mut expected: Option<usize> = None;
     for page in 1_usize.. {
         let endpoint = format!(
-            "repos/{}/commits/{}/status?per_page={PAGE}&page={page}",
-            head.repository, head.sha
+            "{}repos/{}/commits/{}/status?per_page={PAGE}&page={page}",
+            head.base, head.repository, head.sha
         );
         let mut ask = vec!["api"];
         if let Some(host) = head.hostname.as_deref() {
@@ -382,6 +427,16 @@ mod tests {
         ] {
             assert_eq!(pull_of_merge(endpoint), None, "{endpoint}");
         }
+    }
+
+    #[test]
+    fn an_absolute_endpoint_keeps_its_host_and_a_relative_one_has_none() {
+        assert_eq!(
+            absolute_base("https://forge.example.test/api/v3/repos/acme/widget/pulls/5"),
+            "https://forge.example.test/api/v3/"
+        );
+        assert_eq!(absolute_base("repos/acme/widget/pulls/5"), "");
+        assert_eq!(absolute_base("/repos/acme/widget/pulls/5"), "");
     }
 
     #[test]

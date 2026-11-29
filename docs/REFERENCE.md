@@ -2896,16 +2896,19 @@ the pull request's head commit and the
 commit, which is the latest status per context, page by page up to the count the
 forge gives. Every question goes to the same `gh`, under the same environment,
 as the command it stands in front of, so it carries the credential the merge
-does. Two doors merge, and both are read:
+does. The statuses are asked for on the host the pull request answered from:
+`--hostname` with the host of its url for `gh pr merge`, and the same absolute
+prefix for a REST call written as a whole URL. Two doors merge, and both are read:
 
 | invocation | the head commit and repository, from |
 |---|---|
 | `gh pr merge [<selector>] [-R <repo>] ...`, `--auto` and `--admin` included | `gh pr view [<selector>] [-R <repo>] --json headRefOid,url` |
-| `gh api` with a method other than GET (or a field) on `repos/<owner>/<repo>/pulls/<n>/merge`, in any spelling the endpoint takes: a whole URL, a leading slash, a query string, `{owner}`/`{repo}` placeholders | `gh api [--hostname <host>] repos/<owner>/<repo>/pulls/<n>` as written, so `gh` fills its placeholders as it fills the merge's; `head.sha` and `base.repo.full_name` |
+| `gh api -X PUT` on `repos/<owner>/<repo>/pulls/<n>/merge`, in any spelling the endpoint takes: a whole URL, a leading slash, a query string, `{owner}`/`{repo}` placeholders | `gh api [--hostname <host>] repos/<owner>/<repo>/pulls/<n>` as written, so `gh` fills its placeholders as it fills the merge's; `head.sha` and `base.repo.full_name` |
 
 A `gh pr merge` given an inert flag (`--help`, `--disable-auto`, as the table
-names them) merges nothing and reads nothing, and so does a `gh api` GET of the
-merge endpoint.
+names them) merges nothing and reads nothing, and so does a `gh api` call on the
+merge endpoint with any method but `PUT`: a GET reads, and its fields are a
+query.
 
 **The subjects.** Each context in `contexts` becomes one subject of kind
 `status`, in the order written. `{repository}` in a context is the pull
@@ -2921,6 +2924,11 @@ the closing line is `Fix the head commit's status`.
 
 ```toml
 [rule.merge-needs-passing-head-status]
+message = """
+Merge a pull request whose head commit passed: every status context the `gh`
+table's `contexts` names must be `success` on that commit. Run the gate that
+posts it, or wait for the one that is pending.
+"""
 require_regexp = '^success$'
 subjects = ["status"]
 command.before = ["gh pr merge", "gh api"]
@@ -2935,8 +2943,9 @@ private repository, the one most likely to lack branch protection.
 
 **No context, no read.** A table with no `contexts`, or none at all, collects no
 `status` subject and asks the forge nothing, so every merge runs as before. The
-read is also skipped where no rule in front of the invocation applies, or every
-such rule is switched off with `UPHOLD_ALLOW`.
+read is also skipped unless some rule in front of the invocation names `status`
+in its `subjects`, is not switched off with `UPHOLD_ALLOW`, and has a scope that
+holds; a rule with no `subjects` list does not count.
 
 **A read that fails is exit `2`.** A `gh` that cannot be run or exits non-zero
 (no network, no credential, a rate limit, a pull request that does not exist),

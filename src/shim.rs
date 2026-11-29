@@ -6721,7 +6721,7 @@ pub(crate) fn run(
         composed_read = held_text(shim, name, &words, &checkers, any_applies, &mut collected)?;
         // The state of the commit a merge lands, where the table names the
         // contexts to read.
-        head_status::read(shim, name, &words, &checkers, any_applies, &mut collected)?;
+        head_status::read(shim, &words, &checkers, &mut scopes, policy, &mut collected)?;
         // Where a checker judges the DESTINATION rather than the text.
         //
         // This is the seam's other question, and for a long time it had no
