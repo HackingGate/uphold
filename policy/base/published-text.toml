@@ -251,3 +251,25 @@ subjects = ["title"]
 seams = ["shim", "hook", "text"]
 command.before = ["gh pr merge", "gh api"]
 command.scope = "always"
+
+# A merge lands only a head commit whose named statuses passed. The `gh`
+# table's `collect = "head-status"` reads, on a merge, the state of each
+# commit-status context its `contexts` names on the head commit, and hands
+# each one here as a `status` subject: `error`, `failure`, `pending`,
+# `success`, or `missing` for a context the commit carries no status under.
+# Only `success` merges. A table that names no context collects no status
+# subject, so this rule is asked nothing and every merge runs as before.
+#
+# `command.scope = "always"`: the repository this is written for is the one
+# with no branch protection, which is a private one more often than not, and a
+# `public-target` table would stand down on it.
+[rule.merge-needs-passing-head-status]
+message = """
+Merge a pull request whose head commit passed: every status context the `gh`
+table's `contexts` names must be `success` on that commit. Run the gate that
+posts it, or wait for the one that is pending.
+"""
+require_regexp = '^success$'
+subjects = ["status"]
+command.before = ["gh pr merge", "gh api"]
+command.scope = "always"

@@ -542,6 +542,12 @@ const ELSEWHERE: &[(&str, &str)] = &[
          line at `--text`, and never a file, so a sample the scan reads judges nothing -- \
          tests/shim_cli.rs drives one table of subjects through all three seams",
     ),
+    (
+        "merge-needs-passing-head-status",
+        "it reads the `status` subjects `collect = \"head-status\"` asks the forge for on a \
+         merge, and never a file, so a sample the scan reads judges nothing -- \
+         tests/shim_cli.rs drives each state through both merge doors against a stub forge",
+    ),
 ];
 
 fn repository(policy: &str) -> PathBuf {

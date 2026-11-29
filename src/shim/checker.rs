@@ -53,6 +53,14 @@ pub(crate) fn pattern_finding(rule: &Rule, subject: &Subject) -> Result<Option<S
             &rule.id,
         )?;
         if hits.is_empty() {
+            // A status subject is one word out of a closed list, so it is
+            // named: "the state was `pending`" is what the reader acts on.
+            if subject.kind == super::head_status::KIND {
+                return Ok(Some(format!(
+                    "{}: the {} subject {:?} does not satisfy {pattern:?}",
+                    rule.id, subject.kind, subject.value
+                )));
+            }
             return Ok(Some(format!(
                 "{}: the {} subject does not satisfy {pattern:?}",
                 rule.id, subject.kind
