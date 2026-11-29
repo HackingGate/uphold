@@ -10564,7 +10564,7 @@ fn a_contexts_list_nothing_reads_is_refused_at_load() {
         ),
         (
             HEAD_STATUS_POLICY.replace("gate/{repository}", "gate/{repo}"),
-            "carries a placeholder other than `{repository}`",
+            "carries a placeholder other than `{repository}`, `{owner}`, `{name}`",
         ),
         (
             HEAD_STATUS_POLICY.replace("gate/{repository}", " "),
@@ -10729,4 +10729,35 @@ fn no_status_is_read_where_the_only_rule_judging_it_is_switched_off() {
     // With it on, the same forge is asked and its silence is exit 2.
     let output = shim(&root, PR_MERGE);
     assert_eq!(code(&output), 2, "{}", stderr(&output));
+}
+
+#[test]
+fn a_context_names_the_repository_by_its_owner_or_its_name_alone() {
+    // A gate recorder that posts `gate/<name>` is named `gate/{name}`; one
+    // keyed by the owner is named with `{owner}`. Both are filled from the
+    // pull request's base repository, `acme/widget` here.
+    for (context, posted) in [
+        ("gate/{name}", "gate/widget"),
+        ("{owner}/gate", "acme/gate"),
+    ] {
+        let policy = HEAD_STATUS_POLICY.replace("gate/{repository}", context);
+        let root = head_status_workspace(&policy);
+        posts(
+            &root,
+            &[("gate/acme/widget", "success"), (posted, "failure")],
+        );
+        let output = shim(&root, PR_MERGE);
+        assert_eq!(code(&output), 1, "{context}: {}", stderr(&output));
+        assert!(
+            stderr(&output).contains(&format!("carries \"{posted}\" as failure")),
+            "{context}: {}",
+            stderr(&output)
+        );
+        assert!(!stdout(&output).contains("gh ran:"), "{context}");
+
+        posts(&root, &[(posted, "success")]);
+        let output = shim(&root, PR_MERGE);
+        assert_eq!(code(&output), 0, "{context}: {}", stderr(&output));
+        assert!(stdout(&output).contains("gh ran:"), "{context}");
+    }
 }

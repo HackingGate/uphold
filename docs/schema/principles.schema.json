@@ -528,7 +528,7 @@
         },
         "contexts": {
           "default": [],
-          "description": "The commit-status contexts `collect = \"head-status\"` reads off a\nmerge's head commit. `{repository}` in one is the pull request's\n`owner/name`. Empty reads nothing, and every merge runs as it did.",
+          "description": "The commit-status contexts `collect = \"head-status\"` reads off a\nmerge's head commit. `{repository}` in one is the pull request's\n`owner/name`, `{owner}` and `{name}` its two halves. Empty reads\nnothing, and every merge runs as it did.",
           "items": {
             "type": "string"
           },
