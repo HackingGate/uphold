@@ -1565,6 +1565,7 @@ stamped on it, the range about to be pushed.
 | `no-local-merge` | a merge that would make a merge commit |
 | `no-merge-commit` | a commit finishing a merge or a squash merge |
 | `no-stale-hook-pins` | a pin naming no ref, or a branch — in `.pre-commit-config.yaml` **and** lefthook `remotes:`, at any depth in the tree — and a lefthook ref left behind its upstream. Whether a pre-commit `rev:` is the newest tag is `prek update --check`'s, run as the consumer's own `prek-pins-current` hook; a pin it **could not check** is exit `2` |
+| `no-uphold-pin-mismatch` | this binary running in a tree whose hook configuration pins another uphold version: a runner builds its hooks from the pin, while the pre-push delegate, the shims and a task that calls `uphold` run what PATH holds. Reads the pins through `no-stale-hook-pins`' reader and asks no remote. **Opt in**: no bundled set declares it. A tree that pins no uphold, or pins one at a `rev:` that is not `X.Y.Z`, is exit `2`. See [one uphold per repository](#one-uphold-per-repository) |
 | `no-hand-copied-base-rule` | a rule this policy writes out by hand under an id a bundled set already ships, from a set it does not inherit. Reads the **policy**, not the tree. At `pre-commit` only what the change adds; at `manual` the whole sweep |
 | `no-stale-visibility` | a declared `private` the forge no longer serves. Reads the **declaration** and the forge, not the tree; a forge that did not answer is exit `2` and never "confirmed private", and it says which silence it met — a 404 reads differently from a rate limit |
 | `removed-function-named` | a commit that removes a function — a Rust `fn`, a Python `def`, a Go `func` or method — whose message does not name it. Reads no artifact itself: it judges **evidence** from the compiled-in providers (the parser over `HEAD` and the index, a pattern over the staged diff, the message), and the refusal names the file, the function and which provider saw it go. A staged file the parser could not read is exit `2` unless the diff pattern found a removal in it, and two parsers disagreeing about one function is a refusal naming both. See [the evidence layer](DESIGN.md#evidence-what-a-provider-reports-and-what-a-policy-may-read) |
@@ -2050,6 +2051,40 @@ A pin whose remote could not be reached is exit `2` for the same reason, so a
 runner with no network fails this guard.
 `UPHOLD_ALLOW=no-stale-hook-pins` is the deliberate bypass in each of those
 cases, and every refusal names it.
+
+#### One uphold per repository
+
+A runner builds the hooks it runs from the `rev:` or `ref:` a repository pins.
+The pre-push delegate, the `git` and `gh` shims and any task that calls
+`uphold` run the binary PATH holds. Where those are two versions, one
+repository is judged by two rule lists. `no-uphold-pin-mismatch` is the binary
+comparing its own version with the pin, at the stage the PATH binary runs:
+
+```toml
+[rule.no-uphold-pin-mismatch]
+builtin = "no-uphold-pin-mismatch"
+git.hooks = ["pre-push"]
+```
+
+Declare it at `pre-push`, where the delegate runs the PATH binary. At
+`pre-commit` the runner's own build would be the one asked, and a binary built
+from the pin always agrees with the pin.
+
+It compares, and installs nothing. For each repository to run the version it
+pins, whatever the machine holds, give PATH a per-directory resolver: with
+[mise](https://mise.jdx.dev), pin the same version in `mise.toml`, and
+`uphold` there resolves to that install. Without one, every repository on a
+machine must pin the version of the machine's one binary, and each release
+is a bump in all of them.
+
+| the tree | the answer |
+|---|---|
+| every pin of this repository names this binary's version, as `vX.Y.Z` or `X.Y.Z` | `0` |
+| a pin of this repository names another version | `1`, naming the file, the pin and this binary's version |
+| no hook configuration pins this repository, or one pins it at a sha or a branch | `2`: there was nothing to compare |
+
+Which repository is "this" is the `repository` of the manifest the binary was
+built from, so a fork's binary looks for the fork's pin.
 
 The pre-push delegate `uphold hooks --install` writes is read here as well,
 from the directory `core.hooksPath` names (`.githooks` when it names none).

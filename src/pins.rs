@@ -984,9 +984,170 @@ pub(crate) fn stale(request: &Request<'_>) -> Result<Option<Refusal>> {
     Ok(None)
 }
 
+/// The repository this binary was built from, as its manifest names it, and
+/// the version it carries. A fork's manifest names the fork, so a fork's
+/// binary looks for the fork's pin.
+const OWN_REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
+const OWN_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// One spelling of a repository address: no trailing slash, no `.git`, and
+/// ASCII case folded, because a forge serves all of those as one repository
+/// and a pin written in another of them is the same pin.
+fn repository_key(address: &str) -> String {
+    let trimmed = address.trim().trim_end_matches('/');
+    trimmed
+        .strip_suffix(".git")
+        .unwrap_or(trimmed)
+        .to_ascii_lowercase()
+}
+
+/// What the pins of `repository` say about a binary of `version`.
+///
+/// `Ok(None)` is every such pin naming this version. `Ok(Some(report))` is one
+/// naming another. No such pin, or one whose `rev:` is not a version, is an
+/// error: the comparison was not made, and a comparison not made is not a
+/// match.
+fn own_pin_report(
+    id: &str,
+    pins: &[Pin],
+    repository: &str,
+    version: &str,
+) -> Result<Option<String>> {
+    let wanted = repository_key(repository);
+    let own: Vec<&Pin> = pins
+        .iter()
+        .filter(|pin| repository_key(&pin.repo) == wanted)
+        .collect();
+    if own.is_empty() {
+        return Err(Fatal::new(format!(
+            "{id}: no hook configuration in this tree pins {repository}, so there is no pin \
+             to compare this uphold {version} with.\n\n\
+             Could not look is not a pass. Pin {repository} in the hook configuration, or \
+             remove this rule from a repository that runs one uphold only."
+        )));
+    }
+    let mut differing: Vec<String> = Vec::new();
+    for pin in own {
+        let pinned = pin.rev.strip_prefix('v').unwrap_or(&pin.rev);
+        let is_version = pinned.split('.').count() == 3
+            && pinned
+                .split('.')
+                .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()));
+        if !is_version {
+            return Err(Fatal::new(format!(
+                "{id}: {} pins {repository} at `{}`, which is not a version of the form \
+                 X.Y.Z, so it cannot be compared with this uphold {version}.\n\n\
+                 Could not look is not a pass. Pin a release tag.",
+                pin.source, pin.rev
+            )));
+        }
+        if pinned != version {
+            differing.push(format!("  {} pins `{}`", pin.source, pin.rev));
+        }
+    }
+    if differing.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(format!(
+        "This uphold is {version}, and the hook configuration pins another:\n\n{}\n\n\
+         The hooks a runner builds from the pin and the uphold on PATH would judge this \
+         repository by two rule lists. Run the pinned version here, or move the pin to \
+         {version} in the same change as the version this repository installs.",
+        differing.join("\n")
+    )))
+}
+
+/// Refuse when this binary is not the version the tree's hook configuration
+/// pins.
+///
+/// A runner builds the hooks it runs from the pin; the delegate
+/// `hooks --install` writes, the shims and a task that calls `uphold` run
+/// whatever PATH holds. Where those are two versions, one repository is judged
+/// by two rule lists and neither run says so. This asks the one binary that
+/// can know its own version, and reads the pin through the reader
+/// `no-stale-hook-pins` uses, so the two cannot disagree about what is pinned.
+pub(crate) fn own(request: &Request<'_>) -> Result<Option<Refusal>> {
+    let Reading { pins, .. } = read_pins(request.root)?;
+    Ok(
+        own_pin_report(&request.rule.id, &pins, OWN_REPOSITORY, OWN_VERSION)?.map(|report| {
+            Refusal {
+                id: request.rule.id.clone(),
+                report,
+            }
+        }),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn pin(repo: &str, rev: &str) -> Pin {
+        Pin {
+            repo: repo.to_owned(),
+            rev: rev.to_owned(),
+            manager: Manager::PreCommit,
+            source: ".pre-commit-config.yaml".to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_pin_naming_this_version_passes_with_or_without_the_v() {
+        for rev in ["v1.2.3", "1.2.3"] {
+            let pins = [pin("https://forge.test/o/tool", rev)];
+            let report = own_pin_report("r", &pins, "https://forge.test/o/tool", "1.2.3").unwrap();
+            assert_eq!(report, None, "{rev}");
+        }
+    }
+
+    #[test]
+    fn a_pin_naming_another_version_is_refused_and_named() {
+        let pins = [pin("https://forge.test/o/tool", "v1.2.4")];
+        let report = own_pin_report("r", &pins, "https://forge.test/o/tool", "1.2.3")
+            .unwrap()
+            .unwrap();
+        assert!(report.contains("1.2.3"), "{report}");
+        assert!(report.contains("`v1.2.4`"), "{report}");
+        assert!(report.contains(".pre-commit-config.yaml"), "{report}");
+    }
+
+    #[test]
+    fn one_repository_written_three_ways_is_one_pin() {
+        for written in [
+            "https://forge.test/o/tool.git",
+            "https://forge.test/o/tool/",
+            "https://Forge.test/O/Tool",
+        ] {
+            let pins = [pin(written, "v9.9.9")];
+            let report = own_pin_report("r", &pins, "https://forge.test/o/tool", "1.2.3").unwrap();
+            assert!(
+                report.is_some(),
+                "{written} was not read as this repository"
+            );
+        }
+    }
+
+    #[test]
+    fn no_pin_of_this_repository_is_could_not_look_and_not_a_pass() {
+        let pins = [pin("https://forge.test/o/other", "v1.2.3")];
+        let error = own_pin_report("r", &pins, "https://forge.test/o/tool", "1.2.3").unwrap_err();
+        assert!(error.to_string().contains("Could not look is not a pass"));
+    }
+
+    #[test]
+    fn a_pin_that_is_not_a_version_is_could_not_look_and_not_a_pass() {
+        for rev in [
+            "0123456789abcdef0123456789abcdef01234567",
+            "main",
+            "v1.2",
+            "v1.2.x",
+        ] {
+            let pins = [pin("https://forge.test/o/tool", rev)];
+            let error =
+                own_pin_report("r", &pins, "https://forge.test/o/tool", "1.2.3").unwrap_err();
+            assert!(error.to_string().contains("not a version"), "{rev}");
+        }
+    }
 
     #[test]
     fn ten_is_newer_than_nine() {
