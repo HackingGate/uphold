@@ -4881,7 +4881,7 @@ to both:
 
 ```sh
 uphold_check.py --review          # what routes where
-uphold_check.py --review --emit   # write REVIEW.md and AGENTS.md
+uphold_check.py --review --emit   # write each file `[review] emit` names
 uphold_check.py --review --print  # the same document on stdout, no file written
 uphold_check.py --review --check  # refuse a stale or over-budget document
 ```
