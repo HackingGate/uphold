@@ -31,11 +31,11 @@ jobs:
   # (https://github.blog/changelog/2026-01-22-1-vcpu-linux-runner-now-generally-available-in-github-actions/).
   # The jobs that build the crate or measure coverage ran past it on its one
   # CPU, and the cancellations were read as runner flakes and rerun. They run on
-  # ubuntu-latest. runner-parity's pre-commit and prek legs stay on slim:
-  # ubuntu-latest carries a Rust toolchain, and those legs test the runners'
-  # bootstrap with none on PATH. Its lefthook leg is handed a toolchain and
-  # builds the crate `--release`, which ran past the slim limit too, so it runs
-  # on ubuntu-latest.
+  # ubuntu-latest. So do all three runner-parity legs: each builds the crate
+  # `--release`, the lefthook leg with a toolchain it is handed and the
+  # pre-commit and prek legs inside the runner's own bootstrap, and that build
+  # on slim's one CPU was the longest thing in this workflow. ubuntu-latest
+  # carries a Rust toolchain, so those two legs delete it first; see the job.
   # A push to main whose tree already passed this workflow runs nothing again.
   # A squash merge of an up-to-date pull request lands the tree its last run
   # tested, so the merge run repeated every job on identical content and added
@@ -424,7 +424,7 @@ jobs:
     needs: dedupe
     if: needs.dedupe.outputs.passed != 'true'
     name: consumer under ${{ matrix.tool }}
-    runs-on: ${{ matrix.tool == 'lefthook' && 'ubuntu-latest' || 'ubuntu-slim' }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -433,6 +433,22 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # The image installs Rust into the runner's home and puts its bin
+      # directory on PATH. Removed, and then asked for by name: a later image
+      # that keeps a compiler somewhere else fails here, instead of letting both
+      # legs pass on a toolchain the bootstrap never had to fetch.
+      - name: No Rust toolchain for the runner to find
+        if: matrix.tool != 'lefthook'
+        run: |
+          set -euo pipefail
+          rm -rf "$HOME/.cargo" "$HOME/.rustup"
+          for tool in cargo rustc rustup; do
+            if found=$(command -v "$tool"); then
+              echo "::error::$tool is still on PATH at $found"
+              exit 1
+            fi
+          done
 
       # pre-commit and prek bootstrap their own Rust; lefthook has no manifest
       # contract and no language to bootstrap, so the binary has to be built and
