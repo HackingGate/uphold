@@ -988,7 +988,7 @@ pub(crate) fn stale(request: &Request<'_>) -> Result<Option<Refusal>> {
 /// the version it carries. A fork's manifest names the fork, so a fork's
 /// binary looks for the fork's pin.
 const OWN_REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
-const OWN_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const OWN_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// One spelling of a repository address: no trailing slash, no `.git`, and
 /// ASCII case folded, because a forge serves all of those as one repository
@@ -999,6 +999,51 @@ fn repository_key(address: &str) -> String {
         .strip_suffix(".git")
         .unwrap_or(trimmed)
         .to_ascii_lowercase()
+}
+
+/// The version a `rev:` names, where it names one: `X.Y.Z` with or without a
+/// leading `v`. A sha, a branch and a partial version name none.
+fn version_of(rev: &str) -> Option<&str> {
+    let version = rev.strip_prefix('v').unwrap_or(rev);
+    let numeric = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    (version.split('.').count() == 3 && version.split('.').all(numeric)).then_some(version)
+}
+
+/// The one uphold version the hook configuration at the root of `root` pins,
+/// where it pins exactly one.
+///
+/// The root's own files and no walk, because the shim asks this in front of
+/// every command: `no-uphold-pin-mismatch` reads the whole tree once at a push,
+/// and this reads at most five small files. `None` is every other answer -- no
+/// configuration, one that does not parse, no pin of this repository, a pin
+/// that is not a version, two pins that disagree -- and each of those leaves
+/// the shim running as the binary it is.
+pub(crate) fn own_pinned_version(root: &Path) -> Option<String> {
+    let wanted = repository_key(OWN_REPOSITORY);
+    let mut found: Option<String> = None;
+    for name in std::iter::once(PRE_COMMIT_CONFIG).chain(LEFTHOOK_CONFIGS.iter().copied()) {
+        let path = root.join(name);
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let pins = if name == PRE_COMMIT_CONFIG {
+            pre_commit_pins(&path, name, &text)
+        } else {
+            lefthook_pins(&path, name, &text)
+        }
+        .ok()?;
+        for pin in pins
+            .iter()
+            .filter(|pin| repository_key(&pin.repo) == wanted)
+        {
+            let version = version_of(&pin.rev)?;
+            if found.as_deref().is_some_and(|earlier| earlier != version) {
+                return None;
+            }
+            found = Some(version.to_owned());
+        }
+    }
+    found
 }
 
 /// What the pins of `repository` say about a binary of `version`.
@@ -1028,19 +1073,14 @@ fn own_pin_report(
     }
     let mut differing: Vec<String> = Vec::new();
     for pin in own {
-        let pinned = pin.rev.strip_prefix('v').unwrap_or(&pin.rev);
-        let is_version = pinned.split('.').count() == 3
-            && pinned
-                .split('.')
-                .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()));
-        if !is_version {
+        let Some(pinned) = version_of(&pin.rev) else {
             return Err(Fatal::new(format!(
                 "{id}: {} pins {repository} at `{}`, which is not a version of the form \
                  X.Y.Z, so it cannot be compared with this uphold {version}.\n\n\
                  Could not look is not a pass. Pin a release tag.",
                 pin.source, pin.rev
             )));
-        }
+        };
         if pinned != version {
             differing.push(format!("  {} pins `{}`", pin.source, pin.rev));
         }
@@ -1089,6 +1129,65 @@ mod tests {
             manager: Manager::PreCommit,
             source: ".pre-commit-config.yaml".to_owned(),
         }
+    }
+
+    #[test]
+    fn the_root_configuration_names_the_one_version_it_pins() {
+        let dir = tree("own-root");
+        write(
+            &dir,
+            ".pre-commit-config.yaml",
+            &format!(
+                "repos:\n  - repo: {OWN_REPOSITORY}\n    rev: v1.2.3\n    hooks:\n      - id: x\n"
+            ),
+        );
+        // A pin below the root is the guard's to read, not the shim's.
+        write(
+            &dir,
+            "sub/.pre-commit-config.yaml",
+            &format!(
+                "repos:\n  - repo: {OWN_REPOSITORY}\n    rev: v9.9.9\n    hooks:\n      - id: x\n"
+            ),
+        );
+        assert_eq!(own_pinned_version(&dir).as_deref(), Some("1.2.3"));
+    }
+
+    #[test]
+    fn two_root_pins_that_disagree_name_no_version() {
+        let dir = tree("own-two");
+        write(
+            &dir,
+            ".pre-commit-config.yaml",
+            &format!(
+                "repos:\n  - repo: {OWN_REPOSITORY}\n    rev: v1.2.3\n    hooks:\n      - id: x\n"
+            ),
+        );
+        write(
+            &dir,
+            "lefthook.yml",
+            &format!("remotes:\n  - git_url: {OWN_REPOSITORY}\n    ref: v1.2.4\n"),
+        );
+        assert_eq!(own_pinned_version(&dir), None);
+    }
+
+    #[test]
+    fn a_root_with_no_pin_of_this_repository_names_no_version() {
+        let dir = tree("own-none");
+        assert_eq!(own_pinned_version(&dir), None);
+        write(
+            &dir,
+            ".pre-commit-config.yaml",
+            "repos:\n  - repo: https://forge.test/o/other\n    rev: v1.2.3\n    hooks:\n      - id: x\n",
+        );
+        assert_eq!(own_pinned_version(&dir), None);
+        write(
+            &dir,
+            ".pre-commit-config.yaml",
+            &format!(
+                "repos:\n  - repo: {OWN_REPOSITORY}\n    rev: main\n    hooks:\n      - id: x\n"
+            ),
+        );
+        assert_eq!(own_pinned_version(&dir), None);
     }
 
     #[test]

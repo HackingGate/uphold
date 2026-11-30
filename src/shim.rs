@@ -5670,6 +5670,116 @@ pub(crate) fn inner_passthrough(name: &str, argv: &[OsString]) -> Result<Option<
     exec_through(name, argv, &mut Record::unrequested()).map(Some)
 }
 
+/// The marker a shim sets when it hands a command to the uphold the repository
+/// pins, so the binary that receives it never hands it on again.
+///
+/// The receiver is asked its version before the exec and runs only when it is
+/// the pinned one, so it has no reason to hand off. This is for the receiver
+/// that answers one version and is another: without the marker two such
+/// binaries would pass a command between them, and with it the second runs the
+/// command as itself.
+pub(crate) const PINNED: &str = "UPHOLD_SHIM_PINNED";
+
+/// Whether the policy file declares a shim for `name`, read as TOML and not
+/// through the loader.
+///
+/// The loader of this binary cannot read a policy written for a newer one,
+/// which is one of the two cases the hand-off exists for. The by-name entry
+/// the hand-off uses refuses a command no shim declares, where a link lets it
+/// run, so the hand-off is made only where this answers yes.
+fn declares_shim(policy_path: &Path, name: &str) -> bool {
+    std::fs::read_to_string(policy_path)
+        .ok()
+        .and_then(|text| toml::from_str::<toml::Table>(&text).ok())
+        .and_then(|table| table.get("shim").and_then(toml::Value::as_array).cloned())
+        .is_some_and(|shims| {
+            shims
+                .iter()
+                .any(|shim| shim.get("command").and_then(toml::Value::as_str) == Some(name))
+        })
+}
+
+/// The first `uphold` on PATH that is not this file.
+fn other_uphold(path: &OsStr, own: Option<&Path>) -> Option<PathBuf> {
+    let ourselves = own.and_then(file_identity);
+    let file = format!("uphold{}", std::env::consts::EXE_SUFFIX);
+    std::env::split_paths(path)
+        .map(|directory| directory.join(&file))
+        .find(|candidate| {
+            crate::probe::executable_file(candidate)
+                && (ourselves.is_none() || file_identity(candidate) != ourselves)
+        })
+}
+
+/// The version `candidate --version` prints, where it prints one.
+fn version_printed_by(candidate: &Path) -> Option<String> {
+    let output = Command::new(candidate)
+        .arg("--version")
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    let text = String::from_utf8(output.stdout).ok()?;
+    text.trim().strip_prefix("uphold ").map(str::to_owned)
+}
+
+/// The uphold this repository pins, where this binary is another version and
+/// the pinned one is on PATH.
+///
+/// A link named for a command is one file for the whole machine, and each
+/// repository pins its own uphold. A shim older than the pin cannot load a
+/// policy that names a newer built-in; one newer than the pin carries another
+/// catalog than the one the repository's citations are checked against. So
+/// where the two differ and PATH's `uphold` is the pinned version -- a
+/// per-directory resolver such as mise puts it there -- the command is handed
+/// to that one.
+///
+/// `None` is every case with nothing to hand to, and the shim then runs as the
+/// binary it is, as it did before this existed: no single pinned version, the
+/// pinned version is this one, no shim declared for the command, no other
+/// `uphold` on PATH, or one that is not the pinned version.
+pub(crate) fn pinned_elsewhere(root: &Path, policy_path: &Path, name: &str) -> Option<PathBuf> {
+    if nonempty_env(PINNED).is_some() {
+        return None;
+    }
+    let pinned = crate::pins::own_pinned_version(root)?;
+    if pinned == crate::pins::OWN_VERSION || !declares_shim(policy_path, name) {
+        return None;
+    }
+    let own = std::env::current_exe().ok();
+    let candidate = other_uphold(&std::env::var_os("PATH")?, own.as_deref())?;
+    (version_printed_by(&candidate)? == pinned).then_some(candidate)
+}
+
+/// Hand the command to the pinned uphold: `uphold shim <name> <argv>`.
+///
+/// By name and not under the command's name, because the file PATH holds may
+/// be a resolver's own shim, which chooses what to run by the name it is
+/// called under. Nothing was read from stdin and nothing is replayed.
+pub(crate) fn exec_pinned(
+    pinned: &Path,
+    name: &str,
+    argv: &[OsString],
+    record: &mut Record,
+) -> Result<Exit> {
+    record.write(false)?;
+    let mut command = Command::new(pinned);
+    command.arg("shim").arg(name).args(argv).env(PINNED, "1");
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        let error = command.exec();
+        Err(Fatal::new(format!("{name}: {}: {error}", pinned.display())))
+    }
+    #[cfg(not(unix))]
+    {
+        let status = command
+            .status()
+            .map_err(|error| Fatal::new(format!("{name}: {}: {error}", pinned.display())))?;
+        std::process::exit(status.code().unwrap_or(1));
+    }
+}
+
 /// Run the command with nothing standing in front of it.
 ///
 /// The transparent path, for the two answers that are not "check this": no
