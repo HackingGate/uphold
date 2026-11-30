@@ -2086,6 +2086,22 @@ is a bump in all of them.
 Which repository is "this" is the `repository` of the manifest the binary was
 built from, so a fork's binary looks for the fork's pin.
 
+A link named for a command is the one exception to "what PATH holds": it is
+one file for the whole machine. Where the repository's root hook configuration
+pins one uphold version, that version is not the link's, the policy declares a
+shim for the command, and the `uphold` on PATH answers `--version` with the
+pinned version, the link hands the command to it as
+`uphold shim <command> <arguments>` and sets `UPHOLD_SHIM_PINNED`, which stops
+the receiver handing it on. It does so before it reads the policy, because a
+link older than the pin cannot read a policy that names a newer built-in, and
+one newer than the pin carries another catalog than the one
+`ruling-citations-resolve` reads. In every other case the link judges the
+command itself, as before: no pin or two that disagree, a `rev:` that is not
+`X.Y.Z`, no `uphold` on PATH but the link's own file, or one of a third
+version. The shim reads the root's `.pre-commit-config.yaml` and lefthook
+files only, where the guard reads the tree, because it reads them in front of
+every command.
+
 The pre-push delegate `uphold hooks --install` writes is read here as well,
 from the directory `core.hooksPath` names (`.githooks` when it names none).
 It is a pin with no `rev:` whose upstream is the binary: a copy whose

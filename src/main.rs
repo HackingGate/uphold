@@ -1197,6 +1197,17 @@ fn shim_judged(
         record.allowed_all();
         return shim::exec_through(name, argv, record);
     }
+    // Asked before the policy is read, because a policy written for a newer
+    // uphold is one this binary cannot read: where the repository pins another
+    // version than this one and PATH holds that version, it judges the command.
+    // Only for a command run through its link. Asked for by name, this binary
+    // is the one that was asked; as an editor, the pass that installed it is
+    // the one to answer.
+    if invoked == shim::Invoked::AsTheCommand
+        && let Some(pinned) = shim::pinned_elsewhere(&root, &policy_path, name)
+    {
+        return shim::exec_pinned(&pinned, name, argv, record);
+    }
     // A policy that exists and cannot be read is fatal, and the refusal names
     // the way out. Without that line the reader is holding a broken declaration
     // and a command that will not run until they know something the tool never
