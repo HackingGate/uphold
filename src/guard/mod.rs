@@ -78,6 +78,12 @@ pub(crate) const EVERY_BUILTIN: &[&str] = &[
     "no-local-merge",
     "no-merge-commit",
     "no-stale-hook-pins",
+    // The same reader as `no-stale-hook-pins`, asked a question that needs no
+    // network: whether the binary now running is the version this tree's hook
+    // configuration pins. Opt in, in no bundled set: it means something only
+    // where a repository runs one uphold from PATH and another its runner
+    // built from a pin.
+    "no-uphold-pin-mismatch",
     // The only other built-in that reaches a network, and the only one whose
     // subject is a claim the POLICY makes about the repository rather than
     // about a file in it. It refuses one direction -- declared private, served
@@ -783,6 +789,7 @@ pub(crate) fn evaluate(request: &Request<'_>) -> Result<Option<Refusal>> {
         "no-private-repo-names-in-files" => names::in_tracked(request),
         "prevent-public-push" => push::prevent_public_push(request),
         "no-stale-hook-pins" => crate::pins::stale(request),
+        "no-uphold-pin-mismatch" => crate::pins::own(request),
         "no-stale-visibility" => visibility::no_stale_visibility(request),
         "no-hand-copied-base-rule" => sets::no_hand_copied_base_rule(request),
         "removed-function-named" => {
@@ -1012,7 +1019,7 @@ mod tests {
                 "{id} is in EVERY_BUILTIN with no dispatch arm"
             );
         }
-        assert_eq!(EVERY_BUILTIN.len(), 25);
+        assert_eq!(EVERY_BUILTIN.len(), 26);
     }
 
     #[test]
