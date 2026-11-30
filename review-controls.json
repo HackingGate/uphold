@@ -112,7 +112,7 @@
     },
     {
       "record": "least-astonishment",
-      "catches": "Make `uphold_check.py --review --check` rewrite REVIEW.md and AGENTS.md in place when they are stale and exit 0, printing nothing about the write, so someone who ran a command named check to look at the tree finds their working copy changed afterwards.",
+      "catches": "Make `uphold_check.py --review --check` rewrite REVIEW.md in place when it is stale and exit 0, printing nothing about the write, so someone who ran a command named check to look at the tree finds their working copy changed afterwards.",
       "misses": "Make `uphold_check.py --review --emit` print the absolute path of each file it writes, beside the name and line count it already prints."
     },
     {

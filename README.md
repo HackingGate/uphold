@@ -470,7 +470,8 @@ cargo run --quiet -- guard --stage manual   # every pin still names a ref
 ```text
 principles/*.toml       canonical records
 QUICK_REFERENCE.md      generated human index
-REVIEW.md, AGENTS.md    generated review tier: the judgment no rule decides
+REVIEW.md               generated review tier: the judgment no rule decides
+AGENTS.md               the rules for an agent session that no check holds
 review-controls.json    generated: the change each controlled record must be found by
 name-index.json         generated lookup index: every name -> a record id
 uphold_check.py         catalog prose: --explain, --list, --review, --oscal, --init

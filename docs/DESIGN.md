@@ -124,9 +124,9 @@ compiled document, going stale on its own schedule, which is the failure
 
 ### Why `emit` is still per-document and not per-record
 
-`[review] emit` already names targets of more than one shape: `REVIEW.md` for a
-person and `AGENTS.md` for an agent are two names for one compiled document,
-and `emit_controls` names a machine-read export of a different kind. The field
+`[review] emit` already names targets of more than one shape: a repository may
+write the one compiled document under more than one name, and `emit_controls`
+names a machine-read export of a different kind. The field
 is a list of destinations rather than a list of documents, and the
 generalization under consideration, selecting which records reach which
 target, changes what is *selected*, not how many things are written.

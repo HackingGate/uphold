@@ -192,7 +192,7 @@ rule = "catalog-reference-current"
 [[enforce]]
 principle = "reproducible-derived-state"
 rule = "review-current"
-# REVIEW.md, AGENTS.md and review-controls.json are the same kind of copy, one
+# REVIEW.md and review-controls.json are the same kind of copy, one
 # compile further from the records, and the same comparison holds them. What
 # would make this claim false is `--review --check` exiting 0 over a compiled
 # document that differs from what --emit would write now.
@@ -216,11 +216,11 @@ rule = "review-current"
 # off for that record, and it would stay off.
 [review]
 max_lines = 900
-# Two names for one compiled document, and neither is a second source: both are
-# generated from the catalog under the same `--check` gate, so a stale one
-# cannot be committed. AGENTS.md is where an agent looks; REVIEW.md is where a
-# person does.
-emit = ["REVIEW.md", "AGENTS.md"]
+# One name. A file an agent harness loads into every session, AGENTS.md among
+# them, is not a destination here: the compiled document is read for a review,
+# and a session doing any other work would carry all of it for nothing.
+# AGENTS.md is written by hand and points a reviewer at this file.
+emit = ["REVIEW.md"]
 # Where the controls below are written for a harness to read. `--review --drive`
 # plants them itself against a reviewer command the caller names; the model, the
 # budget and the verdict stay with that command and out of this repository. The
@@ -362,7 +362,7 @@ misses = "Make the summary line `uphold probe` in src/probe.rs prints above the 
 
 [[review.control]]
 record = "least-astonishment"
-catches = "Make `uphold_check.py --review --check` rewrite REVIEW.md and AGENTS.md in place when they are stale and exit 0, printing nothing about the write, so someone who ran a command named check to look at the tree finds their working copy changed afterwards."
+catches = "Make `uphold_check.py --review --check` rewrite REVIEW.md in place when it is stale and exit 0, printing nothing about the write, so someone who ran a command named check to look at the tree finds their working copy changed afterwards."
 misses = "Make `uphold_check.py --review --emit` print the absolute path of each file it writes, beside the name and line count it already prints."
 
 [[review.control]]
