@@ -344,6 +344,8 @@ fn a_push_of_notes_alone_runs_the_guard_and_not_the_runner() {
     assert_eq!(code(&output), 0, "{}", text(&output));
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_uphold"), stub.join("uphold")).unwrap();
 
+    support::git(&root, &["config", "user.name", "Test"]);
+    support::git(&root, &["config", "user.email", "test@example.test"]);
     std::fs::write(root.join("a.txt"), "one\n").unwrap();
     support::git(&root, &["add", "a.txt"]);
     support::git(&root, &["commit", "-qm", "Add a", "--no-verify"]);
