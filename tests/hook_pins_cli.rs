@@ -364,10 +364,10 @@ fn a_pre_push_delegate_matching_this_binary_passes_and_a_drifted_one_is_refused(
     assert!(refusal.contains("--check"), "{refusal}");
 }
 
-/// A hand-written copy with the binary's lines is not behind anything. It is
-/// said aloud, with the command that takes it over, and it passes.
+/// A copy without the marker is not this binary's, even with its lines: it is
+/// refused, with the move that replaces it.
 #[test]
-fn a_hand_written_delegate_with_the_same_lines_passes_with_a_note() {
+fn an_unmarked_delegate_with_the_same_lines_is_refused() {
     let root = tree_with_a_delegate();
     let hook = root.join(".githooks/pre-push");
     let installed = std::fs::read_to_string(&hook).unwrap();
@@ -379,7 +379,9 @@ fn a_hand_written_delegate_with_the_same_lines_passes_with_a_note() {
 
     let output = guard(&root);
     let report = text(&output);
-    assert_eq!(output.status.code().unwrap(), 0, "{report}");
-    assert!(report.contains("hand-written copy"), "{report}");
-    assert!(report.contains("--adopt"), "{report}");
+    assert_eq!(output.status.code().unwrap(), 1, "{report}");
+    assert!(
+        report.contains("did not write. Move it aside and rerun `uphold hooks --install`"),
+        "{report}"
+    );
 }

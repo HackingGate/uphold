@@ -230,9 +230,6 @@ pub(crate) struct Hooks {
     /// The directory the hooks are written to.
     #[arg(long, value_name = "DIR", requires = "install")]
     pub(crate) dir: Option<String>,
-    /// Take over a hand-written copy of the hooks.
-    #[arg(long, requires = "install", conflicts_with = "check")]
-    pub(crate) adopt: bool,
     /// Only report whether the hooks are current; write nothing.
     #[arg(long, requires = "install")]
     pub(crate) check: bool,

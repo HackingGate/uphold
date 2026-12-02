@@ -2108,8 +2108,8 @@ It is a pin with no `rev:` whose upstream is the binary: a copy whose
 effective lines are not the ones this binary writes — an older release's text,
 or a hand edit — is **behind** in exactly the sense a `rev:` behind its tag is,
 and it is refused (exit `1`) with the file named and `hooks --install --check`
-pointed at. A hand-written copy with the *same* lines is not behind anything;
-it passes with a note naming `hooks --install --adopt`. A tree with no delegate
+pointed at. A copy without the marker `hooks --install` writes is refused the
+same way, whatever its lines, with the move that replaces it. A tree with no delegate
 is a tree with no delegate, and nothing here says otherwise. The comparison is
 the one `hooks --identity` makes, through the same reader, so a file cannot
 be reported as drifted by one and current by the other.
@@ -4423,8 +4423,8 @@ and the manager `git`, from the directory `core.hooksPath` names (or
 `.githooks` when it names none) — so a tree that keeps its hooks elsewhere is
 read where git reads it. Its body is the file's *effective lines*: the shebang
 and every line that is not a comment, with a line ending in `\` joined to the
-next and whitespace runs collapsed, so a hand-written copy that wraps one
-command at a different word is the same declaration. Two copies that match
+next and whitespace runs collapsed, so a copy that wraps one command at a
+different word is the same declaration. Two copies that match
 each other are compared with the binary as well, because a fleet whose every
 copy agrees can still be a fleet on the text an older release wrote, and
 `forked` would call that agreement. `drifted` is reported per repository, and
@@ -4468,7 +4468,6 @@ compared, because the comparison set is whatever was named on the command line.
 ```sh
 uphold hooks --install                      # runner detected from PATH
 uphold hooks --install --runner pre-commit  # or named; --dir DIR for the directory
-uphold hooks --install --adopt              # take over a hand-written copy of the same text
 uphold hooks --install --check              # report the directory; write nothing
 ```
 
@@ -4508,33 +4507,20 @@ refused, never repointed; and a `default_install_hook_types` naming a hook
 type outside the four is refused, because that type would otherwise stop
 firing while the install read as one that worked. lefthook is refused by name:
 it installs and owns its own hooks, and a `core.hooksPath` written here would
-displace them. When no `core.hooksPath` is set, installation also checks the
+displace them. A push whose every ref lands under `refs/notes/` runs the guard
+and stops there: it carries notes and no tree, and the runner's hooks judge
+the checkout it was pushed from, so a red one there would refuse a note — a
+signed gate record — it never read. When no `core.hooksPath` is set, installation also checks the
 default hooks directory Git resolves, including the shared directory of linked
 worktrees. Existing executable hooks there are named and refused before any
 files or configuration change; migrate their behavior before retrying.
 Executable `.sample` files and non-executable files are inert.
 
-**`--adopt`** is the one exception to "never replaced", and it replaces only
-the comments. A file in the directory without this command's marker is
-compared with the text the command would write, by *effective lines*: the
-shebang and every line that is not a comment, a line ending in `\` joined to
-the next, runs of whitespace collapsed, and a quoted assignment that is read
-once, on the next line and nowhere after, folded into that line — so
-`--hook-dir "$(cd "$(dirname "$0")" && pwd)"` inline is the same line as
-`hook_dir=` bound first and passed as `"$hook_dir"`. Equal lines mean the file
-already does what this command's file does, so it is rewritten with the marker
-and reported as `adopted`; from then on it is an ordinary install. Lines that
-differ mean somebody decided something, and the run refuses (exit `2`) naming
-every file that differs, each with a unified diff of the two. Every file is
-judged before any is written, so a refusal writes nothing: not the files that
-matched, not the absent ones, not `core.hooksPath`. This lets a tree with a
-hand-written delegate adopt the command without moving its files aside first.
-
 **`--check`** writes nothing and says, for each of the four files, whether it
 is absent, written by this command and matching this binary, written by this
 command and **not** matching (an older install, or edited since — rerunning
-`--install` rewrites it), written by hand and adoptable, or written by hand
-and different — with the diff wherever the lines differ — and whether
+`--install` rewrites it), or not written by this command — with the diff
+wherever the lines differ — and whether
 `core.hooksPath` actually points git at the directory. Exit `0` only when all
 four match and git runs them; `1` otherwise.
 On Unix, executable access is checked for the invoking user, including the

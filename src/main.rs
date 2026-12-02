@@ -331,11 +331,7 @@ fn run() -> Result<Exit> {
 fn hooks_command(arguments: &cli::Hooks) -> Result<Exit> {
     let working = std::env::current_dir()?;
     if arguments.install {
-        // One or the other: a run that both adopts and promises to write
-        // nothing cannot keep both, which the parser already refused.
-        let mode = if arguments.adopt {
-            hooks::Mode::Adopt
-        } else if arguments.check {
+        let mode = if arguments.check {
             hooks::Mode::Check
         } else {
             hooks::Mode::Write
