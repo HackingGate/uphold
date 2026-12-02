@@ -59,7 +59,7 @@ percent-encoding = "2"
 # for `citations-linked`. A URL pattern of our own gets that boundary wrong on
 # a trailing period, a closing parenthesis and a quote; this crate's tests are
 # about exactly those cases.
-linkify = "0.11"
+linkify = "0.12"
 # A CommonMark parser, for `citations-linked`: which text is a link's, its
 # destination with reference links resolved through their definitions, and
 # what is code. Reading those by pattern is a second Markdown parser that
