@@ -896,12 +896,11 @@ pub(crate) fn stale(request: &Request<'_>) -> Result<Option<Refusal>> {
                 delegate.source, delegate.fingerprint
             ));
         } else if !delegate.marked {
-            println!(
-                "{}: {} is a hand-written copy of the pre-push delegate `uphold hooks \
-                 --install` writes, with the same lines. `uphold hooks --install --adopt` \
-                 takes it over.",
-                request.rule.id, delegate.source
-            );
+            drifted.push(format!(
+                "{} is a pre-push delegate `uphold hooks --install` did not write. Move it \
+                 aside and rerun `uphold hooks --install`",
+                delegate.source
+            ));
         }
     }
 

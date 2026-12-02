@@ -479,9 +479,7 @@ fn waived(
 
 /// The four hook files this command writes, and the line that marks them as
 /// its own. A file without the marker was written by somebody, and somebody's
-/// file is looked at and refused, never replaced -- unless `--adopt` finds it
-/// to be a hand-written copy of this command's own text, in which case the
-/// only thing replaced is the comments.
+/// file is looked at and refused, never replaced.
 const MARKER: &str = "Written by `uphold hooks --install`; the next install overwrites this file.";
 
 const STAGES: [&str; 4] = ["pre-commit", "commit-msg", "pre-merge-commit", "pre-push"];
@@ -494,18 +492,14 @@ pub(crate) const DEFAULT_DIRECTORY: &str = ".githooks";
 /// What `hooks --install` may do to a file it finds in the directory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Mode {
-    /// Write the four files. A file without the marker is refused.
-    Write,
-    /// Write the four files, taking over a file without the marker when its
-    /// effective lines are the ones this command writes, and refusing it with
-    /// the difference when they are not. Every file is judged first, and one
+    /// Write the four files. A file without the marker is refused, and one
     /// refused file means none is written.
-    Adopt,
+    Write,
     /// Say what is in the directory and whether git runs it. Writes nothing.
     Check,
 }
 
-/// `uphold hooks --install [--runner prek|pre-commit] [--dir DIR] [--adopt | --check]`
+/// `uphold hooks --install [--runner prek|pre-commit] [--dir DIR] [--check]`
 ///
 /// Writes the four guard-stage hook files into a TRACKED directory and points
 /// `core.hooksPath` at it, so the hook git runs is reviewable in a diff and a
@@ -531,21 +525,18 @@ pub(crate) enum Mode {
 /// the destination off argv for exactly this reason -- the ref lines are the
 /// one thing an empty range does not carry.
 ///
-/// One fleet carried this file by hand, byte-identical in ten trees and
-/// wrapped differently in three, plus a script whose whole job was to notice
-/// when a copy drifted. `--adopt` is how those trees move onto this command
-/// without moving the file aside first: a copy whose EFFECTIVE lines -- the
-/// shebang and every line that is not a comment, continuation lines joined --
-/// are this command's own is rewritten with the marker, and a copy that does
-/// something else is refused with the difference, because a hook that does
-/// something else is somebody's decision and this command does not overrule
-/// it. The other three files are delegates: `core.hooksPath` makes git look
+/// A push whose every ref lands under `refs/notes/` runs the guard and stops
+/// there: it carries notes and no tree, and the runner's hooks judge the
+/// checkout it was pushed from, so a red one there refused a note -- a signed
+/// gate record -- it never read.
+///
+/// The other three files are delegates: `core.hooksPath` makes git look
 /// for EVERY hook in the named directory, so a directory holding only
 /// `pre-push` would silently switch the other stages off -- the same defect
 /// the pre-push file closes.
 ///
-/// What the fleet's script noticed is what [`delegate`] now reads: the same
-/// effective lines, compared with the text this binary would write, reported
+/// What [`delegate`] reads is the file's effective lines, compared with the
+/// text this binary would write, reported
 /// by `hooks --identity` as `drifted` and refused by `no-stale-hook-pins` at
 /// the stage that guard runs.
 pub(crate) fn install(
@@ -639,13 +630,9 @@ pub(crate) fn install(
         refuse_displaced_hooks(root, directory)?;
     }
 
-    // Every file is judged before any is written. Stopping at the first that
-    // differs left the ones before it rewritten with the marker and the rest as
-    // they were: a directory neither `--install` nor `--check` describes,
-    // reached by a command that exited 2.
+    // Every file is judged before any is written, so a refusal leaves the
+    // directory as it was found.
     let hooks_dir = root.join(directory);
-    let mut adopted: Vec<&str> = Vec::new();
-    let mut refused: Vec<(String, String)> = Vec::new();
     for stage in STAGES {
         let path = hooks_dir.join(stage);
         if !path.exists() {
@@ -655,49 +642,12 @@ pub(crate) fn install(
         if current.contains(MARKER) {
             continue;
         }
-        if mode != Mode::Adopt {
-            return Err(Fatal::at(
-                &path,
-                "this file was not written by `uphold hooks --install`, and replacing \
-                 a hook somebody wrote is not this command's call. Move it aside, or \
-                 fold what it does into the runner's own config -- or, if it is a \
-                 hand-written copy of what this command writes, `--adopt` takes it \
-                 over",
-            ));
-        }
-        let theirs = effective_lines(&current);
-        let ours = effective_lines(&written(runner, directory, stage));
-        if theirs == ours {
-            adopted.push(stage);
-        } else {
-            let name = format!("{directory}/{stage}");
-            let diff = unified_diff(
-                &name,
-                &theirs,
-                "what `uphold hooks --install` writes",
-                &ours,
-            );
-            refused.push((name, diff));
-        }
-    }
-    if !refused.is_empty() {
-        let (names, diffs): (Vec<String>, Vec<String>) = refused.into_iter().unzip();
-        let spared = if adopted.is_empty() {
-            String::new()
-        } else {
-            format!(
-                " The lines of {} are this command's own, and it is left unmarked with the \
-                 rest until every file can be adopted.",
-                adopted.join(", ")
-            )
-        };
-        return Err(Fatal::new(format!(
-            "not written by `uphold hooks --install`, and not what this command writes, so \
-             not a copy to adopt: {}. Nothing was written.{spared} The lines that differ, \
-             comments and blank lines aside:\n\n{}",
-            names.join(", "),
-            diffs.join("\n\n")
-        )));
+        return Err(Fatal::at(
+            &path,
+            "this file was not written by `uphold hooks --install`, and replacing \
+             a hook somebody wrote is not this command's call. Move it aside, or \
+             fold what it does into the runner's own config. Nothing was written",
+        ));
     }
 
     std::fs::create_dir_all(&hooks_dir).map_err(|error| Fatal::at(&hooks_dir, error))?;
@@ -727,13 +677,6 @@ pub(crate) fn install(
         }
     }
 
-    if !adopted.is_empty() {
-        println!(
-            "adopted {}: the lines were already this command's own, and the file now \
-             carries its marker.",
-            adopted.join(", ")
-        );
-    }
     println!(
         "wrote {} into {directory}/ and pointed core.hooksPath at it.\n\
          Commit the directory: the hook git runs is now a tracked file, and a rerun of \
@@ -804,10 +747,8 @@ fn refuse_displaced_hooks(root: &Path, directory: &str) -> Result<()> {
 /// this binary would write there, and whether git runs any of it.
 ///
 /// Exit 1 for anything short of four marked files matching this binary under
-/// a `core.hooksPath` that names the directory. An unmarked copy whose lines
-/// match is reported as adoptable rather than as wrong, and a file that does
-/// not match is shown the difference -- the one thing the fleet's own drift
-/// script printed that nothing here did.
+/// a `core.hooksPath` that names the directory. A file that does not match is
+/// shown the difference.
 fn check(root: &Path, runner: &str, directory: &str, hooks_path: Option<&str>) -> Result<Exit> {
     let mut wrong = 0_usize;
     for stage in STAGES {
@@ -837,13 +778,9 @@ fn check(root: &Path, runner: &str, directory: &str, hooks_path: Option<&str>) -
                 "written by `uphold hooks --install`, and NOT the text this binary writes: \
                  an older install, or edited since. Rerunning `hooks --install` rewrites it"
             }
-            (false, true) => {
-                "written by hand, and its lines are the ones this binary writes. \
-                 `hooks --install --adopt` takes it over"
-            }
-            (false, false) => {
-                "written by hand, and NOT the text this binary writes. Neither `--install` \
-                 nor `--adopt` will replace it"
+            (false, _) => {
+                "not written by `uphold hooks --install`, and `--install` will not replace \
+                 it. Move it aside, then rerun `hooks --install`"
             }
         };
         println!("  {directory}/{stage}: {state}");
@@ -903,21 +840,12 @@ fn written(runner: &str, directory: &str, stage: &str) -> String {
 /// Comments and blank lines are dropped, a line ending in `\` is joined with
 /// the one after it, and every run of whitespace becomes one space. The
 /// shebang stays: it is the interpreter, not a remark. This is the comparison
-/// `--adopt`, `--check`, `hooks --identity` and `no-stale-hook-pins` all make,
-/// and it is one function so that a file all four read cannot be adopted by
-/// one and reported as drifted by another.
+/// `--check`, `hooks --identity` and `no-stale-hook-pins` all make, and it is
+/// one function so that a file all three read cannot pass one and be reported
+/// as drifted by another.
 ///
-/// Continuations are joined because three of the fleet's hand-written copies
-/// wrapped one long command at a different word than this binary does, and
-/// where a line is wrapped is not a difference in what runs.
-///
-/// A quoted assignment read once, on the next line and nowhere after, is folded
-/// into that line, because hand-written copies spelled the delegate's hook
-/// directory inline on the exec line where this binary binds `hook_dir` first.
-/// The one thing the fold hides is `set -e` stopping on a failed assignment,
-/// and the assignment it exists for is `cd` into the directory git just ran the
-/// file from. A variable read twice is left alone: substituting it would run its
-/// `$(...)` twice, and `ref_lines="$(cat)"` would read stdin twice.
+/// Continuations are joined because where a line is wrapped is not a
+/// difference in what runs.
 pub(crate) fn effective_lines(text: &str) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let mut pending = String::new();
@@ -940,53 +868,7 @@ pub(crate) fn effective_lines(text: &str) -> Vec<String> {
     if !pending.is_empty() {
         lines.push(pending.split_whitespace().collect::<Vec<&str>>().join(" "));
     }
-    fold_single_use_assignments(lines)
-}
-
-fn fold_single_use_assignments(mut lines: Vec<String>) -> Vec<String> {
-    let mut index = 0;
-    while index + 1 < lines.len() {
-        let substituted = lines.get(index).and_then(|line| {
-            let (name, value) = assignment(line)?;
-            let (next, later) = lines.get(index + 1..)?.split_first()?;
-            let quoted = format!("\"${name}\"");
-            let only_there = reads(next, name) == 1
-                && next.contains(&quoted)
-                && later.iter().all(|after| reads(after, name) == 0);
-            only_there.then(|| next.replacen(&quoted, value, 1))
-        });
-        if let Some(next) = substituted {
-            lines.remove(index);
-            if let Some(slot) = lines.get_mut(index) {
-                *slot = next;
-            }
-        } else {
-            index += 1;
-        }
-    }
     lines
-}
-
-/// `name="value"` on a line of its own: the name, and the value with its quotes.
-fn assignment(line: &str) -> Option<(&str, &str)> {
-    let (name, value) = line.split_once('=')?;
-    let is_name = name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-    let quoted = value.len() >= 2 && value.starts_with('"') && value.ends_with('"');
-    (is_name && quoted).then_some((name, value))
-}
-
-/// How many times `line` reads `name`, as `$name` or `${name`.
-fn reads(line: &str, name: &str) -> usize {
-    line.match_indices('$')
-        .filter(|(at, _)| {
-            let after = line.get(at + 1..).unwrap_or_default();
-            let after = after.strip_prefix('{').unwrap_or(after);
-            after.strip_prefix(name).is_some_and(|tail| {
-                !tail.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
-            })
-        })
-        .count()
 }
 
 /// A fingerprint of a hook's effective lines, for a report to name the text
@@ -1079,8 +961,8 @@ pub(crate) struct Delegate {
     /// The runner whose written text these lines are, or `None` when they are
     /// no runner's -- the file drifted, or an older binary wrote it.
     pub runner: Option<&'static str>,
-    /// Whether the file carries the marker `install` writes. A hand-written
-    /// copy is unmarked, and unmarked is not drifted.
+    /// Whether the file carries the marker `install` writes. An unmarked file
+    /// is not this binary's, whatever its lines.
     pub marked: bool,
     pub fingerprint: String,
 }
@@ -1219,6 +1101,14 @@ fn pre_push_hook(runner: &str, directory: &str) -> String {
          printf '%s\\n' \"$ref_lines\" | uphold guard --stage pre-push \\\n\
          \t--remote \"$remote_name\" --remote-url \"$remote_url\"\n\
          \n\
+         # A push whose every ref lands under refs/notes/ carries notes and no tree:\n\
+         # the runner's hooks judge a checkout, and a red one there would refuse a\n\
+         # note it never read. The guard above has already judged the destination.\n\
+         if [ -n \"$ref_lines\" ] && printf '%s\\n' \"$ref_lines\" |\n\
+         \tawk '$3 !~ /^refs\\/notes\\// {{ other = 1 }} END {{ exit other }}'; then\n\
+         \texit 0\n\
+         fi\n\
+         \n\
          # Everything else this repository runs at pre-push, handed the same argv and\n\
          # the same ref lines.\n\
          if ! command -v {runner} >/dev/null 2>&1; then\n\
@@ -1247,8 +1137,6 @@ mod tests {
 
     #[test]
     fn a_command_wrapped_at_a_different_word_is_the_same_command() {
-        // The three fleet copies that were not byte-identical differed here
-        // and nowhere else.
         let ours = effective_lines(&pre_push_hook("prek", ".githooks"));
         let theirs = effective_lines(&pre_push_hook("prek", ".githooks").replace(
             "--hook-dir \"$hook_dir\" --script-version 4 \\\n\t--hook-type=pre-push",
@@ -1262,41 +1150,12 @@ mod tests {
     }
 
     #[test]
-    fn a_hook_dir_spelled_inline_is_the_same_delegate_as_one_bound_first() {
-        for runner in ["prek", "pre-commit"] {
-            let ours = delegate_hook(runner, "commit-msg");
-            let inline = ours.replace(
-                "hook_dir=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\nexec",
-                "exec",
-            );
-            let inline = inline.replace("\"$hook_dir\"", "\"$(cd \"$(dirname \"$0\")\" && pwd)\"");
-            assert_ne!(ours, inline);
-            assert_eq!(effective_lines(&ours), effective_lines(&inline), "{runner}");
-        }
-    }
-
-    #[test]
-    fn an_assignment_read_again_later_is_not_folded() {
-        // The pre-push file binds four names and reads `ref_lines` twice; a
-        // fold there would read stdin twice.
-        let lines = effective_lines(&pre_push_hook("prek", ".githooks"));
-        for bound in ["hook_dir=", "remote_name=", "remote_url=", "ref_lines="] {
-            assert!(
-                lines.iter().any(|line| line.starts_with(bound)),
-                "{bound} {lines:?}"
-            );
-        }
-        assert_eq!(
-            effective_lines("x=\"$(cat)\"\necho \"$x\"\necho \"$x\"\n"),
-            ["x=\"$(cat)\"", "echo \"$x\"", "echo \"$x\""]
-        );
-        assert_eq!(
-            effective_lines("x=\"$(cat)\"\necho \"$xy\"\n"),
-            ["x=\"$(cat)\"", "echo \"$xy\""]
-        );
+    fn an_assignment_stays_its_own_line() {
+        // A different binding is a different file: `ref_lines="$(cat)"` read
+        // inline twice would read stdin twice.
         assert_eq!(
             effective_lines("x=\"$(cat)\"\necho \"$x\"\n"),
-            ["echo \"$(cat)\""]
+            ["x=\"$(cat)\"", "echo \"$x\""]
         );
     }
 

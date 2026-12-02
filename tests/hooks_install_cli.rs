@@ -301,286 +301,122 @@ fn the_written_pre_push_runs_the_guard_and_then_the_runner() {
     assert!(said.contains("runner ran:"), "{said}");
 }
 
-/// One fleet's hand-written `pre-push`, as it was carried before this command
-/// existed: the same lines this binary writes, wrapped at a different word on
-/// the last command and under a comment three times the length. The text is
-/// here verbatim because it is the text `--adopt` is for, and a paraphrase of
-/// it would prove adoption of a file nobody has.
-const HAND_WRITTEN: &str = r#"#!/bin/sh
-#
-# The push-destination guard, run by git itself, BEFORE anything downstream gets
-# to decide that this push is uninteresting.
-#
-# `core.hooksPath` points git at this directory, so this file is the pre-push
-# hook git runs; the shim `prek install` generates under the repository's own
-# `hooks/` directory is no longer reached by git and is invoked from the bottom
-# of this file instead. That inversion is the entire point of the file, and it
-# is here because of one measurement rather than a preference.
-#
-# WHAT WAS MEASURED, 2026-08-16, prek 0.3.13, on one machine. prek computes the
-# pushed range as `<local sha> --not --remotes` and, when that range comes back
-# empty, it skips the WHOLE pre-push stage -- including hooks that carry
-# `always_run: true`, which is the key whose entire job is to mean "run whether
-# or not anything matched".
-#
-# So declaring `uphold guard --stage pre-push` as a `local` hook and letting
-# prek run it is not a seam. It is a seam that is open in exactly the case the
-# guard exists for, which is worse than no seam because it reads as wired.
-#
-# THE DESTINATION COMES OFF ARGV, WHICH IS WHERE GIT PUTS IT. `$1` is the remote
-# name and `$2` is the URL this push is going to.
+/// Run the written pre-push with these ref lines on stdin, uphold and the
+/// runner stub on PATH; what both printed, and the exit code.
+fn push_with_ref_lines(root: &Path, stub: &Path, ref_lines: &str) -> (i32, String) {
+    use std::io::Write as _;
+    let mut path = stub.as_os_str().to_owned();
+    path.push(":/usr/bin:/bin");
+    let mut child = Command::new("sh")
+        .arg(root.join(".githooks/pre-push"))
+        .args(["origin", "https://github.com/example/repo.git"])
+        .current_dir(root)
+        .env("PATH", path)
+        .env("UPHOLD_ALLOW", "")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(ref_lines.as_bytes())
+        .unwrap();
+    let run = child.wait_with_output().unwrap();
+    let said = format!(
+        "{}{}",
+        String::from_utf8_lossy(&run.stdout),
+        String::from_utf8_lossy(&run.stderr)
+    );
+    (run.status.code().unwrap(), said)
+}
 
-set -e
+#[test]
+fn a_push_of_notes_alone_runs_the_guard_and_not_the_runner() {
+    // A signed gate record is a note. The runner's hooks judge a checkout, so
+    // a red one there refused a note it never read; the guard still judges
+    // where the note goes. A push that also moves a branch reaches the runner.
+    let root = repository();
+    let stub = stub_runner("prek");
+    let output = install(&root, &[], &stub);
+    assert_eq!(code(&output), 0, "{}", text(&output));
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_uphold"), stub.join("uphold")).unwrap();
 
-hook_dir="$(cd "$(dirname "$0")" && pwd)"
-remote_name="$1"
-remote_url="$2"
+    support::git(&root, &["config", "user.name", "Test"]);
+    support::git(&root, &["config", "user.email", "test@example.test"]);
+    std::fs::write(root.join("a.txt"), "one\n").unwrap();
+    support::git(&root, &["add", "a.txt"]);
+    support::git(&root, &["commit", "-qm", "Add a", "--no-verify"]);
+    support::git(&root, &["notes", "--ref=gate", "add", "-m", "pass", "HEAD"]);
+    let sha = |name: &str| {
+        let out = support::git_command(&root)
+            .args(["rev-parse", name])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).trim().to_owned()
+    };
+    let zero = "0".repeat(40);
+    let notes = format!(
+        "refs/notes/gate {} refs/notes/gate {zero}\n",
+        sha("refs/notes/gate")
+    );
+    let branch = format!("refs/heads/main {} refs/heads/main {zero}\n", sha("HEAD"));
 
-# git hands the ref lines to the hook on stdin, and both the guard and prek want
-# them. There is only one stdin, so it is read once here and replayed to each.
-ref_lines="$(cat)"
+    let (alone, said_alone) = push_with_ref_lines(&root, &stub, &notes);
+    assert_eq!(alone, 0, "{said_alone}");
+    assert!(!said_alone.contains("runner ran:"), "{said_alone}");
 
-# A checkout where `uphold` is not on PATH is a checkout where this hook cannot
-# answer the question it exists to answer, and answering it by exiting 0 is
-# precisely the failure this file was written to remove. Refuse instead.
-if ! command -v uphold >/dev/null 2>&1; then
-	echo "pre-push: uphold is not on PATH, so the push destination was not" >&2
-	echo "checked and this push is refused rather than guessed at." >&2
-	exit 2
-fi
-
-printf '%s\n' "$ref_lines" | uphold guard --stage pre-push \
-	--remote "$remote_name" --remote-url "$remote_url"
-
-# Everything else this repository runs at pre-push, handed the same argv and the
-# same ref lines. `hook-impl` is what the generated shim calls, so calling it
-# here directly means `prek install` is not what wires the pre-push stage and a
-# rerun of `prek install` cannot quietly take this file's place.
-if ! command -v prek >/dev/null 2>&1; then
-	echo "pre-push: prek is not on PATH, so the pre-push hooks that" >&2
-	echo ".pre-commit-config.yaml declares did not run." >&2
-	exit 2
-fi
-
-printf '%s\n' "$ref_lines" | prek hook-impl --hook-dir "$hook_dir" \
-	--script-version 4 --hook-type=pre-push -- "$@"
-"#;
+    let (mixed, said_mixed) = push_with_ref_lines(&root, &stub, &format!("{notes}{branch}"));
+    assert_eq!(mixed, 0, "{said_mixed}");
+    assert!(said_mixed.contains("runner ran:"), "{said_mixed}");
+}
 
 const MARKER: &str = "Written by `uphold hooks --install`";
-
-#[test]
-fn a_hand_written_copy_with_the_same_lines_is_adopted() {
-    let root = repository();
-    let stub = stub_runner("prek");
-    std::fs::create_dir_all(root.join(".githooks")).unwrap();
-    std::fs::write(root.join(".githooks/pre-push"), HAND_WRITTEN).unwrap();
-
-    let output = install(&root, &["--adopt"], &stub);
-    assert_eq!(code(&output), 0, "{}", text(&output));
-    assert!(
-        text(&output).contains("adopted pre-push"),
-        "{}",
-        text(&output)
-    );
-    let now = std::fs::read_to_string(root.join(".githooks/pre-push")).unwrap();
-    assert!(now.contains(MARKER), "{now}");
-    // The lines that run are the ones that ran before; only the comments and
-    // the wrapping moved.
-    assert!(now.contains("uphold guard --stage pre-push"), "{now}");
-    assert!(now.contains("--script-version 4"), "{now}");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        let mode = std::fs::metadata(root.join(".githooks/pre-push"))
-            .unwrap()
-            .permissions()
-            .mode();
-        assert_eq!(mode & 0o111, 0o111);
-    }
-    assert_eq!(hooks_path(&root), ".githooks");
-    // And from here on it is an ordinary install.
-    let again = install(&root, &[], &stub);
-    assert_eq!(code(&again), 0, "{}", text(&again));
-}
-
-#[test]
-fn a_hand_written_copy_that_does_something_else_is_refused_with_the_difference() {
-    // The `uphold`-not-on-PATH branch exiting 0 is the exact failure the file
-    // exists to remove, and it is one character away from the text this
-    // command writes. That is a decision somebody made, and `--adopt` does not
-    // overrule it -- it shows it.
-    let root = repository();
-    let stub = stub_runner("prek");
-    std::fs::create_dir_all(root.join(".githooks")).unwrap();
-    let drifted =
-        HAND_WRITTEN.replace("guessed at.\" >&2\n\texit 2", "guessed at.\" >&2\n\texit 0");
-    assert_ne!(drifted, HAND_WRITTEN);
-    std::fs::write(root.join(".githooks/pre-push"), &drifted).unwrap();
-
-    let output = install(&root, &["--adopt"], &stub);
-    assert_eq!(code(&output), 2, "{}", text(&output));
-    let said = text(&output);
-    assert!(said.contains("--- .githooks/pre-push"), "{said}");
-    assert!(
-        said.contains("+++ what `uphold hooks --install` writes"),
-        "{said}"
-    );
-    assert!(said.contains("-exit 0"), "{said}");
-    assert!(said.contains("+exit 2"), "{said}");
-    // A wrapped line that only wraps differently is not in the diff.
-    assert!(!said.contains("-printf"), "{said}");
-    let kept = std::fs::read_to_string(root.join(".githooks/pre-push")).unwrap();
-    assert_eq!(kept, drifted);
-}
-
-/// A hand-written delegate for `stage` that spells the hook directory inline
-/// on the exec line, where this binary binds `hook_dir` on the line before.
-fn inline_delegate(stage: &str) -> String {
-    format!(
-        "#!/bin/sh\n# hand-written\nset -e\n\
-         exec prek hook-impl --hook-dir \"$(cd \"$(dirname \"$0\")\" && pwd)\" \
-         --script-version 4 --hook-type={stage} -- \"$@\"\n"
-    )
-}
-
-#[test]
-fn a_directory_of_hand_written_copies_with_the_hook_dir_inline_is_adopted() {
-    let root = repository();
-    let stub = stub_runner("prek");
-    std::fs::create_dir_all(root.join(".githooks")).unwrap();
-    for stage in ["pre-commit", "commit-msg", "pre-merge-commit"] {
-        std::fs::write(root.join(".githooks").join(stage), inline_delegate(stage)).unwrap();
-    }
-    std::fs::write(root.join(".githooks/pre-push"), HAND_WRITTEN).unwrap();
-
-    let output = install(&root, &["--adopt"], &stub);
-    assert_eq!(code(&output), 0, "{}", text(&output));
-    assert!(
-        text(&output).contains("adopted pre-commit, commit-msg, pre-merge-commit, pre-push"),
-        "{}",
-        text(&output)
-    );
-    for stage in ["pre-commit", "commit-msg", "pre-merge-commit", "pre-push"] {
-        let now = std::fs::read_to_string(root.join(".githooks").join(stage)).unwrap();
-        assert!(now.contains(MARKER), "{stage}: {now}");
-    }
-    assert_eq!(hooks_path(&root), ".githooks");
-}
-
-#[test]
-fn one_copy_that_does_something_else_is_named_and_nothing_is_written() {
-    // pre-commit matches and commit-msg calls pre-commit where this directory
-    // runs prek. Adopting pre-commit on the way to refusing commit-msg is the
-    // half-marked directory this command must not leave.
-    let root = repository();
-    let stub = stub_runner("prek");
-    std::fs::create_dir_all(root.join(".githooks")).unwrap();
-    let matching = inline_delegate("pre-commit");
-    let differing = inline_delegate("commit-msg").replace("exec prek", "exec pre-commit");
-    std::fs::write(root.join(".githooks/pre-commit"), &matching).unwrap();
-    std::fs::write(root.join(".githooks/commit-msg"), &differing).unwrap();
-
-    let output = install(&root, &["--adopt"], &stub);
-    assert_eq!(code(&output), 2, "{}", text(&output));
-    let said = text(&output);
-    assert!(
-        said.contains("not a copy to adopt: .githooks/commit-msg."),
-        "{said}"
-    );
-    assert!(said.contains("--- .githooks/commit-msg"), "{said}");
-    assert!(!said.contains("--- .githooks/pre-commit"), "{said}");
-    assert!(said.contains("Nothing was written"), "{said}");
-    assert!(said.contains("The lines of pre-commit are"), "{said}");
-    assert_eq!(
-        std::fs::read_to_string(root.join(".githooks/pre-commit")).unwrap(),
-        matching
-    );
-    assert_eq!(
-        std::fs::read_to_string(root.join(".githooks/commit-msg")).unwrap(),
-        differing
-    );
-    assert!(!root.join(".githooks/pre-merge-commit").exists());
-    assert!(!root.join(".githooks/pre-push").exists());
-    assert_eq!(hooks_path(&root), "");
-}
-
-#[test]
-fn every_copy_that_does_something_else_is_named() {
-    let root = repository();
-    let stub = stub_runner("prek");
-    std::fs::create_dir_all(root.join(".githooks")).unwrap();
-    for stage in ["pre-commit", "pre-merge-commit"] {
-        std::fs::write(
-            root.join(".githooks").join(stage),
-            inline_delegate(stage).replace("set -e\n", ""),
-        )
-        .unwrap();
-    }
-
-    let output = install(&root, &["--adopt"], &stub);
-    assert_eq!(code(&output), 2, "{}", text(&output));
-    let said = text(&output);
-    assert!(
-        said.contains("not a copy to adopt: .githooks/pre-commit, .githooks/pre-merge-commit."),
-        "{said}"
-    );
-    assert!(said.contains("+set -e"), "{said}");
-}
-
-#[test]
-fn without_adopt_a_hand_written_copy_is_still_refused_and_told_about_adopt() {
-    let root = repository();
-    let stub = stub_runner("prek");
-    std::fs::create_dir_all(root.join(".githooks")).unwrap();
-    std::fs::write(root.join(".githooks/pre-push"), HAND_WRITTEN).unwrap();
-
-    let output = install(&root, &[], &stub);
-    assert_eq!(code(&output), 2, "{}", text(&output));
-    assert!(
-        text(&output).contains("not this command's call"),
-        "{}",
-        text(&output)
-    );
-    assert!(text(&output).contains("--adopt"), "{}", text(&output));
-    let kept = std::fs::read_to_string(root.join(".githooks/pre-push")).unwrap();
-    assert_eq!(kept, HAND_WRITTEN);
-}
 
 #[test]
 fn check_reports_the_directory_and_writes_nothing() {
     let root = repository();
     let stub = stub_runner("prek");
     std::fs::create_dir_all(root.join(".githooks")).unwrap();
-    std::fs::write(root.join(".githooks/pre-push"), HAND_WRITTEN).unwrap();
+    let theirs = "#!/bin/sh\necho somebody else's hook\n";
+    std::fs::write(root.join(".githooks/pre-push"), theirs).unwrap();
 
-    // An unmarked copy with the right lines, three files absent, and no
-    // core.hooksPath: not as an install would leave it, and said so.
+    // An unmarked file, three files absent, and no core.hooksPath: not as an
+    // install would leave it, and said so.
     let before = install(&root, &["--check"], &stub);
     assert_eq!(code(&before), 1, "{}", text(&before));
     let said = text(&before);
-    assert!(said.contains("pre-push: written by hand"), "{said}");
     assert!(
-        said.contains("`hooks --install --adopt` takes it over"),
+        said.contains("pre-push: not written by `uphold hooks --install`"),
         "{said}"
     );
+    assert!(said.contains("Move it aside"), "{said}");
     assert!(said.contains("pre-commit: absent"), "{said}");
     assert!(said.contains("core.hooksPath is unset"), "{said}");
     assert!(said.contains("nothing was written"), "{said}");
     assert_eq!(
         std::fs::read_to_string(root.join(".githooks/pre-push")).unwrap(),
-        HAND_WRITTEN
+        theirs
     );
     assert!(!root.join(".githooks/pre-commit").exists());
     assert_eq!(hooks_path(&root), "");
 
-    let adopted = install(&root, &["--adopt"], &stub);
-    assert_eq!(code(&adopted), 0, "{}", text(&adopted));
+    std::fs::remove_file(root.join(".githooks/pre-push")).unwrap();
+    let fresh = install(&root, &[], &stub);
+    assert_eq!(code(&fresh), 0, "{}", text(&fresh));
     let after = install(&root, &["--check"], &stub);
     assert_eq!(code(&after), 0, "{}", text(&after));
     assert!(
         text(&after).contains("the hooks git runs are the ones this binary writes"),
         "{}",
         text(&after)
+    );
+    assert!(
+        std::fs::read_to_string(root.join(".githooks/pre-push"))
+            .unwrap()
+            .contains(MARKER)
     );
 
     // A marked file from an older binary, or edited since: the difference is
@@ -680,17 +516,4 @@ fn check_uses_the_owners_execute_access_instead_of_another_permission_class() {
     assert_eq!(code(&repaired), 0, "{}", text(&repaired));
     let checked = install(&root, &["--check"], &stub);
     assert_eq!(code(&checked), 0, "{}", text(&checked));
-}
-
-#[test]
-fn adopt_and_check_together_are_a_usage_error() {
-    let root = repository();
-    let stub = stub_runner("prek");
-    let output = install(&root, &["--adopt", "--check"], &stub);
-    assert_eq!(code(&output), 2, "{}", text(&output));
-    assert!(
-        text(&output).contains("Usage: uphold hooks"),
-        "{}",
-        text(&output)
-    );
 }
