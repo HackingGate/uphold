@@ -7060,6 +7060,88 @@ fn a_push_of_every_branch_checks_every_branch() {
     assert!(stdout(&clean).contains("git ran:"), "{}", stdout(&clean));
 }
 
+/// A workspace on `main` with one commit and a `fix/acme-outage` branch beside
+/// it, so the name that would be refused is in the repository and not in argv.
+fn branch_beside_main() -> PathBuf {
+    let root = workspace(GIT_REFS_POLICY);
+    plumbing_git(&root);
+    support::git(
+        &root,
+        &[
+            "-c",
+            "user.email=example@example.test",
+            "-c",
+            "user.name=Example",
+            "commit",
+            "--allow-empty",
+            "-q",
+            "-m",
+            "a commit to hang a branch on",
+        ],
+    );
+    support::git(&root, &["branch", "fix/acme-outage"]);
+    root
+}
+
+#[test]
+fn a_push_of_head_checks_the_branch_head_names() {
+    // `git push origin HEAD` publishes the current branch under its own name.
+    // Read as a refspec, `HEAD` was the name judged -- the literal word -- and
+    // the branch it stands for went out unread. `@` is git's spelling of the
+    // same thing.
+    let root = branch_beside_main();
+    support::git(&root, &["checkout", "-q", "fix/acme-outage"]);
+    for spec in ["HEAD", "@", "+HEAD"] {
+        let refused = shim(&root, &["git", "push", "origin", spec]);
+        assert_eq!(code(&refused), 1, "{spec}: {}", stderr(&refused));
+        assert!(!stdout(&refused).contains("git ran:"), "{spec}");
+    }
+
+    // With a destination named, the destination is the name published: the
+    // current branch's name stays on this machine.
+    let clean = shim(&root, &["git", "push", "origin", "HEAD:refs/heads/topic"]);
+    assert_eq!(code(&clean), 0, "{}", stderr(&clean));
+    assert!(stdout(&clean).contains("git ran:"), "{}", stdout(&clean));
+}
+
+#[test]
+fn a_glob_refspec_checks_every_branch_it_matches() {
+    // `refs/heads/*:refs/heads/*` publishes every branch, and was judged as the
+    // name `*`. Standing on `main`, the refused name is in no argument.
+    let root = branch_beside_main();
+    for spec in [
+        "refs/heads/*:refs/heads/*",
+        "refs/heads/fix/*:refs/heads/fix/*",
+        "+refs/heads/*:refs/heads/*",
+        ":",
+    ] {
+        let refused = shim(&root, &["git", "push", "origin", spec]);
+        assert_eq!(code(&refused), 1, "{spec}: {}", stderr(&refused));
+        assert!(!stdout(&refused).contains("git ran:"), "{spec}");
+    }
+
+    // A glob renames on the way out: the published name is the destination's.
+    let clean = shim(
+        &root,
+        &["git", "push", "origin", "refs/heads/main:refs/heads/topic"],
+    );
+    assert_eq!(code(&clean), 0, "{}", stderr(&clean));
+}
+
+#[test]
+fn an_abbreviated_option_that_publishes_every_branch_checks_every_branch() {
+    // git takes any unambiguous prefix of a long option, so `--mir` is
+    // `--mirror`. Matched by exact spelling, the prefix named no option this
+    // collector knew, and the push of every ref was checked as the current
+    // branch alone. `--branches` is `--all` under its newer name.
+    let root = branch_beside_main();
+    for flag in ["--al", "--branches", "--bra", "--mir", "--mirr"] {
+        let refused = shim(&root, &["git", "push", flag, "origin"]);
+        assert_eq!(code(&refused), 1, "{flag}: {}", stderr(&refused));
+        assert!(!stdout(&refused).contains("git ran:"), "{flag}");
+    }
+}
+
 /// The plumbing `push` is built on, which publishes the same names from the
 /// same positions and was named by no `match` list.
 const SEND_PACK_POLICY: &str = r#"

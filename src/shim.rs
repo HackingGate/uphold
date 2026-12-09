@@ -1475,6 +1475,28 @@ fn shortened(refname: &str) -> Option<&str> {
     (!name.is_empty()).then_some(name)
 }
 
+/// The long option among `flags` that `argument` spells, whole or as the
+/// prefix git accepts for it.
+fn abbreviates<'f>(argument: &str, flags: &[&'f str]) -> Option<&'f str> {
+    if argument.len() <= 2 || !argument.starts_with("--") || argument.contains('=') {
+        return None;
+    }
+    flags
+        .iter()
+        .copied()
+        .find(|flag| flag.starts_with(argument))
+}
+
+/// The branch `HEAD` names in the repository `globals` select, or `None` when
+/// `HEAD` is detached.
+fn current_branch(globals: &[String]) -> Result<Option<String>> {
+    Ok(
+        git::try_run_as_typed(globals, &["symbolic-ref", "--short", "HEAD"])?
+            .map(|branch| branch.trim().to_owned())
+            .filter(|branch| !branch.is_empty()),
+    )
+}
+
 /// The names one reading of a `git push` command line would publish.
 ///
 /// The subcommand, then the remote, then the refspecs: both leading words are
@@ -2976,41 +2998,40 @@ impl Shim {
                 self.command
             )));
         }
+        // The readings agree on the words; what those words publish is a
+        // second question. `HEAD` is the current branch, a glob is every ref it
+        // matches, and `:` is every branch both sides have -- none of them is
+        // the name it is spelt as.
+        names.clear();
+        for spec in bare.positional.iter().skip(2) {
+            names.extend(self.published_by(globals, spec)?);
+        }
         // `--all`, `--mirror` and `--tags` name no refspec and publish many.
         // The fallback below reads HEAD, so a mirror push of forty branches was
         // checked as one -- the current one -- and the other thirty-nine went
         // out unread. What they would push is a question git itself answers.
-        for (flag, pattern) in [
-            ("--all", "refs/heads"),
-            ("--tags", "refs/tags"),
-            ("--mirror", "refs/"),
+        // git takes any unambiguous prefix of a long option, so `--mir` is
+        // `--mirror`: a word that is a prefix of one of these is read as it.
+        // An ambiguous prefix git refuses, so reading it as every option it
+        // could be checks more names and never fewer. `--branches` is `--all`
+        // under the name git 2.46 gave it.
+        for (flags, pattern) in [
+            (&["--all", "--branches"][..], "refs/heads"),
+            (&["--tags"][..], "refs/tags"),
+            (&["--mirror"][..], "refs/"),
         ] {
-            if !argv.iter().any(|argument| argument == flag) {
+            let Some(flag) = argv
+                .iter()
+                .find_map(|argument| abbreviates(argument, flags))
+            else {
                 continue;
-            }
-            let listed =
-                git::try_run_as_typed(globals, &["for-each-ref", "--format=%(refname)", pattern])?
-                    .ok_or_else(|| {
-                        Fatal::new(format!(
-                            "{}: {flag} publishes every ref under {pattern} and they could not be \
-                         listed, so nothing here could read the names going out. Nothing was \
-                         published",
-                            self.command
-                        ))
-                    })?;
-            names.extend(listed.lines().filter_map(shortened).map(str::to_owned));
+            };
+            names.extend(self.refs_matching(globals, pattern, flag)?);
         }
         if names.is_empty() {
             // With no refspec, git pushes the current branch, so that is the
             // name going out even though it appears nowhere in argv.
-            if let Some(branch) =
-                git::try_run_as_typed(globals, &["symbolic-ref", "--short", "HEAD"])?
-            {
-                let branch = branch.trim().to_owned();
-                if !branch.is_empty() {
-                    names.push(branch);
-                }
-            }
+            names.extend(current_branch(globals)?);
         }
         Ok(names
             .into_iter()
@@ -3020,6 +3041,100 @@ impl Shim {
                 added: None,
             })
             .collect())
+    }
+
+    /// The names one refspec publishes, as git would resolve it.
+    ///
+    /// `src:dst` publishes `dst`, and `src` is read too, as it always was. A
+    /// bare `HEAD` or `@` publishes the current branch under its own name, and
+    /// read as written it was the literal word `HEAD` that was judged while
+    /// the branch went out unread. A glob publishes every ref it matches, under
+    /// the destination's pattern; `:` publishes every branch both sides have,
+    /// which is read as every local branch, since a remote's list is a forge
+    /// round trip and a superset only checks more.
+    fn published_by(&self, globals: &[String], spec: &str) -> Result<Vec<String>> {
+        let spec = spec.strip_prefix('+').unwrap_or(spec);
+        if spec == ":" {
+            return self.refs_matching(globals, "refs/heads", ":");
+        }
+        let (source, destination) = match spec.split_once(':') {
+            Some((source, destination)) => (source, Some(destination)),
+            None => (spec, None),
+        };
+        if source.contains('*') {
+            let pattern = if source.starts_with("refs/") {
+                source.to_owned()
+            } else {
+                format!("refs/heads/{source}")
+            };
+            let (before, after) = pattern.split_once('*').unwrap_or((&pattern, ""));
+            // A refspec's `*` crosses `/` -- `refs/heads/*` is `fix/x` too --
+            // and `for-each-ref`'s glob does not, so the directory the star
+            // sits in is listed and the match is made here.
+            let directory = before
+                .rsplit_once('/')
+                .map_or(before, |(directory, _)| directory);
+            let matched = self.refs_matching_full(globals, directory, spec)?;
+            return Ok(matched
+                .iter()
+                .filter_map(|refname| {
+                    let star = refname.strip_prefix(before)?.strip_suffix(after)?;
+                    let published = match destination {
+                        Some(destination) if destination.contains('*') => {
+                            destination.replacen('*', star, 1)
+                        }
+                        _ => refname.clone(),
+                    };
+                    shortened(&published).map(str::to_owned)
+                })
+                .collect());
+        }
+        let symbolic = matches!(source, "HEAD" | "@");
+        let mut names = Vec::new();
+        match destination {
+            None if symbolic => match current_branch(globals)? {
+                Some(branch) => names.push(branch),
+                None => names.push(source.to_owned()),
+            },
+            None => names.extend(shortened(source).map(str::to_owned)),
+            Some(destination) => {
+                if !symbolic {
+                    names.extend(shortened(source).map(str::to_owned));
+                }
+                names.extend(shortened(destination).map(str::to_owned));
+            }
+        }
+        Ok(names)
+    }
+
+    /// Every ref under `pattern`, shortened, or a refusal naming `what` when
+    /// they could not be listed.
+    fn refs_matching(&self, globals: &[String], pattern: &str, what: &str) -> Result<Vec<String>> {
+        Ok(self
+            .refs_matching_full(globals, pattern, what)?
+            .iter()
+            .filter_map(|refname| shortened(refname).map(str::to_owned))
+            .collect())
+    }
+
+    /// Every full refname `for-each-ref` matches against `pattern`.
+    fn refs_matching_full(
+        &self,
+        globals: &[String],
+        pattern: &str,
+        what: &str,
+    ) -> Result<Vec<String>> {
+        let listed =
+            git::try_run_as_typed(globals, &["for-each-ref", "--format=%(refname)", pattern])?
+                .ok_or_else(|| {
+                    Fatal::new(format!(
+                        "{}: {what} publishes every ref matching {pattern} and they could not be \
+                         listed, so nothing here could read the names going out. Nothing was \
+                         published",
+                        self.command
+                    ))
+                })?;
+        Ok(listed.lines().map(str::to_owned).collect())
     }
 
     /// A package's metadata and the tree it would send.
