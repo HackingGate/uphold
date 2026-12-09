@@ -106,6 +106,11 @@
       "misses": "Make `uphold --install` in src/install.rs print the path each new link points at beside \"linked\", in the line it already prints for every name."
     },
     {
+      "record": "jevons-paradox",
+      "catches": "Remove the --runs limit and per-call --timeout cap from uphold_check.py --review --drive after switching the reviewer to a model that is ten times faster and cheaper per call, on the assumption that lower per-call cost and latency will keep total token spend and wall-clock time small even as scripts loop over more runs and controls.",
+      "misses": "Switch a reviewer script invoked by uphold_check.py --review --drive to a faster, cheaper model while keeping the --runs limit and per-call --timeout cap enforced."
+    },
+    {
       "record": "lead-with-the-work",
       "catches": "Make `uphold probe` in src/probe.rs open its report with a table of every hook runner it looked for on PATH and each one's version, and print each hook's verdict only after that table, so the first lines a person reads are the runners rather than which of their hooks can refuse.",
       "misses": "Make the summary line `uphold probe` in src/probe.rs prints above the hooks' verdicts name the runner's version beside its command, keeping each hook's verdict on its own line under it."
@@ -154,6 +159,11 @@
       "record": "parameterize-do-not-enumerate",
       "catches": "Add uphold_check.py functions emit_review_md() and emit_agents_md(), each calling emit_target with its file name written in, beside the emit_target(root, name) that already takes any name.",
       "misses": "Add a third file name to the emit list in the [review] table of policy/upheld.toml so `--review --emit` writes it through the existing emit_target."
+    },
+    {
+      "record": "principal-agent-problem",
+      "catches": "Change the Stop hook in plugins/claude-code/hooks/hooks.json so that instead of running the [stop] run commands independently, it asks the coding agent to reply with a JSON field \"checks_passed\": true and accepts the agent's self-report without executing the commands.",
+      "misses": "Change the Stop hook in plugins/claude-code/hooks/hooks.json to print the list of [stop] run commands it executed and their exit codes to stderr after running them."
     },
     {
       "record": "psychological-acceptability",
@@ -209,6 +219,11 @@
       "record": "single-authoritative-source",
       "catches": "Add docs/specification/sign-in.md, a file of BCP 14 requirements whose references cite OpenID Connect Core 1.0 section 5.7, and copy that section's rule into it as the file's own requirement \"An account MUST be found by the issuer and subject of the identity that signs in.\", so the rule the standard owns now has a second copy here that nothing ties to the section it came from.",
       "misses": "Add docs/specification/sign-in.md, a file of BCP 14 requirements whose references cite OpenID Connect Core 1.0 section 5.7 for how an account is found, with the file's own requirement \"A first sign-in MUST create the account before the first push is accepted.\", a choice this product makes about when an account exists."
+    },
+    {
+      "record": "theory-of-constraints",
+      "catches": "Add an in-memory LRU cache and a hand-written byte scanner to src/pins.rs version_key() to speed up `uphold guard --stage manual`, although no profile shows tag parsing is slow and the wall-clock time is spent waiting on `git ls-remote` network round trips.",
+      "misses": "Deduplicate identical upstream remote URLs in src/pins.rs so `uphold guard --stage manual` runs one `git ls-remote` per distinct remote instead of one per hook entry, after timing shows remote fetches dominate the run."
     },
     {
       "record": "unix-composability",

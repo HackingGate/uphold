@@ -229,6 +229,7 @@ When a measure becomes a target, it ceases to be a good measure, because those i
 - Is this measure used to diagnose, or is someone rewarded or gated by it?
 - What evidence besides the number shows the goal moved, such as a planted fault that must be caught?
 - If an agent optimizes against this metric, what stops it from satisfying the letter and not the intent?
+- Could an actor or agent profit from creating or enlarging the problem in order to satisfy this reward or gate?
 
 ## Graceful Degradation
 When a dependency or resource fails, retain a clearly identified subset of safe and useful behavior rather than presenting total failure or false success.
@@ -333,6 +334,21 @@ An effect that is hard to reverse and falls outside what the invoked operation d
 - Is the previewed plan produced by the same code that applies it?
 - What does this do when no one is there to answer -- refuse, or proceed?
 - When the set of effects grows in a later version, what makes it ask again rather than reuse the old approval?
+
+## Jevons Paradox
+When an efficiency gain lowers the unit cost or latency of a resource whose demand is elastic, total consumption can rise rather than fall, so aggregate budgets, quotas, and capacity limits must remain enforced instead of being relaxed on the assumption that unit savings reduce total load.
+
+**Applies when**
+- An optimization reduces unit cost, latency, or friction for a shared service, API, CI runner, storage tier, or model call.
+- Callers are automated, self-service, or elastic enough to expand call volume when unit cost drops.
+- A change proposes removing or raising rate limits, quotas, timeouts, or spend caps because each call is now cheaper.
+- Capacity or cost projections extrapolate total savings linearly from a per-unit speedup.
+
+**Ask**
+- Is demand for this resource fixed, or can callers, scripts, or agents expand volume once each call is cheaper or faster?
+- Does this change keep aggregate quotas, rate limits, timeouts, or budget caps in place alongside the unit optimization?
+- If call volume grows faster than unit cost fell, which downstream limit or bill fails first?
+- Are total consumption and spend monitored separately from per-unit efficiency?
 
 ## Lead With the Work
 A product's home screen leads with the objects of the person's task, the work they come back to resume or start, and shows the resources that host or configure that work as properties of it, with their management on pages of their own.
@@ -477,6 +493,21 @@ If two units of code differ only in a constant, they are one unit with an unextr
 - If the next value is needed tomorrow, does someone call this or edit it?
 - If this is deliberately one case of many, where is that written, and what refuses the second copy?
 
+## Principal-Agent Problem
+Whenever a person, vendor, subsystem, or AI agent acts on behalf of a principal under asymmetric information and imperfectly aligned objectives, the principal must verify outcomes independently and bound the agent's authority rather than rely on the agent's self-report or let the agent alter its own acceptance checks.
+
+**Applies when**
+- An AI agent, script, vendor, or delegated team acts on resources owned by another party.
+- The principal cannot directly observe every intermediate step the agent took.
+- A workflow relies on the acting party's self-report that checks ran or passed.
+- The acting party has write access to the tests, policy, or gate that evaluates its own work.
+
+**Ask**
+- Who is the principal bearing the long-term cost here, and who is the agent acting on their behalf?
+- Does acceptance depend on the agent's self-report, or on an independent check the agent cannot falsify?
+- Can the acting agent edit, skip, or disable the tests, hooks, or policy that judge its change?
+- Which actions or costs remain invisible to the principal when the task finishes?
+
 ## Psychological Acceptability
 Protection mechanisms must be easy enough to apply correctly and routinely that the user's mental model of the protection matches what the mechanism actually does; otherwise compliance decays and the mechanism's real coverage falls to zero.
 
@@ -610,6 +641,21 @@ Each authoritative fact should have one explicitly designated ownership and upda
 - Is there exactly one writer for this fact, and what stops a second component from writing it?
 - Where text shown to readers restates another party's facts, does it name the source, and does it say anything as that source's fact which the source does not say?
 - Is the view derived from the address alone, or does code also set it? Does code re-parse the address the router has already matched?
+
+## Theory of Constraints
+End-to-end throughput and latency of a pipeline or service are bounded by its active constraint, so optimization should first identify and relieve that bottleneck and subordinate upstream rates to it rather than complicate non-bottleneck stages.
+
+**Applies when**
+- Performance, throughput, latency, or CI/build time is being optimized across a multi-stage path.
+- A change adds caching, parallelism, batching, or custom fast paths to improve speed.
+- Upstream producers or workers are scaled without checking downstream saturation.
+- Profiles, traces, or stage timings can identify which stage limits end-to-end output.
+
+**Ask**
+- Which measured bottleneck does this optimization relieve, and what profile or timing evidence names it?
+- If this stage runs faster, does end-to-end latency or throughput improve, or does load pile up at a downstream constraint?
+- What complexity or failure modes does the optimization add if the constraint sits elsewhere?
+- Once this constraint is relieved, which stage limits the system next?
 
 ## Unix Composability
 Prefer small, focused mechanisms connected through stable, inspectable interfaces so that complex behavior can be assembled rather than embedded in one indivisible program.

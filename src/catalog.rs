@@ -144,6 +144,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/informed-consent.toml"),
     ),
     (
+        "jevons-paradox",
+        include_str!("../principles/jevons-paradox.toml"),
+    ),
+    (
         "lead-with-the-work",
         include_str!("../principles/lead-with-the-work.toml"),
     ),
@@ -192,6 +196,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/parameterize-do-not-enumerate.toml"),
     ),
     (
+        "principal-agent-problem",
+        include_str!("../principles/principal-agent-problem.toml"),
+    ),
+    (
         "psychological-acceptability",
         include_str!("../principles/psychological-acceptability.toml"),
     ),
@@ -230,6 +238,10 @@ const RECORDS: &[(&str, &str)] = &[
     (
         "single-authoritative-source",
         include_str!("../principles/single-authoritative-source.toml"),
+    ),
+    (
+        "theory-of-constraints",
+        include_str!("../principles/theory-of-constraints.toml"),
     ),
     (
         "unix-composability",

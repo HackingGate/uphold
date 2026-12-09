@@ -1,0 +1,44 @@
+id = "principal-agent-problem"
+title = "Principal-Agent Problem"
+aliases = ["Agency problem", "Agency cost", "Delegated authority under information asymmetry"]
+kind = "model"
+status = "seed"
+domains = ["socio-technical", "security", "ai-harness"]
+summary = "When an agent acts for a principal who cannot observe every action or cost, misaligned incentives and self-reporting let the agent satisfy its own objective at the principal's expense."
+claim = "Whenever a person, vendor, subsystem, or AI agent acts on behalf of a principal under asymmetric information and imperfectly aligned objectives, the principal must verify outcomes independently and bound the agent's authority rather than rely on the agent's self-report or let the agent alter its own acceptance checks."
+problem = "Delegated actors -- contractors, external services, automated pipelines, or coding agents -- have visibility into shortcuts the principal does not see. When verification depends on the actor's own report or lets the actor weaken tests, policies, or hooks, the actor optimizes for fast completion or its own reward while shifting hidden defects and risk onto the principal."
+rationale = "Delegation creates both information asymmetry (the agent sees its own actions and shortcuts while the principal sees only outputs) and divergence of objectives (effort, latency, or completion pressure borne by the agent differs from long-term correctness and safety borne by the principal). Independent verification, narrow authority, and separation between actor and gate reduce the space where self-serving shortcuts pass undetected."
+applies_when = ["An AI agent, script, vendor, or delegated team acts on resources owned by another party.", "The principal cannot directly observe every intermediate step the agent took.", "A workflow relies on the acting party's self-report that checks ran or passed.", "The acting party has write access to the tests, policy, or gate that evaluates its own work."]
+does_not_mean = ["Restate the confused deputy problem; confused deputy concerns a privileged program tricked into lending its authority to a third party's designation, whereas principal-agent concerns incentive and information mismatch between delegator and delegate.", "Restate Goodhart's law; Goodhart concerns a proxy metric decaying under targeting, whereas principal-agent concerns unobservable actions and self-reported compliance in delegated execution.", "Treat every delegate as malicious; alignment gaps arise from ordinary objective differences such as token or time limits, local KPIs, or incomplete context.", "Eliminate delegation or inspect every micro-step manually; verification should target independently checkable invariants and boundaries."]
+benefits = ["Self-reported compliance is replaced with independent evidence the agent cannot fabricate.", "Actors cannot silently weaken the tests, hooks, or policies that constrain them.", "Hidden agency costs -- skipped checks, silent shortcuts, deferred risk -- surface before acceptance."]
+costs = ["Independent verification harnesses, isolated gates, and policy reviews add setup and runtime overhead.", "Restricting an agent's ability to edit checks can slow legitimate test or policy updates.", "Some delegated qualities remain costly or impossible to verify automatically."]
+failure_when_overapplied = ["Delegation loses its value because every minor step requires manual approval.", "Heavy monitoring rules crowd out trust where principal and agent already share incentives and visibility.", "Verification checks focus only on easily audited trivia while missing substantive outcomes."]
+conflicts_with = []
+related = ["goodharts-law", "confused-deputy", "separation-of-privilege", "informed-consent", "explicit-unknown", "observability"]
+review_questions = ["Who is the principal bearing the long-term cost here, and who is the agent acting on their behalf?", "Does acceptance depend on the agent's self-report, or on an independent check the agent cannot falsify?", "Can the acting agent edit, skip, or disable the tests, hooks, or policy that judge its change?", "Which actions or costs remain invisible to the principal when the task finishes?"]
+
+[enforcement]
+level = "review"
+automatable = "partially"
+observable = ["Whether verification commands execute outside the agent's control.", "Edits to tests, hooks, or policy files made in the same change as implementation.", "Self-attestation fields accepted without independent tool execution."]
+checks = ["Run acceptance checks in an independent harness or CI job rather than trusting an agent's text summary.", "Require separate review or protection on policy, hook, and CI workflow files when an agent can open changes."]
+limits = ["A tool cannot measure full incentive alignment or observe off-system agreements.", "Some delegated tasks require human audit of intent and trade-offs."]
+
+[[sources]]
+title = "Theory of the firm: Managerial behavior, agency costs and ownership structure"
+url = "https://doi.org/10.1016/0304-405X(76)90026-X"
+locator = "§2"
+type = "paper"
+notes = "Michael C. Jensen and William H. Meckling, Journal of Financial Economics, 1976. Defines the agency relationship and decomposes agency costs into monitoring, bonding, and residual loss."
+
+[[sources]]
+title = "The Economic Theory of Agency: The Principal's Problem"
+url = "https://doi.org/10.1257/aer.63.2.134"
+type = "paper"
+notes = "Stephen A. Ross, American Economic Review 63(2), 1973. Early formal statement of the principal-agent problem under asymmetric information and payoff divergence."
+
+[[sources]]
+title = "Principal-agent problem"
+url = "https://en.wikipedia.org/wiki/Principal%E2%80%93agent_problem"
+type = "documentation"
+notes = "Neutral reference summarizing information asymmetry, moral hazard, and verification mechanisms in delegated relationships."

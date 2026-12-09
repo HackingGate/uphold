@@ -1,0 +1,37 @@
+id = "jevons-paradox"
+title = "Jevons Paradox"
+aliases = ["Rebound effect", "Efficiency-induced demand"]
+kind = "law"
+status = "seed"
+domains = ["performance", "distributed-systems", "socio-technical", "ai-harness"]
+summary = "Making a resource cheaper or faster to use often increases total consumption rather than reducing it, because lower unit cost stimulates elastic demand."
+claim = "When an efficiency gain lowers the unit cost or latency of a resource whose demand is elastic, total consumption can rise rather than fall, so aggregate budgets, quotas, and capacity limits must remain enforced instead of being relaxed on the assumption that unit savings reduce total load."
+problem = "A team optimizes query cost, API latency, CI runtime, storage compression, or model token spend and then drops quotas, rate limits, or budget alerts on the assumption that total usage will shrink proportionally. Lower unit cost instead invites higher call rates, deeper retry or agent loops, and new callers, pushing total spend or downstream load higher than before."
+rationale = "Efficiency lowers the effective price (in money, latency, or developer friction) per unit of work. Where demand is elastic -- automated callers, self-service tooling, AI agent loops, or previously deferred workloads -- usage expands to absorb and exceed the unit savings, saturating budgets or unscaled downstream dependencies unless an explicit aggregate cap holds."
+applies_when = ["An optimization reduces unit cost, latency, or friction for a shared service, API, CI runner, storage tier, or model call.", "Callers are automated, self-service, or elastic enough to expand call volume when unit cost drops.", "A change proposes removing or raising rate limits, quotas, timeouts, or spend caps because each call is now cheaper.", "Capacity or cost projections extrapolate total savings linearly from a per-unit speedup."]
+does_not_mean = ["Avoid efficiency improvements; lower unit cost can still raise useful output per dollar when aggregate bounds are explicit.", "Assume total consumption rises for every workload; fixed, inelastic workloads (such as a bounded nightly job over constant input) do not rebound the same way.", "Treat efficiency gains as harmful on their own; the failure is removing aggregate caps or failing to provision for induced demand.", "Substitute arbitrary throttling for measuring actual elasticity and downstream limits."]
+benefits = ["Aggregate cost and capacity limits remain protected even as per-unit efficiency improves.", "Capacity planning accounts for induced demand rather than linear extrapolation.", "Downstream bottlenecks are not unexpectedly saturated by faster upstream callers."]
+costs = ["Maintaining aggregate quotas, budgets, and telemetry alongside efficiency work takes ongoing effort.", "Explicit caps can throttle newly unlocked beneficial uses until limits are deliberately raised."]
+failure_when_overapplied = ["Efficiency improvements are rejected out of fear that usage might rise.", "Strict static caps block valuable elastic demand even when budgets and downstream capacity could safely grow.", "Rebound effects are invoked without distinguishing elastic from fixed workloads."]
+conflicts_with = []
+related = ["backpressure", "observability", "theory-of-constraints", "goodharts-law"]
+review_questions = ["Is demand for this resource fixed, or can callers, scripts, or agents expand volume once each call is cheaper or faster?", "Does this change keep aggregate quotas, rate limits, timeouts, or budget caps in place alongside the unit optimization?", "If call volume grows faster than unit cost fell, which downstream limit or bill fails first?", "Are total consumption and spend monitored separately from per-unit efficiency?"]
+
+[enforcement]
+level = "review"
+automatable = "partially"
+observable = ["Rate-limit, quota, timeout, and budget configuration alongside efficiency changes.", "Aggregate spend, token, or call-volume metrics tracked over time."]
+checks = ["Flag changes that delete or disable aggregate quotas, timeouts, or spend caps in the same diff as an optimization.", "Alert on aggregate consumption growth even when per-request latency or cost drops."]
+limits = ["Demand elasticity cannot be inferred from source code alone.", "Deciding the right aggregate cap requires product and cost context."]
+
+[[sources]]
+title = "Jevons' paradox"
+url = "https://doi.org/10.1016/j.ecolecon.2005.03.020"
+type = "paper"
+notes = "Blake Alcott, Ecological Economics 54(1), 2005, pp. 9-21. Examines William Stanley Jevons's 1865 argument in The Coal Question and the elasticity conditions under which efficiency gains increase total resource consumption."
+
+[[sources]]
+title = "Jevons paradox"
+url = "https://en.wikipedia.org/wiki/Jevons_paradox"
+type = "documentation"
+notes = "Neutral reference summarizing Jevons's 1865 observation in The Coal Question and the economic rebound effect."

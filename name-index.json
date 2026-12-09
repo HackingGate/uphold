@@ -95,6 +95,30 @@
       "path": "principles/acyclic-dependencies.toml"
     },
     {
+      "name": "Agency cost",
+      "key": "agency cost",
+      "tokens": [
+        "agency",
+        "cost"
+      ],
+      "field": "alias",
+      "id": "principal-agent-problem",
+      "title": "Principal-Agent Problem",
+      "path": "principles/principal-agent-problem.toml"
+    },
+    {
+      "name": "Agency problem",
+      "key": "agency problem",
+      "tokens": [
+        "agency",
+        "problem"
+      ],
+      "field": "alias",
+      "id": "principal-agent-problem",
+      "title": "Principal-Agent Problem",
+      "path": "principles/principal-agent-problem.toml"
+    },
+    {
       "name": "Append-only state",
       "key": "append only state",
       "tokens": [
@@ -200,6 +224,19 @@
       "id": "defense-in-depth",
       "title": "Defense in Depth",
       "path": "principles/defense-in-depth.toml"
+    },
+    {
+      "name": "Bottleneck-governed throughput",
+      "key": "bottleneck governed throughput",
+      "tokens": [
+        "bottleneck",
+        "governed",
+        "throughput"
+      ],
+      "field": "alias",
+      "id": "theory-of-constraints",
+      "title": "Theory of Constraints",
+      "path": "principles/theory-of-constraints.toml"
     },
     {
       "name": "Break freely before 1.0",
@@ -325,6 +362,18 @@
       "id": "current-stack",
       "title": "Current Stack",
       "path": "principles/current-stack.toml"
+    },
+    {
+      "name": "Cobra effect",
+      "key": "cobra effect",
+      "tokens": [
+        "cobra",
+        "effect"
+      ],
+      "field": "alias",
+      "id": "goodharts-law",
+      "title": "Goodhart's Law",
+      "path": "principles/goodharts-law.toml"
     },
     {
       "name": "Cohesion and coupling",
@@ -590,6 +639,21 @@
       "path": "principles/graceful-degradation.toml"
     },
     {
+      "name": "Delegated authority under information asymmetry",
+      "key": "delegated authority under information asymmetry",
+      "tokens": [
+        "delegated",
+        "authority",
+        "under",
+        "information",
+        "asymmetry"
+      ],
+      "field": "alias",
+      "id": "principal-agent-problem",
+      "title": "Principal-Agent Problem",
+      "path": "principles/principal-agent-problem.toml"
+    },
+    {
       "name": "Dependency currency",
       "key": "dependency currency",
       "tokens": [
@@ -806,6 +870,19 @@
       "id": "idempotency",
       "title": "Idempotency",
       "path": "principles/idempotency.toml"
+    },
+    {
+      "name": "Efficiency-induced demand",
+      "key": "efficiency induced demand",
+      "tokens": [
+        "efficiency",
+        "induced",
+        "demand"
+      ],
+      "field": "alias",
+      "id": "jevons-paradox",
+      "title": "Jevons Paradox",
+      "path": "principles/jevons-paradox.toml"
     },
     {
       "name": "Encapsulate what varies",
@@ -1241,6 +1318,18 @@
       "id": "high-cohesion-low-coupling",
       "title": "High Cohesion, Low Coupling",
       "path": "principles/high-cohesion-low-coupling.toml"
+    },
+    {
+      "name": "Jevons Paradox",
+      "key": "jevons paradox",
+      "tokens": [
+        "jevons",
+        "paradox"
+      ],
+      "field": "title",
+      "id": "jevons-paradox",
+      "title": "Jevons Paradox",
+      "path": "principles/jevons-paradox.toml"
     },
     {
       "name": "Judge the stack afresh",
@@ -1866,6 +1955,19 @@
       "path": "principles/reversible-decisions.toml"
     },
     {
+      "name": "Optimize the bottleneck",
+      "key": "optimize the bottleneck",
+      "tokens": [
+        "optimize",
+        "the",
+        "bottleneck"
+      ],
+      "field": "alias",
+      "id": "theory-of-constraints",
+      "title": "Theory of Constraints",
+      "path": "principles/theory-of-constraints.toml"
+    },
+    {
       "name": "Option preservation",
       "key": "option preservation",
       "tokens": [
@@ -1968,6 +2070,18 @@
       "path": "principles/graceful-degradation.toml"
     },
     {
+      "name": "Perverse incentive",
+      "key": "perverse incentive",
+      "tokens": [
+        "perverse",
+        "incentive"
+      ],
+      "field": "alias",
+      "id": "goodharts-law",
+      "title": "Goodhart's Law",
+      "path": "principles/goodharts-law.toml"
+    },
+    {
       "name": "Pipes and filters",
       "key": "pipes and filters",
       "tokens": [
@@ -2016,6 +2130,19 @@
       "id": "informed-consent",
       "title": "Informed Consent for Consequential Actions",
       "path": "principles/informed-consent.toml"
+    },
+    {
+      "name": "Principal-Agent Problem",
+      "key": "principal agent problem",
+      "tokens": [
+        "principal",
+        "agent",
+        "problem"
+      ],
+      "field": "title",
+      "id": "principal-agent-problem",
+      "title": "Principal-Agent Problem",
+      "path": "principles/principal-agent-problem.toml"
     },
     {
       "name": "Principle of least commitment",
@@ -2183,6 +2310,18 @@
       "id": "data-minimization",
       "title": "Data Minimization",
       "path": "principles/data-minimization.toml"
+    },
+    {
+      "name": "Rebound effect",
+      "key": "rebound effect",
+      "tokens": [
+        "rebound",
+        "effect"
+      ],
+      "field": "alias",
+      "id": "jevons-paradox",
+      "title": "Jevons Paradox",
+      "path": "principles/jevons-paradox.toml"
     },
     {
       "name": "Record what cannot be prevented",
@@ -2702,6 +2841,19 @@
       "path": "principles/lead-with-the-work.toml"
     },
     {
+      "name": "Theory of Constraints",
+      "key": "theory of constraints",
+      "tokens": [
+        "theory",
+        "of",
+        "constraints"
+      ],
+      "field": "title",
+      "id": "theory-of-constraints",
+      "title": "Theory of Constraints",
+      "path": "principles/theory-of-constraints.toml"
+    },
+    {
       "name": "Three strikes and you refactor",
       "key": "three strikes and you refactor",
       "tokens": [
@@ -2715,6 +2867,17 @@
       "id": "rule-of-three",
       "title": "Rule of Three",
       "path": "principles/rule-of-three.toml"
+    },
+    {
+      "name": "TOC",
+      "key": "toc",
+      "tokens": [
+        "toc"
+      ],
+      "field": "alias",
+      "id": "theory-of-constraints",
+      "title": "Theory of Constraints",
+      "path": "principles/theory-of-constraints.toml"
     },
     {
       "name": "Top tasks first",
