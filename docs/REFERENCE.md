@@ -2513,7 +2513,11 @@ collector names the destination: the repository word, else `--repo=`, else
 `origin`, read through `git remote get-url --push`. A push whose url names
 origin's repository keeps origin as its destination, declared `visibility`
 included; one that goes anywhere else is a named destination and is asked of
-the forge it names. `collect = "head-status"` keeps
+the forge it names. A url with no host -- a path, a `file://` url, or a word
+that names no remote, which git reads as a path -- is no forge and not public,
+so `public-target` does not hold for it; a host no forge client here answers
+for is a visibility that could not be established, which `unresolved` decides.
+Both were judged as `origin` before. `collect = "head-status"` keeps
 the `gh` table's argv walk and adds, on a merge, the state of each commit status
 its `contexts` names on the head commit (see
 [A merge whose head commit did not pass](#a-merge-whose-head-commit-did-not-pass)).

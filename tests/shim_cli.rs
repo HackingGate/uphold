@@ -7239,10 +7239,66 @@ fn a_push_is_judged_by_the_remote_it_goes_to_and_not_by_origin() {
     assert_eq!(code(&refused), 1, "pushDefault: {}", stderr(&refused));
     support::git(&root, &["config", "--unset", "remote.pushDefault"]);
 
+    // `--repo` with its value as the next word, which the grammar takes as the
+    // option's and never as the repository word.
+    let refused = shim(&root, &["git", "push", "--repo", "public-fork"]);
+    assert_eq!(code(&refused), 1, "--repo <r>: {}", stderr(&refused));
+
     // `origin` whose pushes go somewhere else is judged where they go.
     support::git(&root, &["config", "remote.origin.pushurl", PUBLIC_FORK]);
     let refused = shim(&root, &["git", "push", "origin", branch]);
     assert_eq!(code(&refused), 1, "pushurl: {}", stderr(&refused));
+}
+
+#[test]
+fn a_push_through_dash_c_is_judged_by_the_other_repository_remote() {
+    // `-C other`, whose `origin` is public, from a checkout whose origin is
+    // private: the destination is other's, not this checkout's.
+    let root = push_destination_workspace();
+    let other = root.join("other");
+    std::fs::create_dir_all(&other).unwrap();
+    support::git(&other, &["init", "-q", "-b", "fix/acme-outage"]);
+    support::git(&other, &["remote", "add", "origin", PUBLIC_FORK]);
+    let refused = shim(
+        &root,
+        &["git", "-C", "other", "push", "origin", "fix/acme-outage"],
+    );
+    assert_eq!(code(&refused), 1, "{}", stderr(&refused));
+    assert!(
+        !stdout(&refused).contains("git ran:"),
+        "{}",
+        stdout(&refused)
+    );
+}
+
+#[test]
+fn a_push_to_a_path_is_not_public_and_one_to_an_unknown_host_is_asked() {
+    // A path on this machine is no forge, so no `public-target` rule applies:
+    // the push runs. It used to be judged as `origin`.
+    let root = push_destination_workspace();
+    let branch = "fix/acme-outage";
+    for destination in [
+        "../mirror.git",
+        "/srv/example/mirror.git",
+        "file:///srv/example/m.git",
+    ] {
+        let output = shim(&root, &["git", "push", destination, branch]);
+        assert_eq!(code(&output), 0, "{destination}: {}", stderr(&output));
+        assert!(stdout(&output).contains("git ran:"), "{destination}");
+    }
+    // A host no forge here can answer for is a destination whose visibility
+    // could not be established: refused under the default `unresolved`.
+    let output = shim(
+        &root,
+        &[
+            "git",
+            "push",
+            "https://git.example.test/team/repo.git",
+            branch,
+        ],
+    );
+    assert_eq!(code(&output), 2, "{}", stderr(&output));
+    assert!(!stdout(&output).contains("git ran:"), "{}", stdout(&output));
 }
 
 #[test]

@@ -1505,10 +1505,16 @@ fn push_remote(argv: &[String], globals: &[String], positional: &[&str]) -> Resu
     if let Some(remote) = positional.get(1) {
         return Ok((*remote).to_owned());
     }
-    if let Some(remote) = argv.iter().find_map(|argument| {
-        let (flag, value) = argument.split_once('=')?;
-        abbreviates(flag, &["--repo"]).map(|_| value.to_owned())
-    }) {
+    // `--repo=<r>`, or `--repo <r>`: the grammar takes the next word as its
+    // value, so it is never the positional above.
+    let repo = argv
+        .iter()
+        .enumerate()
+        .find_map(|(at, argument)| match argument.split_once('=') {
+            Some((flag, value)) => abbreviates(flag, &["--repo"]).map(|_| value.to_owned()),
+            None => abbreviates(argument, &["--repo"]).and_then(|_| argv.get(at + 1).cloned()),
+        });
+    if let Some(remote) = repo {
         return Ok(remote);
     }
     let branch = current_branch(globals)?;
@@ -3126,7 +3132,7 @@ impl Shim {
     /// `origin` whose `pushurl` goes elsewhere. Judged by origin, every one of
     /// them stood a `public-target` rule down on a checkout whose origin is
     /// private.
-    fn push_destination(&self, argv: &[String]) -> Result<Option<String>> {
+    fn push_destination(&self, root: &Path, argv: &[String]) -> Result<Option<String>> {
         let globals = self
             .scan(argv, false, 1)
             .first
@@ -3135,8 +3141,11 @@ impl Shim {
         let bare = self.scan(argv, false, usize::MAX);
         let remote = push_remote(argv, globals, &bare.positional)?;
         let url = push_url(globals, &remote)?;
-        let origin = git::try_run_as_typed(globals, &["remote", "get-url", "origin"])?
-            .map(|origin| origin.trim().to_owned());
+        // Compared with the origin the destination falls back to, which is
+        // read at the policy root: `git -C ../other push` to a url that is not
+        // this checkout's origin is a named destination, whatever `../other`
+        // calls its own.
+        let origin = git::remote_url(root, "origin");
         Ok(match origin {
             Some(origin) if same_repository(&origin, &url) => None,
             _ => Some(url),
@@ -3757,7 +3766,7 @@ impl Shim {
             Collect::GitRefs => {
                 collected.subjects = self.collect_git_refs(argv)?;
                 if self.target == Target::GitRemote && collected.target.is_none() {
-                    collected.target = self.push_destination(argv)?;
+                    collected.target = self.push_destination(root, argv)?;
                 }
                 // Never hand git an editor: a message written in one passes
                 // through commit-msg already.

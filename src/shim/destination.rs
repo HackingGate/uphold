@@ -39,6 +39,9 @@ pub(super) struct Destination {
     pub(super) hostname: Option<String>,
     provenance: Provenance,
     ambient_host: bool,
+    /// A push to a path on this machine: a filesystem path or a `file://`
+    /// url, which is no forge and not public.
+    local: bool,
 }
 
 impl Destination {
@@ -66,6 +69,9 @@ impl Destination {
                 hostname: git::host(url),
                 provenance: Provenance::Explicit,
                 ambient_host,
+                // git reads a url with no host as a path, whatever its
+                // segments look like: `../mirror.git` is not owner `..`.
+                local: git::host(url).is_none(),
             });
         }
         let (target, provenance) = if let Some(named) = explicit.or(environment.as_deref()) {
@@ -107,6 +113,7 @@ impl Destination {
             hostname,
             provenance,
             ambient_host,
+            local: false,
         })
     }
 }
@@ -137,6 +144,9 @@ impl Shim {
             Scope::Always => Ok(Standing::Holds),
             Scope::PublicTarget => {
                 let destination = context.destination()?;
+                if destination.local {
+                    return Ok(Standing::DoesNotHold);
+                }
                 let Some(target) = destination.target.as_deref() else {
                     // No answer is not "public", and it is not "not public"
                     // either. `gh` unauthenticated, rate-limited, offline, or a
@@ -319,6 +329,7 @@ pub(crate) fn named_standing(forge: Forge, target: &str) -> Standing {
         hostname: (forge == Forge::GitHub).then(|| String::from("github.com")),
         provenance: Provenance::Explicit,
         ambient_host: false,
+        local: false,
     };
     forge_standing(&destination, target)
 }
