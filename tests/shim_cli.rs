@@ -10550,6 +10550,55 @@ fn a_rest_merge_call_is_held_to_the_same_status_as_gh_pr_merge() {
 }
 
 #[test]
+fn a_graphql_merge_is_refused_where_a_status_is_required() {
+    // A third door: `mergePullRequest` names its pull request by node id, so
+    // there is no head commit to read without a second query, and the merge
+    // went through with no status read at all. Refused rather than read, and
+    // the refusal names the two doors that are.
+    let root = head_status_workspace(HEAD_STATUS_POLICY);
+    posts(&root, &[("gate/acme/widget", "success")]);
+    let mutation = "mutation{mergePullRequest(input:{pullRequestId:\"PR_x\"}){clientMutationId}}";
+    let auto =
+        "mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"PR_x\"}){clientMutationId}}";
+    std::fs::write(
+        root.join("merge.json"),
+        serde_json::json!({ "query": mutation }).to_string(),
+    )
+    .unwrap();
+    let query = format!("query={mutation}");
+    let auto_query = format!("query={auto}");
+    for call in [
+        vec!["gh", "api", "graphql", "-f", query.as_str()],
+        vec!["gh", "api", "graphql", "-f", auto_query.as_str()],
+        vec!["gh", "api", "/graphql", "-f", query.as_str()],
+        vec![
+            "gh",
+            "api",
+            "https://api.github.com/graphql",
+            "-f",
+            query.as_str(),
+        ],
+        vec!["gh", "api", "graphql", "--input", "merge.json"],
+    ] {
+        let output = shim(&root, &call);
+        assert_eq!(code(&output), 2, "{call:?}: {}", stderr(&output));
+        assert!(!stdout(&output).contains("gh ran:"), "{call:?}");
+        assert!(
+            stderr(&output).contains("gh pr merge"),
+            "{call:?}: {}",
+            stderr(&output)
+        );
+    }
+
+    // A query that merges nothing is not this door.
+    let output = shim(
+        &root,
+        &["gh", "api", "graphql", "-f", "query={viewer{login}}"],
+    );
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+}
+
+#[test]
 fn a_policy_that_names_no_context_runs_every_merge_unchanged() {
     // The collector with no contexts, and the table with no collector: neither
     // asks the forge about a status, and a failed gate stops neither.

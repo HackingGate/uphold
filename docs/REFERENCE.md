@@ -2949,7 +2949,7 @@ forge gives. Every question goes to the same `gh`, under the same environment,
 as the command it stands in front of, so it carries the credential the merge
 does. The statuses are asked for on the host the pull request answered from:
 `--hostname` with the host of its url for `gh pr merge`, and the same absolute
-prefix for a REST call written as a whole URL. Two doors merge, and both are read:
+prefix for a REST call written as a whole URL. Three doors merge. Two are read:
 
 | invocation | the head commit and repository, from |
 |---|---|
@@ -2960,6 +2960,13 @@ A `gh pr merge` given an inert flag (`--help`, `--disable-auto`, as the table
 names them) merges nothing and reads nothing, and so does a `gh api` call on the
 merge endpoint with any method but `PUT`: a GET reads, and its fields are a
 query.
+
+The third is refused. A `gh api graphql` call whose request names
+`mergePullRequest` or `enablePullRequestAutoMerge`, in a field, a field read
+from a file or an `--input` body, names its pull request by node id, so no
+head commit is read from it: it exits `2`, names the two doors above, and
+merges nothing. Only where a rule would read a `status` subject, as for the
+other two.
 
 **The subjects.** Each context in `contexts` becomes one subject of kind
 `status`, in the order written. Three placeholders name the pull request's
