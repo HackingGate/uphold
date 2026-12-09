@@ -1475,6 +1475,88 @@ fn shortened(refname: &str) -> Option<&str> {
     (!name.is_empty()).then_some(name)
 }
 
+/// The long option among `flags` that `argument` spells, whole or as the
+/// prefix git accepts for it.
+fn abbreviates<'f>(argument: &str, flags: &[&'f str]) -> Option<&'f str> {
+    if argument.len() <= 2 || !argument.starts_with("--") || argument.contains('=') {
+        return None;
+    }
+    flags
+        .iter()
+        .copied()
+        .find(|flag| flag.starts_with(argument))
+}
+
+/// The branch `HEAD` names in the repository `globals` select, or `None` when
+/// `HEAD` is detached.
+fn current_branch(globals: &[String]) -> Result<Option<String>> {
+    Ok(
+        git::try_run_as_typed(globals, &["symbolic-ref", "--short", "HEAD"])?
+            .map(|branch| branch.trim().to_owned())
+            .filter(|branch| !branch.is_empty()),
+    )
+}
+
+/// The remote a `git push` sends to, as git chooses it: the repository word,
+/// else `--repo`, else `branch.<current>.pushRemote`, `remote.pushDefault`,
+/// `branch.<current>.remote`, and `origin` last. A url or a path is returned
+/// as typed.
+fn push_remote(argv: &[String], globals: &[String], positional: &[&str]) -> Result<String> {
+    if let Some(remote) = positional.get(1) {
+        return Ok((*remote).to_owned());
+    }
+    // `--repo=<r>`, or `--repo <r>`: the grammar takes the next word as its
+    // value, so it is never the positional above.
+    let repo = argv
+        .iter()
+        .enumerate()
+        .find_map(|(at, argument)| match argument.split_once('=') {
+            Some((flag, value)) => abbreviates(flag, &["--repo"]).map(|_| value.to_owned()),
+            None => abbreviates(argument, &["--repo"]).and_then(|_| argv.get(at + 1).cloned()),
+        });
+    if let Some(remote) = repo {
+        return Ok(remote);
+    }
+    let branch = current_branch(globals)?;
+    let mut keys = Vec::new();
+    if let Some(branch) = &branch {
+        keys.push(format!("branch.{branch}.pushRemote"));
+    }
+    keys.push(String::from("remote.pushDefault"));
+    if let Some(branch) = &branch {
+        keys.push(format!("branch.{branch}.remote"));
+    }
+    for key in keys {
+        if let Some(remote) = git::try_run_as_typed(globals, &["config", "--get", &key])? {
+            let remote = remote.trim();
+            if !remote.is_empty() {
+                return Ok(remote.to_owned());
+            }
+        }
+    }
+    Ok(String::from("origin"))
+}
+
+/// The url a push to `remote` goes to: its push url where it names a remote,
+/// `pushurl` and `pushInsteadOf` included, and the word itself where it does
+/// not, since git then reads it as a url or a path.
+fn push_url(globals: &[String], remote: &str) -> Result<String> {
+    Ok(
+        git::try_run_as_typed(globals, &["remote", "get-url", "--push", remote])?
+            .map(|url| url.trim().to_owned())
+            .filter(|url| !url.is_empty())
+            .unwrap_or_else(|| remote.to_owned()),
+    )
+}
+
+/// Whether two remote urls name the same repository on the same host.
+fn same_repository(one: &str, other: &str) -> bool {
+    one == other
+        || (git::host(one) == git::host(other)
+            && git::owner_repo(one).is_some()
+            && git::owner_repo(one) == git::owner_repo(other))
+}
+
 /// The names one reading of a `git push` command line would publish.
 ///
 /// The subcommand, then the remote, then the refspecs: both leading words are
@@ -2976,40 +3058,59 @@ impl Shim {
                 self.command
             )));
         }
+        // The readings agree on the words; what those words publish is a
+        // second question. `HEAD` is the current branch, a glob is every ref it
+        // matches, and `:` is every branch both sides have -- none of them is
+        // the name it is spelt as.
+        names.clear();
+        let mut typed = bare.positional.len() > 2;
+        for spec in bare.positional.iter().skip(2) {
+            names.extend(self.published_by(globals, spec)?);
+        }
         // `--all`, `--mirror` and `--tags` name no refspec and publish many.
         // The fallback below reads HEAD, so a mirror push of forty branches was
         // checked as one -- the current one -- and the other thirty-nine went
         // out unread. What they would push is a question git itself answers.
-        for (flag, pattern) in [
-            ("--all", "refs/heads"),
-            ("--tags", "refs/tags"),
-            ("--mirror", "refs/"),
+        // git takes any unambiguous prefix of a long option, so `--mir` is
+        // `--mirror`: a word that is a prefix of one of these is read as it.
+        // An ambiguous prefix git refuses, so reading it as every option it
+        // could be checks more names and never fewer. `--branches` is `--all`
+        // under the name git 2.46 gave it.
+        for (flags, pattern) in [
+            (&["--all", "--branches"][..], "refs/heads"),
+            (&["--tags"][..], "refs/tags"),
+            (&["--mirror"][..], "refs/"),
         ] {
-            if !argv.iter().any(|argument| argument == flag) {
+            let Some(flag) = argv
+                .iter()
+                .find_map(|argument| abbreviates(argument, flags))
+            else {
                 continue;
-            }
-            let listed =
-                git::try_run_as_typed(globals, &["for-each-ref", "--format=%(refname)", pattern])?
-                    .ok_or_else(|| {
-                        Fatal::new(format!(
-                            "{}: {flag} publishes every ref under {pattern} and they could not be \
-                         listed, so nothing here could read the names going out. Nothing was \
-                         published",
-                            self.command
-                        ))
-                    })?;
-            names.extend(listed.lines().filter_map(shortened).map(str::to_owned));
+            };
+            names.extend(self.refs_matching(globals, pattern, flag)?);
+            typed = true;
         }
-        if names.is_empty() {
-            // With no refspec, git pushes the current branch, so that is the
-            // name going out even though it appears nowhere in argv.
-            if let Some(branch) =
-                git::try_run_as_typed(globals, &["symbolic-ref", "--short", "HEAD"])?
-            {
-                let branch = branch.trim().to_owned();
-                if !branch.is_empty() {
-                    names.push(branch);
+        if !typed {
+            // With no refspec, what goes out is the remote's configured
+            // refspecs, every branch under `push.default=matching`, and
+            // otherwise the current branch -- a name that appears nowhere in
+            // argv.
+            let remote = push_remote(argv, globals, &bare.positional)?;
+            let configured = git::try_run_as_typed(
+                globals,
+                &["config", "--get-all", &format!("remote.{remote}.push")],
+            )?
+            .unwrap_or_default();
+            let default = git::try_run_as_typed(globals, &["config", "--get", "push.default"])?
+                .unwrap_or_default();
+            if !configured.trim().is_empty() {
+                for spec in configured.lines() {
+                    names.extend(self.published_by(globals, spec.trim())?);
                 }
+            } else if default.trim() == "matching" {
+                names.extend(self.refs_matching(globals, "refs/heads", "push.default=matching")?);
+            } else {
+                names.extend(current_branch(globals)?);
             }
         }
         Ok(names
@@ -3020,6 +3121,129 @@ impl Shim {
                 added: None,
             })
             .collect())
+    }
+
+    /// Where a `git push` goes, where that is not `origin`'s repository.
+    ///
+    /// `None` keeps the destination `origin`, read as it always was -- the
+    /// push that names nothing, and the one that names origin, whose declared
+    /// `visibility` still answers. A push whose url is another repository is
+    /// named: `public-fork`, a typed url, `--repo`, the remote config, or an
+    /// `origin` whose `pushurl` goes elsewhere. Judged by origin, every one of
+    /// them stood a `public-target` rule down on a checkout whose origin is
+    /// private.
+    fn push_destination(&self, root: &Path, argv: &[String]) -> Result<Option<String>> {
+        let globals = self
+            .scan(argv, false, 1)
+            .first
+            .and_then(|index| argv.get(..index))
+            .unwrap_or_default();
+        let bare = self.scan(argv, false, usize::MAX);
+        let remote = push_remote(argv, globals, &bare.positional)?;
+        let url = push_url(globals, &remote)?;
+        // Compared with the origin the destination falls back to, which is
+        // read at the policy root: `git -C ../other push` to a url that is not
+        // this checkout's origin is a named destination, whatever `../other`
+        // calls its own.
+        let origin = git::remote_url(root, "origin");
+        Ok(match origin {
+            Some(origin) if same_repository(&origin, &url) => None,
+            _ => Some(url),
+        })
+    }
+
+    /// The names one refspec publishes, as git would resolve it.
+    ///
+    /// `src:dst` publishes `dst`, and `src` is read too, as it always was. A
+    /// bare `HEAD` or `@` publishes the current branch under its own name, and
+    /// read as written it was the literal word `HEAD` that was judged while
+    /// the branch went out unread. A glob publishes every ref it matches, under
+    /// the destination's pattern; `:` publishes every branch both sides have,
+    /// which is read as every local branch, since a remote's list is a forge
+    /// round trip and a superset only checks more.
+    fn published_by(&self, globals: &[String], spec: &str) -> Result<Vec<String>> {
+        let spec = spec.strip_prefix('+').unwrap_or(spec);
+        if spec == ":" {
+            return self.refs_matching(globals, "refs/heads", ":");
+        }
+        let (source, destination) = match spec.split_once(':') {
+            Some((source, destination)) => (source, Some(destination)),
+            None => (spec, None),
+        };
+        if source.contains('*') {
+            let pattern = if source.starts_with("refs/") {
+                source.to_owned()
+            } else {
+                format!("refs/heads/{source}")
+            };
+            let (before, after) = pattern.split_once('*').unwrap_or((&pattern, ""));
+            // A refspec's `*` crosses `/` -- `refs/heads/*` is `fix/x` too --
+            // and `for-each-ref`'s glob does not, so the directory the star
+            // sits in is listed and the match is made here.
+            let directory = before
+                .rsplit_once('/')
+                .map_or(before, |(directory, _)| directory);
+            let matched = self.refs_matching_full(globals, directory, spec)?;
+            return Ok(matched
+                .iter()
+                .filter_map(|refname| {
+                    let star = refname.strip_prefix(before)?.strip_suffix(after)?;
+                    let published = match destination {
+                        Some(destination) if destination.contains('*') => {
+                            destination.replacen('*', star, 1)
+                        }
+                        _ => refname.clone(),
+                    };
+                    shortened(&published).map(str::to_owned)
+                })
+                .collect());
+        }
+        let symbolic = matches!(source, "HEAD" | "@");
+        let mut names = Vec::new();
+        match destination {
+            None if symbolic => match current_branch(globals)? {
+                Some(branch) => names.push(branch),
+                None => names.push(source.to_owned()),
+            },
+            None => names.extend(shortened(source).map(str::to_owned)),
+            Some(destination) => {
+                if !symbolic {
+                    names.extend(shortened(source).map(str::to_owned));
+                }
+                names.extend(shortened(destination).map(str::to_owned));
+            }
+        }
+        Ok(names)
+    }
+
+    /// Every ref under `pattern`, shortened, or a refusal naming `what` when
+    /// they could not be listed.
+    fn refs_matching(&self, globals: &[String], pattern: &str, what: &str) -> Result<Vec<String>> {
+        Ok(self
+            .refs_matching_full(globals, pattern, what)?
+            .iter()
+            .filter_map(|refname| shortened(refname).map(str::to_owned))
+            .collect())
+    }
+
+    /// Every full refname `for-each-ref` matches against `pattern`.
+    fn refs_matching_full(
+        &self,
+        globals: &[String],
+        pattern: &str,
+        what: &str,
+    ) -> Result<Vec<String>> {
+        let listed =
+            git::try_run_as_typed(globals, &["for-each-ref", "--format=%(refname)", pattern])?
+                .ok_or_else(|| {
+                    Fatal::new(format!(
+                        "{}: {what} publishes every ref matching {pattern} and they could not be \
+                         listed, so nothing here could read the names going out. Nothing was \
+                         published",
+                        self.command
+                    ))
+                })?;
+        Ok(listed.lines().map(str::to_owned).collect())
     }
 
     /// A package's metadata and the tree it would send.
@@ -3541,6 +3765,9 @@ impl Shim {
             Collect::Flags | Collect::HeadStatus => {}
             Collect::GitRefs => {
                 collected.subjects = self.collect_git_refs(argv)?;
+                if self.target == Target::GitRemote && collected.target.is_none() {
+                    collected.target = self.push_destination(root, argv)?;
+                }
                 // Never hand git an editor: a message written in one passes
                 // through commit-msg already.
                 collected.body_given = true;
@@ -5648,7 +5875,16 @@ fn identity_of_token(token: &str) -> Option<Identity> {
 pub(crate) fn inner_passthrough(name: &str, argv: &[OsString]) -> Result<Option<Exit>> {
     // uphold's own probe, or its own hand-off coming back: not the operator's
     // invocation, so it writes no record of its own.
-    if handed_back(name).is_some() {
+    //
+    // A marker is believed only where the walk will step past a file it
+    // lists. The pid is the whole key, and `$$` before an `exec` is that pid,
+    // so a caller can write the marker; one that lists nothing the walk meets
+    // first was not written by a hand-off, and is judged like any invocation.
+    // A caller that lists that file's identity too is believed, and that is
+    // the bound: the step past prints the file's path every time, so the run
+    // is announced rather than silent, and a caller able to write all of this
+    // could as well run the real binary by its absolute path.
+    if handed_back(name).is_some_and(|tried| steps_past(name, &tried)) {
         return exec_through(name, argv, &mut Record::unrequested()).map(Some);
     }
     let Some(depth) = inner_depth() else {
@@ -5939,6 +6175,31 @@ fn real_command_in(path: &OsStr, name: &str, own: Option<&Path>) -> Option<PathB
         return Some(candidate);
     }
     None
+}
+
+/// Whether the PATH walk for `name` meets a file in `tried` before any other
+/// candidate: what a hand-off that really came back looks like, since the
+/// file it was handed to is what handed it back.
+fn steps_past(name: &str, tried: &[Identity]) -> bool {
+    let Some(path) = std::env::var_os("PATH") else {
+        return false;
+    };
+    let ourselves = std::env::current_exe()
+        .ok()
+        .as_deref()
+        .and_then(file_identity);
+    for directory in std::env::split_paths(&path) {
+        let candidate = directory.join(name);
+        if !crate::probe::executable_file(&candidate) {
+            continue;
+        }
+        let identity = file_identity(&candidate);
+        if (ourselves.is_some() && identity == ourselves) || lands_on_uphold(&candidate) {
+            continue;
+        }
+        return identity.is_some_and(|identity| tried.contains(&identity));
+    }
+    false
 }
 
 /// A link named for the command that lands on ANOTHER copy of this binary.

@@ -7060,6 +7060,274 @@ fn a_push_of_every_branch_checks_every_branch() {
     assert!(stdout(&clean).contains("git ran:"), "{}", stdout(&clean));
 }
 
+/// A workspace on `main` with one commit and a `fix/acme-outage` branch beside
+/// it, so the name that would be refused is in the repository and not in argv.
+fn branch_beside_main() -> PathBuf {
+    let root = workspace(GIT_REFS_POLICY);
+    plumbing_git(&root);
+    support::git(
+        &root,
+        &[
+            "-c",
+            "user.email=example@example.test",
+            "-c",
+            "user.name=Example",
+            "commit",
+            "--allow-empty",
+            "-q",
+            "-m",
+            "a commit to hang a branch on",
+        ],
+    );
+    support::git(&root, &["branch", "fix/acme-outage"]);
+    root
+}
+
+#[test]
+fn a_push_of_head_checks_the_branch_head_names() {
+    // `git push origin HEAD` publishes the current branch under its own name.
+    // Read as a refspec, `HEAD` was the name judged -- the literal word -- and
+    // the branch it stands for went out unread. `@` is git's spelling of the
+    // same thing.
+    let root = branch_beside_main();
+    support::git(&root, &["checkout", "-q", "fix/acme-outage"]);
+    for spec in ["HEAD", "@", "+HEAD"] {
+        let refused = shim(&root, &["git", "push", "origin", spec]);
+        assert_eq!(code(&refused), 1, "{spec}: {}", stderr(&refused));
+        assert!(!stdout(&refused).contains("git ran:"), "{spec}");
+    }
+
+    // With a destination named, the destination is the name published: the
+    // current branch's name stays on this machine.
+    let clean = shim(&root, &["git", "push", "origin", "HEAD:refs/heads/topic"]);
+    assert_eq!(code(&clean), 0, "{}", stderr(&clean));
+    assert!(stdout(&clean).contains("git ran:"), "{}", stdout(&clean));
+}
+
+#[test]
+fn a_glob_refspec_checks_every_branch_it_matches() {
+    // `refs/heads/*:refs/heads/*` publishes every branch, and was judged as the
+    // name `*`. Standing on `main`, the refused name is in no argument.
+    let root = branch_beside_main();
+    for spec in [
+        "refs/heads/*:refs/heads/*",
+        "refs/heads/fix/*:refs/heads/fix/*",
+        "+refs/heads/*:refs/heads/*",
+        ":",
+    ] {
+        let refused = shim(&root, &["git", "push", "origin", spec]);
+        assert_eq!(code(&refused), 1, "{spec}: {}", stderr(&refused));
+        assert!(!stdout(&refused).contains("git ran:"), "{spec}");
+    }
+
+    // A glob renames on the way out: the published name is the destination's.
+    let clean = shim(
+        &root,
+        &["git", "push", "origin", "refs/heads/main:refs/heads/topic"],
+    );
+    assert_eq!(code(&clean), 0, "{}", stderr(&clean));
+}
+
+#[test]
+fn an_abbreviated_option_that_publishes_every_branch_checks_every_branch() {
+    // git takes any unambiguous prefix of a long option, so `--mir` is
+    // `--mirror`. Matched by exact spelling, the prefix named no option this
+    // collector knew, and the push of every ref was checked as the current
+    // branch alone. `--branches` is `--all` under its newer name.
+    let root = branch_beside_main();
+    for flag in ["--al", "--branches", "--bra", "--mir", "--mirr"] {
+        let refused = shim(&root, &["git", "push", flag, "origin"]);
+        assert_eq!(code(&refused), 1, "{flag}: {}", stderr(&refused));
+        assert!(!stdout(&refused).contains("git ran:"), "{flag}");
+    }
+}
+
+/// A `git push` shim scoped to public destinations, over a checkout whose
+/// `origin` is private and whose `public-fork` is not.
+const PUSH_DESTINATION_POLICY: &str = r#"
+[rule.no-published-branch-name]
+message = "that name goes onto a public forge in the ref list"
+exec = 'if grep -q acme; then echo "the name names a private owner" >&2; exit 1; fi'
+
+[rule.no-published-branch-name.command]
+before = ["git"]
+
+[[shim]]
+command = "git"
+match = ["push:*"]
+target = "git-remote"
+scope = "public-target"
+collect = "git-refs"
+"#;
+
+const PRIVATE_ORIGIN: &str = "https://github.com/example-user/private.git";
+const PUBLIC_FORK: &str = "https://github.com/example-user/public.git";
+
+fn push_destination_workspace() -> PathBuf {
+    let root = workspace(PUSH_DESTINATION_POLICY);
+    // A `git` that reports a push and is the real git for everything the
+    // shim asks on the way: refs, config, and which url a remote pushes to.
+    stub(
+        &root,
+        "git",
+        &format!(
+            "#!/bin/sh\nfor word in \"$@\"; do\n  case \"$word\" in\n  \
+             config|for-each-ref|symbolic-ref|rev-parse|remote) exec {} \"$@\" ;;\nesac\ndone\n\
+             echo \"git ran: $*\"\n",
+            support::real_git().display()
+        ),
+    );
+    // The forge's answer, per repository.
+    stub(
+        &root,
+        "gh",
+        "#!/bin/sh\ncase \"$*\" in\n  *example-user/public*) echo public ;;\n  \
+         *example-user/private*) echo private ;;\n  *) exit 1 ;;\nesac\n",
+    );
+    support::git(
+        &root,
+        &[
+            "-c",
+            "user.email=example@example.test",
+            "-c",
+            "user.name=Example",
+            "commit",
+            "--allow-empty",
+            "-q",
+            "-m",
+            "a commit to hang a branch on",
+        ],
+    );
+    support::git(&root, &["branch", "fix/acme-outage"]);
+    support::git(&root, &["remote", "add", "origin", PRIVATE_ORIGIN]);
+    support::git(&root, &["remote", "add", "public-fork", PUBLIC_FORK]);
+    root
+}
+
+#[test]
+fn a_push_is_judged_by_the_remote_it_goes_to_and_not_by_origin() {
+    // The destination was read off `origin` whatever the command named, so a
+    // push to a public remote from a checkout whose origin is private stood
+    // every `public-target` rule down.
+    let root = push_destination_workspace();
+    let branch = "fix/acme-outage";
+
+    let private = shim(&root, &["git", "push", "origin", branch]);
+    assert_eq!(code(&private), 0, "{}", stderr(&private));
+    assert!(
+        stdout(&private).contains("git ran:"),
+        "{}",
+        stdout(&private)
+    );
+
+    for form in [
+        vec!["git", "push", "public-fork", branch],
+        vec!["git", "push", PUBLIC_FORK, branch],
+        vec!["git", "-C", ".", "push", "public-fork", branch],
+    ] {
+        let refused = shim(&root, &form);
+        assert_eq!(code(&refused), 1, "{form:?}: {}", stderr(&refused));
+        assert!(!stdout(&refused).contains("git ran:"), "{form:?}");
+    }
+
+    // Named by no argument: `--repo`, and the remote config chooses.
+    support::git(&root, &["checkout", "-q", branch]);
+    let refused = shim(&root, &["git", "push", "--repo=public-fork"]);
+    assert_eq!(code(&refused), 1, "--repo: {}", stderr(&refused));
+    support::git(&root, &["config", "remote.pushDefault", "public-fork"]);
+    let refused = shim(&root, &["git", "push"]);
+    assert_eq!(code(&refused), 1, "pushDefault: {}", stderr(&refused));
+    support::git(&root, &["config", "--unset", "remote.pushDefault"]);
+
+    // `--repo` with its value as the next word, which the grammar takes as the
+    // option's and never as the repository word.
+    let refused = shim(&root, &["git", "push", "--repo", "public-fork"]);
+    assert_eq!(code(&refused), 1, "--repo <r>: {}", stderr(&refused));
+
+    // `origin` whose pushes go somewhere else is judged where they go.
+    support::git(&root, &["config", "remote.origin.pushurl", PUBLIC_FORK]);
+    let refused = shim(&root, &["git", "push", "origin", branch]);
+    assert_eq!(code(&refused), 1, "pushurl: {}", stderr(&refused));
+}
+
+#[test]
+fn a_push_through_dash_c_is_judged_by_the_other_repository_remote() {
+    // `-C other`, whose `origin` is public, from a checkout whose origin is
+    // private: the destination is other's, not this checkout's.
+    let root = push_destination_workspace();
+    let other = root.join("other");
+    std::fs::create_dir_all(&other).unwrap();
+    support::git(&other, &["init", "-q", "-b", "fix/acme-outage"]);
+    support::git(&other, &["remote", "add", "origin", PUBLIC_FORK]);
+    let refused = shim(
+        &root,
+        &["git", "-C", "other", "push", "origin", "fix/acme-outage"],
+    );
+    assert_eq!(code(&refused), 1, "{}", stderr(&refused));
+    assert!(
+        !stdout(&refused).contains("git ran:"),
+        "{}",
+        stdout(&refused)
+    );
+}
+
+#[test]
+fn a_push_to_a_path_is_not_public_and_one_to_an_unknown_host_is_asked() {
+    // A path on this machine is no forge, so no `public-target` rule applies:
+    // the push runs. It used to be judged as `origin`.
+    let root = push_destination_workspace();
+    let branch = "fix/acme-outage";
+    for destination in [
+        "../mirror.git",
+        "/srv/example/mirror.git",
+        "file:///srv/example/m.git",
+    ] {
+        let output = shim(&root, &["git", "push", destination, branch]);
+        assert_eq!(code(&output), 0, "{destination}: {}", stderr(&output));
+        assert!(stdout(&output).contains("git ran:"), "{destination}");
+    }
+    // A host no forge here can answer for is a destination whose visibility
+    // could not be established: refused under the default `unresolved`.
+    let output = shim(
+        &root,
+        &[
+            "git",
+            "push",
+            "https://git.example.test/team/repo.git",
+            branch,
+        ],
+    );
+    assert_eq!(code(&output), 2, "{}", stderr(&output));
+    assert!(!stdout(&output).contains("git ran:"), "{}", stdout(&output));
+}
+
+#[test]
+fn a_push_with_no_refspec_reads_the_refspecs_the_remote_configures() {
+    // With no refspec typed, `remote.<name>.push` and `push.default=matching`
+    // decide what goes out, and both can publish every branch.
+    let root = push_destination_workspace();
+    let refused = shim(
+        &root,
+        &["git", "-c", "push.default=matching", "push", "public-fork"],
+    );
+    assert_eq!(code(&refused), 1, "matching: {}", stderr(&refused));
+    support::git(
+        &root,
+        &[
+            "config",
+            "remote.public-fork.push",
+            "refs/heads/*:refs/heads/*",
+        ],
+    );
+    let refused = shim(&root, &["git", "push", "public-fork"]);
+    assert_eq!(code(&refused), 1, "remote.push: {}", stderr(&refused));
+
+    // The current branch alone, `main`, is what a plain push sends.
+    support::git(&root, &["config", "--unset", "remote.public-fork.push"]);
+    let clean = shim(&root, &["git", "push", "public-fork"]);
+    assert_eq!(code(&clean), 0, "{}", stderr(&clean));
+}
+
 /// The plumbing `push` is built on, which publishes the same names from the
 /// same positions and was named by no `match` list.
 const SEND_PACK_POLICY: &str = r#"
@@ -10465,6 +10733,55 @@ fn a_rest_merge_call_is_held_to_the_same_status_as_gh_pr_merge() {
         assert!(stdout(&output).contains("gh ran:"), "{call:?}");
     }
     assert!(!asked(&root).contains("/status?"), "{}", asked(&root));
+}
+
+#[test]
+fn a_graphql_merge_is_refused_where_a_status_is_required() {
+    // A third door: `mergePullRequest` names its pull request by node id, so
+    // there is no head commit to read without a second query, and the merge
+    // went through with no status read at all. Refused rather than read, and
+    // the refusal names the two doors that are.
+    let root = head_status_workspace(HEAD_STATUS_POLICY);
+    posts(&root, &[("gate/acme/widget", "success")]);
+    let mutation = "mutation{mergePullRequest(input:{pullRequestId:\"PR_x\"}){clientMutationId}}";
+    let auto =
+        "mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"PR_x\"}){clientMutationId}}";
+    std::fs::write(
+        root.join("merge.json"),
+        serde_json::json!({ "query": mutation }).to_string(),
+    )
+    .unwrap();
+    let query = format!("query={mutation}");
+    let auto_query = format!("query={auto}");
+    for call in [
+        vec!["gh", "api", "graphql", "-f", query.as_str()],
+        vec!["gh", "api", "graphql", "-f", auto_query.as_str()],
+        vec!["gh", "api", "/graphql", "-f", query.as_str()],
+        vec![
+            "gh",
+            "api",
+            "https://api.github.com/graphql",
+            "-f",
+            query.as_str(),
+        ],
+        vec!["gh", "api", "graphql", "--input", "merge.json"],
+    ] {
+        let output = shim(&root, &call);
+        assert_eq!(code(&output), 2, "{call:?}: {}", stderr(&output));
+        assert!(!stdout(&output).contains("gh ran:"), "{call:?}");
+        assert!(
+            stderr(&output).contains("gh pr merge"),
+            "{call:?}: {}",
+            stderr(&output)
+        );
+    }
+
+    // A query that merges nothing is not this door.
+    let output = shim(
+        &root,
+        &["gh", "api", "graphql", "-f", "query={viewer{login}}"],
+    );
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
 }
 
 #[test]

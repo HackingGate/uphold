@@ -11,9 +11,10 @@
 //! decides which states may merge, so this module says what the forge holds
 //! and never whether that is good enough.
 //!
-//! Two doors merge a pull request through `gh`, and both are read by this one
+//! Three doors merge a pull request through `gh`. Two are read by this one
 //! body: `gh pr merge` and the REST call `gh api -X PUT
-//! repos/OWNER/REPO/pulls/N/merge`. Every question goes to the same `gh` with
+//! repos/OWNER/REPO/pulls/N/merge`. The third, a GraphQL merge mutation, names
+//! the pull request by node id and is refused rather than read. Every question goes to the same `gh` with
 //! the same environment the command runs under, so the read carries the
 //! credential the merge does and no other.
 
@@ -126,6 +127,14 @@ pub(super) fn read(
     if collected.withheld == Withheld::Everything {
         return Ok(());
     }
+    if graphql_merge(shim, words, collected) {
+        return Err(Fatal::new(format!(
+            "{name}: this GraphQL call merges a pull request (`mergePullRequest` or \
+             `enablePullRequestAutoMerge`), which names it by node id, so its head commit's \
+             statuses were not read. Nothing was merged; merge with `{name} pr merge` or `{name} \
+             api -X PUT repos/OWNER/REPO/pulls/N/merge`, which are read"
+        )));
+    }
     let Some(merge) = merge(shim, name, words)? else {
         return Ok(());
     };
@@ -145,6 +154,43 @@ pub(super) fn read(
         });
     }
     Ok(())
+}
+
+/// The GraphQL mutations that merge a pull request, now or once it passes.
+const GRAPHQL_MERGES: &[&str] = &["mergePullRequest", "enablePullRequestAutoMerge"];
+
+/// Whether this invocation is a `gh api graphql` call whose request names a
+/// merge mutation: the third door, which identifies the pull request by node
+/// id rather than by a number a head commit can be read from.
+///
+/// Read off what the collector already took in -- every field value and an
+/// `--input` body are text subjects -- so a query in a file or on stdin is
+/// read as surely as one typed. A request that merely mentions the word is
+/// refused too, which costs a GraphQL call naming a merge mutation it does not
+/// run, on a repository that requires a status: never a merge that went past.
+fn graphql_merge(shim: &Shim, words: &[String], collected: &Collected) -> bool {
+    let Some(rest) = shim.api_rest(words) else {
+        return false;
+    };
+    let Ok(call) = ApiCall::of(&shim.command, &rest) else {
+        return false;
+    };
+    let Some(endpoint) = call.positional.first() else {
+        return false;
+    };
+    let bare = endpoint.split(['?', '#']).next().unwrap_or(endpoint);
+    if bare.trim_start_matches('/') != "graphql" && !bare.ends_with("/graphql") {
+        return false;
+    }
+    collected.subjects.iter().any(|subject| {
+        GRAPHQL_MERGES
+            .iter()
+            .any(|mutation| subject.value.contains(mutation))
+    }) || call.fields.iter().any(|(_, field)| {
+        GRAPHQL_MERGES
+            .iter()
+            .any(|mutation| field.contains(mutation))
+    })
 }
 
 /// The door this invocation merges through, or `None` for one that merges

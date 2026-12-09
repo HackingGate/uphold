@@ -2508,7 +2508,22 @@ publishes it as written.
 `scope = { command = { command = "..." } }` as the escape hatch — exit `0` to
 be in scope, for a question that is none of the other three (the doubly nested
 form is the enum's own spelling). `collect = "git-refs"` replaces the argv walk
-for `git`, whose published text is positional. `collect = "head-status"` keeps
+for `git`, whose published text is positional: each refspec is read as git
+resolves it -- `HEAD` and `@` as the current branch, a glob as every ref it
+matches under the destination's name, `:` as every local branch -- and a push
+that types none reads `remote.<name>.push`, then `push.default=matching`, then
+the current branch. Any prefix git accepts of `--all`, `--branches`, `--tags`
+or `--mirror` lists every ref under it. With `target = "git-remote"` the same
+collector names the destination: the repository word, else `--repo=`, else
+`branch.<b>.pushRemote`, `remote.pushDefault`, `branch.<b>.remote`, and
+`origin`, read through `git remote get-url --push`. A push whose url names
+origin's repository keeps origin as its destination, declared `visibility`
+included; one that goes anywhere else is a named destination and is asked of
+the forge it names. A url with no host -- a path, a `file://` url, or a word
+that names no remote, which git reads as a path -- is no forge and not public,
+so `public-target` does not hold for it; a host no forge client here answers
+for is a visibility that could not be established, which `unresolved` decides.
+Both were judged as `origin` before. `collect = "head-status"` keeps
 the `gh` table's argv walk and adds, on a merge, the state of each commit status
 its `contexts` names on the head commit (see
 [A merge whose head commit did not pass](#a-merge-whose-head-commit-did-not-pass)).
@@ -2955,7 +2970,7 @@ forge gives. Every question goes to the same `gh`, under the same environment,
 as the command it stands in front of, so it carries the credential the merge
 does. The statuses are asked for on the host the pull request answered from:
 `--hostname` with the host of its url for `gh pr merge`, and the same absolute
-prefix for a REST call written as a whole URL. Two doors merge, and both are read:
+prefix for a REST call written as a whole URL. Three doors merge. Two are read:
 
 | invocation | the head commit and repository, from |
 |---|---|
@@ -2966,6 +2981,13 @@ A `gh pr merge` given an inert flag (`--help`, `--disable-auto`, as the table
 names them) merges nothing and reads nothing, and so does a `gh api` call on the
 merge endpoint with any method but `PUT`: a GET reads, and its fields are a
 query.
+
+The third is refused. A `gh api graphql` call whose request names
+`mergePullRequest` or `enablePullRequestAutoMerge`, in a field, a field read
+from a file or an `--input` body, names its pull request by node id, so no
+head commit is read from it: it exits `2`, names the two doors above, and
+merges nothing. Only where a rule would read a `status` subject, as for the
+other two.
 
 **The subjects.** Each context in `contexts` becomes one subject of kind
 `status`, in the order written. Three placeholders name the pull request's
@@ -3427,7 +3449,17 @@ its own name is the hand-off having come back around: it is not checked a
 second time — the editor variable this process installed would now name itself
 — and the walk it makes steps past every file the marker lists, printing one
 line on stderr with the path it stepped past, so the extra hop is not read as a
-slow gate. A hook that the real command runs, which runs `gh` again, is a fork
+slow gate. The marker is believed only where that walk meets a file it lists
+before any other candidate: `$$` before an `exec` is the pid the shim will run
+under, so a caller can write the marker, and one that lists nothing the walk
+steps past is judged like any other invocation. What the marker proves is
+bounded by who can write an environment: a caller that also lists the identity
+of the file the walk meets first (`stat` gives it) is believed, and the command
+runs unchecked -- but never silently, because stepping past that file prints
+its path on stderr every time. Nothing a PATH shim reads can do better against
+a caller running as the same user, which can as well run the real binary by
+its absolute path. A hook that the real command
+runs, which runs `gh` again, is a fork
 and arrives under a pid of its own, so it is judged like any other invocation;
 the name is part of the key because a wrapper exec'd as `gh` that turns around
 and execs `git` keeps the pid, and that `git` has not been checked. The alias
