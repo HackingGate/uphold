@@ -1,0 +1,38 @@
+id = "theory-of-constraints"
+title = "Theory of Constraints"
+aliases = ["Bottleneck-governed throughput", "Optimize the bottleneck", "TOC"]
+kind = "model"
+status = "seed"
+domains = ["performance", "distributed-systems", "reliability"]
+summary = "A system's end-to-end throughput and latency are governed by its tightest bottleneck; optimizing stages off the constraint adds complexity without improving end-to-end output."
+claim = "End-to-end throughput and latency of a pipeline or service are bounded by its active constraint, so optimization should first identify and relieve that bottleneck and subordinate upstream rates to it rather than complicate non-bottleneck stages."
+problem = "Engineers optimize fast or familiar stages by adding caches, micro-optimizations, or upstream concurrency without measuring where time or capacity is actually spent, adding complexity and sometimes building larger queues ahead of an untouched bottleneck."
+rationale = "In any chained workflow, service pipeline, or delivery path, work leaves no faster than its slowest constrained stage. Relieving a non-bottleneck shifts no end-to-end metric and often pushes more load into the constrained stage; once the active constraint is elevated, a different stage takes over as the constraint and measurement must run again."
+applies_when = ["Performance, throughput, latency, or CI/build time is being optimized across a multi-stage path.", "A change adds caching, parallelism, batching, or custom fast paths to improve speed.", "Upstream producers or workers are scaled without checking downstream saturation.", "Profiles, traces, or stage timings can identify which stage limits end-to-end output."]
+does_not_mean = ["Ignore non-bottleneck stages when changing them for correctness, security, memory safety, or maintainability.", "Optimize only one stage forever; relieving one bottleneck moves the constraint elsewhere.", "Treat a single benchmark or synthetic workload as proof of the production constraint.", "Remove protective headroom on non-bottleneck stages, which need spare capacity to absorb variance without becoming the next bottleneck."]
+benefits = ["Engineering effort concentrates on changes that move end-to-end latency or throughput.", "Non-bottleneck stages stay simpler and cheaper to maintain.", "Upstream queuing and overload ahead of saturated stages are avoided."]
+costs = ["End-to-end profiling and stage-level instrumentation take work before optimizing.", "Relieving one constraint shifts the bottleneck elsewhere, requiring repeated measurement.", "Subordinating upstream stages can leave parts of the system intentionally underutilized."]
+failure_when_overapplied = ["Necessary correctness, safety, or clarity fixes on non-bottleneck code are deferred indefinitely.", "Non-bottleneck headroom is stripped away until minor traffic variance creates a second bottleneck.", "Everything is treated as a single-constraint pipeline when independent paths fail or scale separately."]
+conflicts_with = []
+related = ["backpressure", "observability", "economy-of-mechanism", "jevons-paradox"]
+review_questions = ["Which measured bottleneck does this optimization relieve, and what profile or timing evidence names it?", "If this stage runs faster, does end-to-end latency or throughput improve, or does load pile up at a downstream constraint?", "What complexity or failure modes does the optimization add if the constraint sits elsewhere?", "Once this constraint is relieved, which stage limits the system next?"]
+
+[enforcement]
+level = "review"
+automatable = "partially"
+observable = ["End-to-end latency and throughput profiles alongside performance changes.", "Per-stage queue depths, wait times, and saturation metrics.", "Benchmark or trace artifacts attached to optimization diffs."]
+checks = ["Require before-and-after end-to-end measurements for performance-motivated changes.", "Flag scaling of upstream worker pools or caches when downstream queue age or saturation is rising."]
+limits = ["Static code inspection cannot identify the active runtime bottleneck without workload-representative profiling.", "Whether added complexity is worth a measured gain remains a judgment."]
+
+[[sources]]
+title = "The Goal: A Process of Ongoing Improvement"
+url = "https://openlibrary.org/works/OL2463054W"
+type = "book"
+notes = "Eliyahu M. Goldratt and Jeff Cox, North River Press, 1984. Introduces bottleneck-governed throughput, subordinating non-constraints, and the focusing steps."
+
+[[sources]]
+title = "Theory of constraints"
+url = "https://en.wikipedia.org/wiki/Theory_of_constraints"
+locator = "The five focusing steps"
+type = "documentation"
+notes = "Neutral reference summarizing the constraint model, subordination of non-constraints, and the shift of the active bottleneck after elevation."
