@@ -210,6 +210,52 @@ pub(crate) fn hostname_segments(hostname: &str) -> Vec<String> {
     segments
 }
 
+/// The package names the repository at `root` locks, lowercased: each
+/// `[[package]]` table's `name` in every tracked TOML lockfile (`Cargo.lock`,
+/// `uv.lock`, a uv script's `<script>.lock`, `poetry.lock`).
+///
+/// A dependency's name is the name its registry publishes, and a hostname
+/// segment that happens to spell it says nothing about the machine where it
+/// appears beside that dependency: a script that imports a package must name
+/// it. A tree with no lockfile, or a root git cannot list, locks nothing, and
+/// every segment is searched for as before.
+fn locked_packages(root: &Path) -> BTreeSet<String> {
+    // The inner git, never the shim in front of it: this is uphold asking.
+    let Ok(Some(listed)) = crate::git::try_run(root, &["ls-files", "-z", "--", "*.lock"]) else {
+        return BTreeSet::new();
+    };
+    let mut names = BTreeSet::new();
+    for path in listed.split('\0').filter(|path| !path.is_empty()) {
+        let Ok(text) = std::fs::read_to_string(root.join(path)) else {
+            continue;
+        };
+        let Ok(lock) = text.parse::<toml::Table>() else {
+            continue;
+        };
+        let packages = lock.get("package").and_then(toml::Value::as_array);
+        for package in packages.into_iter().flatten() {
+            if let Some(name) = package.get("name").and_then(toml::Value::as_str) {
+                names.insert(name.to_lowercase());
+            }
+        }
+    }
+    names
+}
+
+/// `needles` without a hostname segment that names a locked package.
+///
+/// Only a segment: the whole hostname, the username and the home path are
+/// searched for whatever a lockfile holds.
+fn without_locked_packages(needles: Vec<Needle>, locked: &BTreeSet<String>) -> Vec<Needle> {
+    needles
+        .into_iter()
+        .filter(|needle| {
+            !(needle.label.starts_with("hostname-segment")
+                && locked.contains(&needle.value.to_lowercase()))
+        })
+        .collect()
+}
+
 fn running_os_identity() -> Vec<Needle> {
     let mut needles = Vec::new();
     let user = env("USER").or_else(|| env("LOGNAME"));
@@ -568,6 +614,7 @@ pub(crate) fn resolve(
     let needles = answered.map_err(|reason| Fatal::new(format!("{label}: {reason}")))?;
 
     let ignored: BTreeSet<String> = ignore.iter().map(|entry| entry.to_lowercase()).collect();
+    let needles = without_locked_packages(needles, &locked_packages(root));
 
     // One value searched twice is one finding reported twice.
     let mut seen: BTreeSet<(String, bool)> = BTreeSet::new();
@@ -670,6 +717,60 @@ mod tests {
                 .next()
                 .unwrap()
         ));
+    }
+
+    fn segment(value: &str) -> Needle {
+        Needle {
+            label: format!("hostname-segment ({value})"),
+            value: value.to_owned(),
+            word: true,
+            withheld: false,
+        }
+    }
+
+    #[test]
+    fn a_segment_that_names_a_locked_package_is_not_searched_for() {
+        let root = &crate::fixture::scratch("locked-packages");
+        std::fs::create_dir_all(root).unwrap();
+        let git = |args: &[&str]| {
+            assert!(
+                Command::new("git")
+                    .arg("-C")
+                    .arg(root)
+                    .args(args)
+                    .output()
+                    .unwrap()
+                    .status
+                    .success()
+            );
+        };
+        git(&["init", "-q"]);
+        std::fs::create_dir(root.join("scripts")).unwrap();
+        std::fs::write(
+            root.join("scripts/sign.py.lock"),
+            "version = 1\n\n[[package]]\nname = \"Signer\"\nversion = \"7.0.1\"\n",
+        )
+        .unwrap();
+        // Untracked, so not the repository's: its names stay searched for.
+        std::fs::write(root.join("stray.lock"), "[[package]]\nname = \"stray\"\n").unwrap();
+        git(&["add", "scripts/sign.py.lock"]);
+        let locked = locked_packages(root);
+        assert_eq!(locked, BTreeSet::from(["signer".to_owned()]));
+
+        let mut whole = segment("signer");
+        whole.label = "hostname".to_owned();
+        let kept = without_locked_packages(
+            vec![segment("signer"), segment("stray"), whole.clone()],
+            &locked,
+        );
+        assert_eq!(kept, vec![segment("stray"), whole]);
+    }
+
+    #[test]
+    fn a_tree_git_cannot_list_locks_nothing() {
+        let root = crate::fixture::scratch("unlisted");
+        std::fs::create_dir_all(&root).unwrap();
+        assert!(locked_packages(&root).is_empty());
     }
 
     #[test]

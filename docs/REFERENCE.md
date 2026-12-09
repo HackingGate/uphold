@@ -1217,6 +1217,12 @@ hard-coded one; `ignore_literals` extends it per rule, and the defaults are:
 - `runner` (a CI machine's own name), and any hostname segment shorter than
   three characters or all digits — too collision-prone even under whole-word
   matching
+- any hostname segment that names a package the repository locks: a
+  `[[package]]` `name` in a tracked TOML lockfile (`Cargo.lock`, `uv.lock`, a
+  uv script's `<script>.lock`, `poetry.lock`). A file that depends on a
+  package must name it, and the name is the registry's, not the machine's.
+  The whole hostname, the username and the home path are searched for
+  whatever a lockfile holds
 
 ### `encoding` — the bytes, not the text
 
