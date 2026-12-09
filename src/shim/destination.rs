@@ -54,6 +54,20 @@ impl Destination {
             .flatten();
         let ambient_host =
             shim.command == "gh" && std::env::var("GH_HOST").is_ok_and(|value| !value.is_empty());
+        // A push the git collector found going somewhere other than `origin`'s
+        // repository: a url, read the way origin's is, with the forge and the
+        // host it names rather than origin's.
+        if let Some(url) = explicit
+            .filter(|_| shim.collect == super::Collect::GitRefs && shim.target == Target::GitRemote)
+        {
+            return Ok(Self {
+                target: git::owner_repo(url).map(|(owner, repo)| format!("{owner}/{repo}")),
+                forge: Forge::of_url(url),
+                hostname: git::host(url),
+                provenance: Provenance::Explicit,
+                ambient_host,
+            });
+        }
         let (target, provenance) = if let Some(named) = explicit.or(environment.as_deref()) {
             let target = if gh_repo && !repository_placeholder("gh", named)? {
                 gh_repository_target(named)?

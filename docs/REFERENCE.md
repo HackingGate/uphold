@@ -2502,7 +2502,18 @@ publishes it as written.
 `scope = { command = { command = "..." } }` as the escape hatch — exit `0` to
 be in scope, for a question that is none of the other three (the doubly nested
 form is the enum's own spelling). `collect = "git-refs"` replaces the argv walk
-for `git`, whose published text is positional. `collect = "head-status"` keeps
+for `git`, whose published text is positional: each refspec is read as git
+resolves it -- `HEAD` and `@` as the current branch, a glob as every ref it
+matches under the destination's name, `:` as every local branch -- and a push
+that types none reads `remote.<name>.push`, then `push.default=matching`, then
+the current branch. Any prefix git accepts of `--all`, `--branches`, `--tags`
+or `--mirror` lists every ref under it. With `target = "git-remote"` the same
+collector names the destination: the repository word, else `--repo=`, else
+`branch.<b>.pushRemote`, `remote.pushDefault`, `branch.<b>.remote`, and
+`origin`, read through `git remote get-url --push`. A push whose url names
+origin's repository keeps origin as its destination, declared `visibility`
+included; one that goes anywhere else is a named destination and is asked of
+the forge it names. `collect = "head-status"` keeps
 the `gh` table's argv walk and adds, on a merge, the state of each commit status
 its `contexts` names on the head commit (see
 [A merge whose head commit did not pass](#a-merge-whose-head-commit-did-not-pass)).

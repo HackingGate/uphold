@@ -1497,6 +1497,60 @@ fn current_branch(globals: &[String]) -> Result<Option<String>> {
     )
 }
 
+/// The remote a `git push` sends to, as git chooses it: the repository word,
+/// else `--repo`, else `branch.<current>.pushRemote`, `remote.pushDefault`,
+/// `branch.<current>.remote`, and `origin` last. A url or a path is returned
+/// as typed.
+fn push_remote(argv: &[String], globals: &[String], positional: &[&str]) -> Result<String> {
+    if let Some(remote) = positional.get(1) {
+        return Ok((*remote).to_owned());
+    }
+    if let Some(remote) = argv.iter().find_map(|argument| {
+        let (flag, value) = argument.split_once('=')?;
+        abbreviates(flag, &["--repo"]).map(|_| value.to_owned())
+    }) {
+        return Ok(remote);
+    }
+    let branch = current_branch(globals)?;
+    let mut keys = Vec::new();
+    if let Some(branch) = &branch {
+        keys.push(format!("branch.{branch}.pushRemote"));
+    }
+    keys.push(String::from("remote.pushDefault"));
+    if let Some(branch) = &branch {
+        keys.push(format!("branch.{branch}.remote"));
+    }
+    for key in keys {
+        if let Some(remote) = git::try_run_as_typed(globals, &["config", "--get", &key])? {
+            let remote = remote.trim();
+            if !remote.is_empty() {
+                return Ok(remote.to_owned());
+            }
+        }
+    }
+    Ok(String::from("origin"))
+}
+
+/// The url a push to `remote` goes to: its push url where it names a remote,
+/// `pushurl` and `pushInsteadOf` included, and the word itself where it does
+/// not, since git then reads it as a url or a path.
+fn push_url(globals: &[String], remote: &str) -> Result<String> {
+    Ok(
+        git::try_run_as_typed(globals, &["remote", "get-url", "--push", remote])?
+            .map(|url| url.trim().to_owned())
+            .filter(|url| !url.is_empty())
+            .unwrap_or_else(|| remote.to_owned()),
+    )
+}
+
+/// Whether two remote urls name the same repository on the same host.
+fn same_repository(one: &str, other: &str) -> bool {
+    one == other
+        || (git::host(one) == git::host(other)
+            && git::owner_repo(one).is_some()
+            && git::owner_repo(one) == git::owner_repo(other))
+}
+
 /// The names one reading of a `git push` command line would publish.
 ///
 /// The subcommand, then the remote, then the refspecs: both leading words are
@@ -3003,6 +3057,7 @@ impl Shim {
         // matches, and `:` is every branch both sides have -- none of them is
         // the name it is spelt as.
         names.clear();
+        let mut typed = bare.positional.len() > 2;
         for spec in bare.positional.iter().skip(2) {
             names.extend(self.published_by(globals, spec)?);
         }
@@ -3027,11 +3082,30 @@ impl Shim {
                 continue;
             };
             names.extend(self.refs_matching(globals, pattern, flag)?);
+            typed = true;
         }
-        if names.is_empty() {
-            // With no refspec, git pushes the current branch, so that is the
-            // name going out even though it appears nowhere in argv.
-            names.extend(current_branch(globals)?);
+        if !typed {
+            // With no refspec, what goes out is the remote's configured
+            // refspecs, every branch under `push.default=matching`, and
+            // otherwise the current branch -- a name that appears nowhere in
+            // argv.
+            let remote = push_remote(argv, globals, &bare.positional)?;
+            let configured = git::try_run_as_typed(
+                globals,
+                &["config", "--get-all", &format!("remote.{remote}.push")],
+            )?
+            .unwrap_or_default();
+            let default = git::try_run_as_typed(globals, &["config", "--get", "push.default"])?
+                .unwrap_or_default();
+            if !configured.trim().is_empty() {
+                for spec in configured.lines() {
+                    names.extend(self.published_by(globals, spec.trim())?);
+                }
+            } else if default.trim() == "matching" {
+                names.extend(self.refs_matching(globals, "refs/heads", "push.default=matching")?);
+            } else {
+                names.extend(current_branch(globals)?);
+            }
         }
         Ok(names
             .into_iter()
@@ -3041,6 +3115,32 @@ impl Shim {
                 added: None,
             })
             .collect())
+    }
+
+    /// Where a `git push` goes, where that is not `origin`'s repository.
+    ///
+    /// `None` keeps the destination `origin`, read as it always was -- the
+    /// push that names nothing, and the one that names origin, whose declared
+    /// `visibility` still answers. A push whose url is another repository is
+    /// named: `public-fork`, a typed url, `--repo`, the remote config, or an
+    /// `origin` whose `pushurl` goes elsewhere. Judged by origin, every one of
+    /// them stood a `public-target` rule down on a checkout whose origin is
+    /// private.
+    fn push_destination(&self, argv: &[String]) -> Result<Option<String>> {
+        let globals = self
+            .scan(argv, false, 1)
+            .first
+            .and_then(|index| argv.get(..index))
+            .unwrap_or_default();
+        let bare = self.scan(argv, false, usize::MAX);
+        let remote = push_remote(argv, globals, &bare.positional)?;
+        let url = push_url(globals, &remote)?;
+        let origin = git::try_run_as_typed(globals, &["remote", "get-url", "origin"])?
+            .map(|origin| origin.trim().to_owned());
+        Ok(match origin {
+            Some(origin) if same_repository(&origin, &url) => None,
+            _ => Some(url),
+        })
     }
 
     /// The names one refspec publishes, as git would resolve it.
@@ -3656,6 +3756,9 @@ impl Shim {
             Collect::Flags | Collect::HeadStatus => {}
             Collect::GitRefs => {
                 collected.subjects = self.collect_git_refs(argv)?;
+                if self.target == Target::GitRemote && collected.target.is_none() {
+                    collected.target = self.push_destination(argv)?;
+                }
                 // Never hand git an editor: a message written in one passes
                 // through commit-msg already.
                 collected.body_given = true;

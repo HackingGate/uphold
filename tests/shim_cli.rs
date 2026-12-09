@@ -7142,6 +7142,136 @@ fn an_abbreviated_option_that_publishes_every_branch_checks_every_branch() {
     }
 }
 
+/// A `git push` shim scoped to public destinations, over a checkout whose
+/// `origin` is private and whose `public-fork` is not.
+const PUSH_DESTINATION_POLICY: &str = r#"
+[rule.no-published-branch-name]
+message = "that name goes onto a public forge in the ref list"
+exec = 'if grep -q acme; then echo "the name names a private owner" >&2; exit 1; fi'
+
+[rule.no-published-branch-name.command]
+before = ["git"]
+
+[[shim]]
+command = "git"
+match = ["push:*"]
+target = "git-remote"
+scope = "public-target"
+collect = "git-refs"
+"#;
+
+const PRIVATE_ORIGIN: &str = "https://github.com/example-user/private.git";
+const PUBLIC_FORK: &str = "https://github.com/example-user/public.git";
+
+fn push_destination_workspace() -> PathBuf {
+    let root = workspace(PUSH_DESTINATION_POLICY);
+    // A `git` that reports a push and is the real git for everything the
+    // shim asks on the way: refs, config, and which url a remote pushes to.
+    stub(
+        &root,
+        "git",
+        &format!(
+            "#!/bin/sh\nfor word in \"$@\"; do\n  case \"$word\" in\n  \
+             config|for-each-ref|symbolic-ref|rev-parse|remote) exec {} \"$@\" ;;\nesac\ndone\n\
+             echo \"git ran: $*\"\n",
+            support::real_git().display()
+        ),
+    );
+    // The forge's answer, per repository.
+    stub(
+        &root,
+        "gh",
+        "#!/bin/sh\ncase \"$*\" in\n  *example-user/public*) echo public ;;\n  \
+         *example-user/private*) echo private ;;\n  *) exit 1 ;;\nesac\n",
+    );
+    support::git(
+        &root,
+        &[
+            "-c",
+            "user.email=example@example.test",
+            "-c",
+            "user.name=Example",
+            "commit",
+            "--allow-empty",
+            "-q",
+            "-m",
+            "a commit to hang a branch on",
+        ],
+    );
+    support::git(&root, &["branch", "fix/acme-outage"]);
+    support::git(&root, &["remote", "add", "origin", PRIVATE_ORIGIN]);
+    support::git(&root, &["remote", "add", "public-fork", PUBLIC_FORK]);
+    root
+}
+
+#[test]
+fn a_push_is_judged_by_the_remote_it_goes_to_and_not_by_origin() {
+    // The destination was read off `origin` whatever the command named, so a
+    // push to a public remote from a checkout whose origin is private stood
+    // every `public-target` rule down.
+    let root = push_destination_workspace();
+    let branch = "fix/acme-outage";
+
+    let private = shim(&root, &["git", "push", "origin", branch]);
+    assert_eq!(code(&private), 0, "{}", stderr(&private));
+    assert!(
+        stdout(&private).contains("git ran:"),
+        "{}",
+        stdout(&private)
+    );
+
+    for form in [
+        vec!["git", "push", "public-fork", branch],
+        vec!["git", "push", PUBLIC_FORK, branch],
+        vec!["git", "-C", ".", "push", "public-fork", branch],
+    ] {
+        let refused = shim(&root, &form);
+        assert_eq!(code(&refused), 1, "{form:?}: {}", stderr(&refused));
+        assert!(!stdout(&refused).contains("git ran:"), "{form:?}");
+    }
+
+    // Named by no argument: `--repo`, and the remote config chooses.
+    support::git(&root, &["checkout", "-q", branch]);
+    let refused = shim(&root, &["git", "push", "--repo=public-fork"]);
+    assert_eq!(code(&refused), 1, "--repo: {}", stderr(&refused));
+    support::git(&root, &["config", "remote.pushDefault", "public-fork"]);
+    let refused = shim(&root, &["git", "push"]);
+    assert_eq!(code(&refused), 1, "pushDefault: {}", stderr(&refused));
+    support::git(&root, &["config", "--unset", "remote.pushDefault"]);
+
+    // `origin` whose pushes go somewhere else is judged where they go.
+    support::git(&root, &["config", "remote.origin.pushurl", PUBLIC_FORK]);
+    let refused = shim(&root, &["git", "push", "origin", branch]);
+    assert_eq!(code(&refused), 1, "pushurl: {}", stderr(&refused));
+}
+
+#[test]
+fn a_push_with_no_refspec_reads_the_refspecs_the_remote_configures() {
+    // With no refspec typed, `remote.<name>.push` and `push.default=matching`
+    // decide what goes out, and both can publish every branch.
+    let root = push_destination_workspace();
+    let refused = shim(
+        &root,
+        &["git", "-c", "push.default=matching", "push", "public-fork"],
+    );
+    assert_eq!(code(&refused), 1, "matching: {}", stderr(&refused));
+    support::git(
+        &root,
+        &[
+            "config",
+            "remote.public-fork.push",
+            "refs/heads/*:refs/heads/*",
+        ],
+    );
+    let refused = shim(&root, &["git", "push", "public-fork"]);
+    assert_eq!(code(&refused), 1, "remote.push: {}", stderr(&refused));
+
+    // The current branch alone, `main`, is what a plain push sends.
+    support::git(&root, &["config", "--unset", "remote.public-fork.push"]);
+    let clean = shim(&root, &["git", "push", "public-fork"]);
+    assert_eq!(code(&clean), 0, "{}", stderr(&clean));
+}
+
 /// The plumbing `push` is built on, which publishes the same names from the
 /// same positions and was named by no `match` list.
 const SEND_PACK_POLICY: &str = r#"
