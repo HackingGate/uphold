@@ -3428,7 +3428,11 @@ its own name is the hand-off having come back around: it is not checked a
 second time — the editor variable this process installed would now name itself
 — and the walk it makes steps past every file the marker lists, printing one
 line on stderr with the path it stepped past, so the extra hop is not read as a
-slow gate. A hook that the real command runs, which runs `gh` again, is a fork
+slow gate. The marker is believed only where that walk meets a file it lists
+before any other candidate: `$$` before an `exec` is the pid the shim will run
+under, so a caller can write the marker, and one that lists nothing the walk
+steps past is judged like any other invocation. A hook that the real command
+runs, which runs `gh` again, is a fork
 and arrives under a pid of its own, so it is judged like any other invocation;
 the name is part of the key because a wrapper exec'd as `gh` that turns around
 and execs `git` keeps the pid, and that `git` has not been checked. The alias

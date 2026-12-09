@@ -5763,7 +5763,12 @@ fn identity_of_token(token: &str) -> Option<Identity> {
 pub(crate) fn inner_passthrough(name: &str, argv: &[OsString]) -> Result<Option<Exit>> {
     // uphold's own probe, or its own hand-off coming back: not the operator's
     // invocation, so it writes no record of its own.
-    if handed_back(name).is_some() {
+    //
+    // A marker is believed only where the walk will step past a file it
+    // lists. The pid is the whole key, and `$$` before an `exec` is that pid,
+    // so a caller can write the marker; one that lists nothing the walk meets
+    // first was not written by a hand-off, and is judged like any invocation.
+    if handed_back(name).is_some_and(|tried| steps_past(name, &tried)) {
         return exec_through(name, argv, &mut Record::unrequested()).map(Some);
     }
     let Some(depth) = inner_depth() else {
@@ -6054,6 +6059,31 @@ fn real_command_in(path: &OsStr, name: &str, own: Option<&Path>) -> Option<PathB
         return Some(candidate);
     }
     None
+}
+
+/// Whether the PATH walk for `name` meets a file in `tried` before any other
+/// candidate: what a hand-off that really came back looks like, since the
+/// file it was handed to is what handed it back.
+fn steps_past(name: &str, tried: &[Identity]) -> bool {
+    let Some(path) = std::env::var_os("PATH") else {
+        return false;
+    };
+    let ourselves = std::env::current_exe()
+        .ok()
+        .as_deref()
+        .and_then(file_identity);
+    for directory in std::env::split_paths(&path) {
+        let candidate = directory.join(name);
+        if !crate::probe::executable_file(&candidate) {
+            continue;
+        }
+        let identity = file_identity(&candidate);
+        if (ourselves.is_some() && identity == ourselves) || lands_on_uphold(&candidate) {
+            continue;
+        }
+        return identity.is_some_and(|identity| tried.contains(&identity));
+    }
+    false
 }
 
 /// A link named for the command that lands on ANOTHER copy of this binary.

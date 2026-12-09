@@ -1616,6 +1616,35 @@ fn a_path_shim_that_hands_the_command_back_is_stepped_past_rather_than_looped_th
 }
 
 #[test]
+fn a_hand_off_marker_set_by_hand_is_not_the_loop_coming_back() {
+    // The marker names a pid, and `$$` before an `exec` IS the pid the shim
+    // will run under. So a caller could write the marker itself, and the shim
+    // took it for its own hand-off returning: the command ran with nothing
+    // checked and nothing said. A genuine return steps past a file the walk
+    // lists; a marker whose walk steps past nothing is judged like any call.
+    let (root, path) = path_shim_workspace("#!/bin/sh\necho \"faux ran: $*\"\n");
+    let output = Command::new("sh")
+        .arg("-c")
+        .arg(
+            "UPHOLD_SHIM_HANDED=\"$$ faux\" exec \"$0\" shim faux pr create -t \"Generated with \
+             Claude Code\"",
+        )
+        .arg(env!("CARGO_BIN_EXE_uphold"))
+        .current_dir(&root)
+        .env("PATH", &path)
+        .env_remove("UPHOLD_ALLOW")
+        .env_remove("UPHOLD_SHIM_INNER")
+        .output()
+        .unwrap();
+    assert_eq!(code(&output), 1, "{}", stderr(&output));
+    assert!(
+        !stdout(&output).contains("faux ran:"),
+        "the forged marker ran the command unchecked: {}",
+        stdout(&output)
+    );
+}
+
+#[test]
 fn a_nested_use_of_the_command_is_not_mistaken_for_the_loop() {
     // The other shape that arrives carrying the hand-off's environment: the
     // real command runs a hook, and the hook runs the command again. That is
