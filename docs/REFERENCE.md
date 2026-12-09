@@ -3446,7 +3446,13 @@ line on stderr with the path it stepped past, so the extra hop is not read as a
 slow gate. The marker is believed only where that walk meets a file it lists
 before any other candidate: `$$` before an `exec` is the pid the shim will run
 under, so a caller can write the marker, and one that lists nothing the walk
-steps past is judged like any other invocation. A hook that the real command
+steps past is judged like any other invocation. What the marker proves is
+bounded by who can write an environment: a caller that also lists the identity
+of the file the walk meets first (`stat` gives it) is believed, and the command
+runs unchecked -- but never silently, because stepping past that file prints
+its path on stderr every time. Nothing a PATH shim reads can do better against
+a caller running as the same user, which can as well run the real binary by
+its absolute path. A hook that the real command
 runs, which runs `gh` again, is a fork
 and arrives under a pid of its own, so it is judged like any other invocation;
 the name is part of the key because a wrapper exec'd as `gh` that turns around

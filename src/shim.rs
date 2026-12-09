@@ -5880,6 +5880,10 @@ pub(crate) fn inner_passthrough(name: &str, argv: &[OsString]) -> Result<Option<
     // lists. The pid is the whole key, and `$$` before an `exec` is that pid,
     // so a caller can write the marker; one that lists nothing the walk meets
     // first was not written by a hand-off, and is judged like any invocation.
+    // A caller that lists that file's identity too is believed, and that is
+    // the bound: the step past prints the file's path every time, so the run
+    // is announced rather than silent, and a caller able to write all of this
+    // could as well run the real binary by its absolute path.
     if handed_back(name).is_some_and(|tried| steps_past(name, &tried)) {
         return exec_through(name, argv, &mut Record::unrequested()).map(Some);
     }

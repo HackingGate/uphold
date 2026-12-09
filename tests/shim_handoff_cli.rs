@@ -1645,6 +1645,42 @@ fn a_hand_off_marker_set_by_hand_is_not_the_loop_coming_back() {
 }
 
 #[test]
+fn a_hand_off_marker_that_names_the_first_shim_is_never_silent() {
+    // The bound on what the marker proves: a caller that writes the pid AND
+    // the identity of the file the walk meets first is believed. What it buys
+    // is a run that says so -- the step past prints the file's path, the way
+    // every unchecked path through this seam is announced.
+    use std::os::unix::fs::MetadataExt;
+    let (root, path) = path_shim_workspace("#!/bin/sh\necho \"faux ran: $*\"\n");
+    let walker = root.join("walker/faux");
+    let metadata = std::fs::metadata(&walker).unwrap();
+    let identity = format!("{}.{}", metadata.dev(), metadata.ino());
+    let output = Command::new("sh")
+        .arg("-c")
+        .arg(format!(
+            "UPHOLD_SHIM_HANDED=\"$$ faux\n{identity}\" exec \"$0\" shim faux pr create -t \
+             \"Generated with Claude Code\""
+        ))
+        .arg(env!("CARGO_BIN_EXE_uphold"))
+        .current_dir(&root)
+        .env("PATH", &path)
+        .env_remove("UPHOLD_ALLOW")
+        .env_remove("UPHOLD_SHIM_INNER")
+        .output()
+        .unwrap();
+    assert!(
+        stdout(&output).contains("faux ran:"),
+        "the bound this case pins moved: {}",
+        stderr(&output)
+    );
+    assert!(
+        stderr(&output).contains(&format!("stepped past {}", walker.display())),
+        "an unchecked run said nothing: {}",
+        stderr(&output)
+    );
+}
+
+#[test]
 fn a_nested_use_of_the_command_is_not_mistaken_for_the_loop() {
     // The other shape that arrives carrying the hand-off's environment: the
     // real command runs a hook, and the hook runs the command again. That is
