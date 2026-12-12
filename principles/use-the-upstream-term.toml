@@ -1,0 +1,55 @@
+id = "use-the-upstream-term"
+title = "Use the Upstream Term"
+aliases = ["Use the vendor's term", "No invented synonyms", "Reuse defined terms"]
+kind = "principle"
+status = "seed"
+domains = ["interfaces", "socio-technical"]
+summary = "Name a thing by the term the party that defines it uses, whether a vendor, a standard or an upstream tool, and not by a synonym coined for it; a reader who looks the thing up finds it under that term and under no other."
+claim = "Text that names a thing another party defines, such as a vendor's product or credential, a standard's concept, or an upstream tool's command, file or label, uses that party's term for it, spelled as that party spells it. A term the project coins is reserved for a thing no upstream names, and is defined where it is first used."
+problem = "A text names a file, a credential or a service by a word the tool that defines it never uses. The reader acts in the upstream's interface: its prompt, its error message, its --help, its documentation. A search there for the coined word finds nothing, or finds a different thing the upstream does call by that word. Coined terms also multiply: each author and each agent session coins its own, and two texts about one thing stop looking like they are about the same thing."
+rationale = "The reader's next step after reading is usually a lookup or an action in the upstream's own material, and only the upstream's term is a key that resolves there. A synonym adds a second name for one concept, so every reader must first learn that the two names are one, and nothing in the upstream's material teaches it. Reusing the defining party's term, with a reference to where it is defined, keeps the text checkable against that definition."
+applies_when = ["The text names something defined outside the project: a vendor's product, device or credential, a protocol or standard's concept, an upstream tool's command, flag, file or prompt.", "The reader will act in the upstream's interface or look the thing up in the upstream's documentation.", "Several authors or agent sessions write about the same things, so coined terms would diverge."]
+does_not_mean = ["Never coin a term; a thing no upstream names needs a name, and the project defines it where it is first used.", "Keep an upstream's short label as the only name where it names several things; use-the-full-term asks for the upstream's full name for the one meant, and the short label is quoted as a label.", "Prefer a marketing name over the term the upstream's own reference documentation uses for the same thing.", "Keep a term the upstream has since renamed or deprecated; following the upstream includes following its renames.", "Force one upstream's term onto a concept a different upstream defines differently; the term is the one used by the interface the reader acts in."]
+benefits = ["A lookup in the upstream's documentation, prompt or error output resolves the term.", "Texts by different authors and sessions about one thing use one name for it.", "No project glossary has to explain words the upstream never uses."]
+costs = ["Finding the upstream's term means reading the upstream, which takes longer than naming the thing from memory.", "Upstream terms can be long, awkward or inconsistent between an upstream's own pages.", "Where several upstreams name one thing differently, the author must choose which interface the reader acts in."]
+failure_when_overapplied = ["An upstream's deprecated term is kept after the upstream renamed it, because the old text used it.", "A project's own domain concept is forced into a vendor's vocabulary that names something narrower or wider.", "A list of refused words grows to cover ordinary English, so the rule refuses correct uses and gets waived."]
+conflicts_with = ["use-the-full-term"]
+related = ["least-astonishment", "follow-published-standards", "namespaced-identifiers", "single-authoritative-source"]
+review_questions = ["Which party defines the thing this text names, and what does that party's reference documentation call it?", "Would a reader who searches the upstream's documentation, prompt or error output for this word find this thing?", "Is any term here coined by the project, does any upstream already name the thing, and is the coined term defined where it is first used?", "Where upstreams disagree, is the term the one used by the interface the reader will act in?"]
+
+[enforcement]
+level = "lint"
+automatable = "partially"
+rung = ["text"]
+observable = ["Words a repository lists as coined synonyms, in prose read from its files and in the bodies and titles it publishes."]
+checks = ["Keep a repository-owned list of coined words, each beside the upstream term that replaces it, and refuse each listed word in prose and in published text, naming the upstream term in the message; a prose_regexp rule per word, or a Vale substitution rule, does this."]
+limits = ["Whether a word is the upstream's term is knowledge of the upstream; a list holds only the coinages someone has already noticed.", "A word that is a coinage in one context is the upstream's term in another, so the list belongs to the repository.", "Text an agent writes in its reply to the person is neither a file, a published body nor a tool call's argument, so no scan, shim or hook reads it."]
+
+[[sources]]
+title = "RFC 4949: Internet Security Glossary, Version 2"
+url = "https://www.rfc-editor.org/rfc/rfc4949.html"
+locator = "§1, \"Prior Implementation and Testing\""
+type = "standard"
+notes = "IDOCs need to avoid using private, newly invented terms in place of generally accepted terms from open publications, and need to avoid substituting new definitions that conflict with established ones."
+
+[[sources]]
+title = "QA Framework: Specification Guidelines"
+url = "https://www.w3.org/TR/qaframe-spec/#reuse-terms-gp"
+type = "standard"
+notes = "Good Practice 10: use terms already defined without changing their definition; reuse the term and its definition, and provide a reference to the source."
+
+[[sources]]
+title = "Federal Plain Language Guidelines: Use the same terms consistently (archived)"
+url = "https://web.archive.org/web/2023/https://www.plainlanguage.gov/guidelines/words/use-the-same-terms-consistently/"
+type = "practice"
+notes = "You will confuse your audience if you use different terms for the same concept or object; synonyms are not needed to make writing more interesting."
+
+[[tools]]
+name = "Vale"
+url = "https://docs.vale.sh/checks/substitution"
+notes = "A substitution rule maps each listed word to its preferred form; one way to keep a repository's list of coined words and their upstream terms."
+
+[[tools]]
+name = "textlint-rule-terminology"
+url = "https://github.com/sapegin/textlint-rule-terminology"
+notes = "A textlint rule that checks and fixes the spelling of terms, brands and technologies against a customizable list."

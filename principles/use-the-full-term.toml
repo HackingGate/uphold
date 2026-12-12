@@ -1,0 +1,58 @@
+id = "use-the-full-term"
+title = "Use the Full Term"
+aliases = ["No bare short forms", "Name the one meant", "Disambiguate the short form"]
+kind = "principle"
+status = "seed"
+domains = ["interfaces", "security", "socio-technical"]
+summary = "Where a short form names more than one thing the reader holds, write the full term that names exactly one, and name a particular device or account by identifiers the reader can match, such as model and serial number, not by a nickname."
+claim = "Text that asks a reader to act on one of several things sharing a short form, such as a credential, a key, a slot or an account, names it by the full term its upstream uses for that one thing, or qualifies the upstream's short form with the application or kind it belongs to, and names a particular instance by identifiers the reader can match against what is in front of them, such as its model and serial number, not by a label the author invented."
+problem = "A YubiKey's PIV application has a PIN and a PUK, and its FIDO2 application has a FIDO2 PIN; the PIV PIN blocks after three wrong entries. A prompt or an instruction that says only \"enter the PIN\" leaves the person to guess which, and a wrong guess spends one of those entries. A key named \"the backup key\" rather than by model and serial cannot be matched against the two keys on the desk, so the right credential goes into the wrong device."
+rationale = "Ambiguity costs nothing when it is written and is paid by the reader at the moment of action, where a wrong choice can spend a retry counter, lock a credential or change the wrong device. The full term moves the choice from the reader's guess to the author's text, where the author knows the answer. Identifiers the vendor prints on a device or its tool reports can be checked against the device; a nickname exists only in its author's head."
+applies_when = ["A short form is shared by several things in the reader's context: the same device, the same tool, the same product family.", "Acting on the wrong one has a cost: a retry counter, a lockout, a reset, lost data.", "More than one instance of the same model or kind is in play, as with a primary and a backup key."]
+does_not_mean = ["Expand every abbreviation everywhere; a short form that names one thing in the reader's context is not ambiguous there.", "Rewrite an upstream's own label; a prompt is quoted as it appears, and the text around the quotation says which credential it asks for.", "Never use a nickname; a nickname may accompany the identifiers once it is defined against them.", "Publish an identifier that is itself sensitive; where a full serial must not be published, a partial one the reader can still match identifies the device."]
+benefits = ["The reader enters the right credential and acts on the right device the first time.", "Retry counters and lockouts are not spent on the author's ambiguity.", "The text can be checked against the device and the upstream's documentation."]
+costs = ["Longer text: every mention of the thing carries its qualifier.", "The author must look up the identifiers of each instance.", "Which short forms are ambiguous depends on what the reader holds, so a list of them is per repository."]
+failure_when_overapplied = ["Every mention is spelled in full until the prose is hard to read, including mentions where only one thing could be meant.", "A refused short form fires on many unambiguous uses, so the rule is waived and stops being read.", "An upstream's quoted label is rewritten so it no longer matches what the screen shows."]
+conflicts_with = ["use-the-upstream-term"]
+related = ["least-astonishment", "psychological-acceptability", "fail-safe-defaults"]
+review_questions = ["Which things in the reader's context share this short form, and which one does the text mean?", "Does the text name that one by the full term its upstream uses?", "Where the upstream's own prompt or label uses the short form, does the text around it say which credential or key the prompt asks for?", "Is each device or account named by identifiers the reader can match, such as model and serial number, rather than by a nickname?"]
+
+[enforcement]
+level = "lint"
+automatable = "partially"
+rung = ["text"]
+observable = ["Occurrences of a listed short form, in prose read from files and in published bodies and titles, that no listed qualifier precedes and that are not part of a listed upstream label."]
+checks = ["For each short form a repository lists as ambiguous, refuse it unless one of its listed qualifiers precedes it or it is part of a listed upstream label quoted as it appears. Where the pattern language has no lookbehind, as with the Rust regex crate, spell the qualifiers and labels into an alternation the pattern can test."]
+limits = ["Which short forms are ambiguous depends on the reader's context; a short form that names one thing in one repository names several in another, so the list belongs to the repository.", "A qualifier placed earlier in the sentence, as in \"the PIV applet's PIN\", reads to a pattern as a bare short form.", "A nickname for a device cannot be recognized by a pattern unless it is listed.", "Text an agent writes in its reply to the person is neither a file, a published body nor a tool call's argument, so no scan, shim or hook reads it."]
+
+[[sources]]
+title = "RFC 4949: Internet Security Glossary, Version 2"
+url = "https://www.rfc-editor.org/rfc/rfc4949.html"
+locator = "§1, \"Technical Excellence\" and \"Prior Implementation and Testing\""
+type = "standard"
+notes = "IDOCs should use terminology accurately, precisely and unambiguously, and should avoid cute synonyms, because however popular a nickname is in one community it is likely to cause confusion in another."
+
+[[sources]]
+title = "RFC 7322: RFC Style Guide"
+url = "https://www.rfc-editor.org/rfc/rfc7322.html"
+locator = "§3.6"
+type = "standard"
+notes = "Abbreviations should be expanded in document titles and upon first use, except those the readership can be expected to recognize immediately."
+
+[[sources]]
+title = "Microsoft Writing Style Guide: Acronyms"
+url = "https://learn.microsoft.com/en-us/style-guide/acronyms"
+type = "documentation"
+notes = "Always spell out Microsoft product and feature names; if an acronym must be used, also spell out the term for clarity."
+
+[[sources]]
+title = "Yubico: PIV administrative access"
+url = "https://developers.yubico.com/PIV/Introduction/Admin_access.html"
+type = "documentation"
+notes = "The PIV PIN is blocked after three consecutive wrong entries and is reset with the PUK; the worked example of a short form shared by credentials whose wrong use has a cost."
+
+[[sources]]
+title = "Yubico: YubiKey Manager CLI, FIDO commands"
+url = "https://docs.yubico.com/software/yubikey/tools/ykman/FIDO_Commands.html#ykman-fido-access-change-pin-options"
+type = "documentation"
+notes = "The vendor names the FIDO application's credential the FIDO2 PIN, and on YubiKey FIPS distinguishes it from a FIDO U2F PIN, while its PIV pages call that application's credentials only PIN and PUK; the full term qualifies the short form by the application it belongs to."

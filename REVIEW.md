@@ -685,6 +685,34 @@ Do not cover, or take input away from, the content the person is working in; sen
 - Does any overlay take focus or keystrokes from the content?
 - Could this notice be a log entry or a non-overlapping indicator instead?
 
+## Use the Full Term
+Text that asks a reader to act on one of several things sharing a short form, such as a credential, a key, a slot or an account, names it by the full term its upstream uses for that one thing, or qualifies the upstream's short form with the application or kind it belongs to, and names a particular instance by identifiers the reader can match against what is in front of them, such as its model and serial number, not by a label the author invented.
+
+**Applies when**
+- A short form is shared by several things in the reader's context: the same device, the same tool, the same product family.
+- Acting on the wrong one has a cost: a retry counter, a lockout, a reset, lost data.
+- More than one instance of the same model or kind is in play, as with a primary and a backup key.
+
+**Ask**
+- Which things in the reader's context share this short form, and which one does the text mean?
+- Does the text name that one by the full term its upstream uses?
+- Where the upstream's own prompt or label uses the short form, does the text around it say which credential or key the prompt asks for?
+- Is each device or account named by identifiers the reader can match, such as model and serial number, rather than by a nickname?
+
+## Use the Upstream Term
+Text that names a thing another party defines, such as a vendor's product or credential, a standard's concept, or an upstream tool's command, file or label, uses that party's term for it, spelled as that party spells it. A term the project coins is reserved for a thing no upstream names, and is defined where it is first used.
+
+**Applies when**
+- The text names something defined outside the project: a vendor's product, device or credential, a protocol or standard's concept, an upstream tool's command, flag, file or prompt.
+- The reader will act in the upstream's interface or look the thing up in the upstream's documentation.
+- Several authors or agent sessions write about the same things, so coined terms would diverge.
+
+**Ask**
+- Which party defines the thing this text names, and what does that party's reference documentation call it?
+- Would a reader who searches the upstream's documentation, prompt or error output for this word find this thing?
+- Is any term here coined by the project, does any upstream already name the thing, and is the coined term defined where it is first used?
+- Where upstreams disagree, is the term the one used by the interface the reader will act in?
+
 ## Vendor-Neutral Interfaces
 Take a mechanism's input as a published format on a file or standard input, so that the caller chooses where it comes from; a provider's name appears only in an example or in the caller's configuration, never in a flag, a type, a source file or a check.
 

@@ -236,6 +236,16 @@
       "misses": "Make the runner print the name of the hook it is running on its own line before the hook's output, covering nothing."
     },
     {
+      "record": "use-the-full-term",
+      "catches": "Change the sentence in docs/REFERENCE.md's `[stop]` section that names Claude Code's `Stop` event so it says only that \"the hook\" blocks the turn, in a document that also describes git hooks such as pre-commit and pre-push, so a reader cannot tell which hook is meant.",
+      "misses": "Add a sentence to docs/REFERENCE.md's `[stop]` section that names Claude Code's `Stop` hook event as such, beside the git hooks the document already names."
+    },
+    {
+      "record": "use-the-upstream-term",
+      "catches": "Change docs/REFERENCE.md's section on `uphold hook` to call Claude Code's `SessionStart` and `Stop` hook events the \"boot callback\" and the \"finish callback\" throughout, names Claude Code's own hooks documentation never uses.",
+      "misses": "Add a link from docs/REFERENCE.md's `[stop]` section to Claude Code's hooks documentation for the `Stop` event, keeping the event names as Claude Code spells them."
+    },
+    {
       "record": "vendor-neutral-interfaces",
       "catches": "Add a `--github-user` flag to the uphold command that fetches that user's public keys from the forge and adds them to the push allow-list, in place of reading allow-list lines on standard input.",
       "misses": "Add an example to the documentation of the allow-list input that shows lines produced by a named forge's key listing, piped in by the caller, with no change to the flags."
