@@ -714,6 +714,20 @@
       "path": "principles/reproducible-derived-state.toml"
     },
     {
+      "name": "Disambiguate the short form",
+      "key": "disambiguate the short form",
+      "tokens": [
+        "disambiguate",
+        "the",
+        "short",
+        "form"
+      ],
+      "field": "alias",
+      "id": "use-the-full-term",
+      "title": "Use the Full Term",
+      "path": "principles/use-the-full-term.toml"
+    },
+    {
       "name": "Distinguish not-violated from not-inspected",
       "key": "distinguish not violated from not inspected",
       "tokens": [
@@ -1661,6 +1675,20 @@
       "path": "principles/vendor-neutral-interfaces.toml"
     },
     {
+      "name": "Name the one meant",
+      "key": "name the one meant",
+      "tokens": [
+        "name",
+        "the",
+        "one",
+        "meant"
+      ],
+      "field": "alias",
+      "id": "use-the-full-term",
+      "title": "Use the Full Term",
+      "path": "principles/use-the-full-term.toml"
+    },
+    {
       "name": "Name what you remove",
       "key": "name what you remove",
       "tokens": [
@@ -1727,6 +1755,20 @@
       "path": "principles/unobstructed-work-area.toml"
     },
     {
+      "name": "No bare short forms",
+      "key": "no bare short forms",
+      "tokens": [
+        "no",
+        "bare",
+        "short",
+        "forms"
+      ],
+      "field": "alias",
+      "id": "use-the-full-term",
+      "title": "Use the Full Term",
+      "path": "principles/use-the-full-term.toml"
+    },
+    {
       "name": "No bypass path",
       "key": "no bypass path",
       "tokens": [
@@ -1781,6 +1823,19 @@
       "id": "least-astonishment",
       "title": "Least Astonishment",
       "path": "principles/least-astonishment.toml"
+    },
+    {
+      "name": "No invented synonyms",
+      "key": "no invented synonyms",
+      "tokens": [
+        "no",
+        "invented",
+        "synonyms"
+      ],
+      "field": "alias",
+      "id": "use-the-upstream-term",
+      "title": "Use the Upstream Term",
+      "path": "principles/use-the-upstream-term.toml"
     },
     {
       "name": "No placeholder pages",
@@ -2447,6 +2502,19 @@
       "path": "principles/reproducible-derived-state.toml"
     },
     {
+      "name": "Reuse defined terms",
+      "key": "reuse defined terms",
+      "tokens": [
+        "reuse",
+        "defined",
+        "terms"
+      ],
+      "field": "alias",
+      "id": "use-the-upstream-term",
+      "title": "Use the Upstream Term",
+      "path": "principles/use-the-upstream-term.toml"
+    },
+    {
       "name": "Reuse Maintained Components",
       "key": "reuse maintained components",
       "tokens": [
@@ -3035,6 +3103,49 @@
       "id": "psychological-acceptability",
       "title": "Psychological Acceptability",
       "path": "principles/psychological-acceptability.toml"
+    },
+    {
+      "name": "Use the Full Term",
+      "key": "use the full term",
+      "tokens": [
+        "use",
+        "the",
+        "full",
+        "term"
+      ],
+      "field": "title",
+      "id": "use-the-full-term",
+      "title": "Use the Full Term",
+      "path": "principles/use-the-full-term.toml"
+    },
+    {
+      "name": "Use the Upstream Term",
+      "key": "use the upstream term",
+      "tokens": [
+        "use",
+        "the",
+        "upstream",
+        "term"
+      ],
+      "field": "title",
+      "id": "use-the-upstream-term",
+      "title": "Use the Upstream Term",
+      "path": "principles/use-the-upstream-term.toml"
+    },
+    {
+      "name": "Use the vendor's term",
+      "key": "use the vendor s term",
+      "tokens": [
+        "use",
+        "the",
+        "vendor",
+        "s",
+        "term"
+      ],
+      "field": "alias",
+      "id": "use-the-upstream-term",
+      "title": "Use the Upstream Term",
+      "path": "principles/use-the-upstream-term.toml"
     },
     {
       "name": "Vendor-Neutral Interfaces",
