@@ -252,6 +252,14 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/unobstructed-work-area.toml"),
     ),
     (
+        "use-the-full-term",
+        include_str!("../principles/use-the-full-term.toml"),
+    ),
+    (
+        "use-the-upstream-term",
+        include_str!("../principles/use-the-upstream-term.toml"),
+    ),
+    (
         "vendor-neutral-interfaces",
         include_str!("../principles/vendor-neutral-interfaces.toml"),
     ),
