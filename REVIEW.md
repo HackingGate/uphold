@@ -757,7 +757,7 @@ Take a mechanism's input as a published format on a file or standard input, so t
 - Could a second provider feed this input without a code change?
 - Which published format does the input follow?
 
-## You Aren't Gonna Need It
+## YAGNI
 A feature, option, mode, extension point or configuration key is added when a caller, a user or a filed requirement needs it now. One added because it may be needed later is left out, and the work that keeps the code easy to change, such as refactoring, tests and clear boundaries, is done instead, so the capability is cheap to add on the day it is needed.
 
 **Applies when**

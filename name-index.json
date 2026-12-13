@@ -278,7 +278,7 @@
       ],
       "field": "alias",
       "id": "you-arent-gonna-need-it",
-      "title": "You Aren't Gonna Need It",
+      "title": "YAGNI",
       "path": "principles/you-arent-gonna-need-it.toml"
     },
     {
@@ -1945,7 +1945,7 @@
       ],
       "field": "alias",
       "id": "you-arent-gonna-need-it",
-      "title": "You Aren't Gonna Need It",
+      "title": "YAGNI",
       "path": "principles/you-arent-gonna-need-it.toml"
     },
     {
@@ -3363,9 +3363,9 @@
       "tokens": [
         "yagni"
       ],
-      "field": "alias",
+      "field": "title",
       "id": "you-arent-gonna-need-it",
-      "title": "You Aren't Gonna Need It",
+      "title": "YAGNI",
       "path": "principles/you-arent-gonna-need-it.toml"
     },
     {
@@ -3382,7 +3382,7 @@
       ],
       "field": "alias",
       "id": "you-arent-gonna-need-it",
-      "title": "You Aren't Gonna Need It",
+      "title": "YAGNI",
       "path": "principles/you-arent-gonna-need-it.toml"
     },
     {
@@ -3396,9 +3396,9 @@
         "need",
         "it"
       ],
-      "field": "title",
+      "field": "alias",
       "id": "you-arent-gonna-need-it",
-      "title": "You Aren't Gonna Need It",
+      "title": "YAGNI",
       "path": "principles/you-arent-gonna-need-it.toml"
     },
     {

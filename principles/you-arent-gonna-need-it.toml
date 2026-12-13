@@ -1,6 +1,6 @@
 id = "you-arent-gonna-need-it"
-title = "You Aren't Gonna Need It"
-aliases = ["YAGNI", "You aren't going to need it", "Build it when it is needed", "No presumptive features"]
+title = "YAGNI"
+aliases = ["You Aren't Gonna Need It", "You aren't going to need it", "Build it when it is needed", "No presumptive features"]
 kind = "principle"
 status = "seed"
 domains = ["evolution", "architecture"]
