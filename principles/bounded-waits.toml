@@ -1,0 +1,45 @@
+id = "bounded-waits"
+title = "Bounded Waits"
+aliases = ["Every wait has a timeout", "Set a deadline", "Timeout on every remote call", "No unbounded blocking"]
+kind = "principle"
+status = "seed"
+domains = ["concurrency", "reliability", "distributed-systems"]
+summary = "Every wait on something outside the caller's control, such as a remote call, a child process, a lock or a queue, has a bound, and reaching the bound is reported as a failure the caller handles."
+claim = "A call that blocks on another party, whether a network request, a child process, a lock, a queue read or a human prompt, carries a timeout or a deadline chosen from what the caller can afford to wait. When the bound is reached the wait ends, the resources it held are released, and the caller receives a failure it can report, retry or degrade on, never an indefinite hang."
+problem = "A program waits on a peer that has stopped answering: a server that accepted the connection and never replied, a subprocess stuck on a prompt nobody sees, a lock whose holder died. With no bound, the caller hangs too, holding its thread, its connection and its own caller's request. The hang propagates upward until a person notices that nothing has happened, and nothing records which wait it was."
+rationale = "A wait without a bound makes the caller's liveness depend on every party it waits on, and in a chain of calls on the slowest of them. A bound turns a peer's silence, which cannot be distinguished from slowness by waiting longer, into a definite outcome at a known time. That outcome can be logged, retried with backoff, or answered with a degraded result, and the resources the wait held are freed for work that can still succeed."
+applies_when = ["Code calls a network service, a database, a child process or another program whose progress it does not control.", "Code acquires a lock, reads a queue or channel, or joins a thread or task that another party completes.", "A tool runs unattended, as in CI, a hook or a scheduled job, where nobody is watching for a hang.", "A request passes through several services, each of which waits on the next."]
+does_not_mean = ["Pick one short timeout for everything; a bound is chosen from what the caller can afford and what the call normally takes, and a long batch job may wait for hours.", "Retry on every timeout; a retry needs the operation to be safe to repeat, and a retry without backoff adds load to the peer that is already slow.", "Kill work that is making progress; a deadline bounds the wait for an answer, and progress reported back may extend it where the protocol allows.", "Bound a computation that is entirely local and known to terminate; the claim is about waits on parties the caller does not control."]
+benefits = ["A stuck peer costs the caller a bounded time and resources, not all of them.", "A hang becomes a failure with a time and a named call, which can be logged and diagnosed.", "Callers higher up the chain can still answer within their own deadlines.", "Unattended jobs end, and report, instead of holding a runner until an outer limit kills them without a reason."]
+costs = ["Each bound has to be chosen, and a wrong one either fails calls that would have succeeded or waits longer than the caller can afford.", "Every timed-out call needs a failure path that is tested.", "A timeout leaves the outcome of a side-effecting call unknown, so the operation must be safe to repeat or checkable afterwards.", "Deadlines that pass between services need a way to be propagated."]
+failure_when_overapplied = ["Timeouts are set below a call's normal latency, and healthy calls fail and are retried until the peer is overloaded.", "A timeout is added and its failure is swallowed, so the program carries on as if the call had succeeded.", "Every layer sets its own fixed timeout without regard to the caller's, so an inner wait outlasts the request it serves.", "Interactive waits on a person are given a machine's timeout, and the prompt is withdrawn while they are reading it."]
+conflicts_with = []
+related = ["fail-fast", "backpressure", "idempotency", "graceful-degradation", "explicit-unknown", "observability"]
+review_questions = ["Which calls in this change wait on another process, host, lock or person, and what bounds each wait?", "Where does each bound come from, and is it shorter than the deadline of whoever is waiting on this code?", "When the bound is reached, what does the caller receive, and is that failure reported rather than swallowed?", "If the timed-out operation had side effects, is it safe to retry, or can its outcome be checked?", "Does this run unattended, and if it hangs, what ends it and what does it record?"]
+
+[enforcement]
+level = "lint"
+automatable = "partially"
+observable = ["Calls to subprocess, HTTP, socket, database and lock APIs that are made without their timeout or deadline argument.", "Client constructors created with no default timeout.", "Loops that wait on a condition with no iteration or time limit.", "CI jobs and steps with no timeout of their own."]
+checks = ["Flag a call to a blocking library function whose signature takes a timeout and was given none, such as Python's subprocess.run or requests.get, as linters such as Bandit's request-without-timeout check do.", "Flag a CI job or step that sets no timeout where the platform's default is far longer than the job's normal duration.", "Flag a polling loop whose exit condition has no time or count bound."]
+limits = ["Whether a bound is the right size depends on the call's normal latency and the caller's deadline, which the source does not state.", "A timeout can be applied by an outer layer, such as a wrapper, a context or a supervisor, that a check of the call site does not see.", "Whether the failure path after a timeout is handled correctly is a judgment about the caller's behavior."]
+rung = ["syntax", "semantic"]
+
+[[sources]]
+title = "Timeouts, retries, and backoff with jitter"
+url = "https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter"
+locator = "Timeouts"
+type = "practice"
+notes = "Timeouts are the maximum amount of time that a client waits for a request to complete. A best practice in Amazon is to set a timeout on any remote call, and setting a timeout too high reduces its usefulness."
+
+[[sources]]
+title = "Site Reliability Engineering, Chapter 22: Addressing Cascading Failures"
+url = "https://sre.google/sre-book/addressing-cascading-failures/"
+locator = "Latency and Deadlines"
+type = "book"
+notes = "It is usually wise to set a deadline; setting no deadline or an extremely high one may cause problems, and servers should propagate deadlines to their backends rather than inventing new ones."
+
+[[tools]]
+name = "Bandit"
+url = "https://bandit.readthedocs.io/"
+notes = "A Python security linter whose request_without_timeout check flags HTTP calls made with no timeout; one way to observe the syntax rung for that library."

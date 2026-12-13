@@ -1,0 +1,44 @@
+id = "deterministic-tests"
+title = "Deterministic Tests"
+aliases = ["No flaky tests", "Hermetic tests", "Control the clock in tests", "Same code, same result"]
+kind = "principle"
+status = "seed"
+domains = ["testing"]
+summary = "A test gives the same result every time it runs against the same code, so it controls the clock, randomness, ordering, timing and outside services it depends on."
+claim = "A test's outcome depends only on the code under test and the inputs the test itself supplies. Time, random values, the order tests run in, the scheduling of threads and the state of a network service or a shared file are fixed by the test, or replaced by a substitute it controls, and a test waits for an event by observing it, not by sleeping for a guessed duration."
+problem = "A test passes on one run and fails on the next with no change to the code. It read the system clock near midnight, relied on another test running first, slept for a time that was enough on the author's machine, or called a service that was briefly down. Each failure is investigated and found to be noise, so the next real failure in the same test is rerun until it passes, and the suite stops being evidence that a change is safe."
+rationale = "A test is useful because its failure means the code changed in a way that matters. Regression testing assumes that an unmodified test either always passes or always fails for the same code. A test whose result also depends on time, order or an outside service breaks that assumption, and the only cure for its failures is reruns, which hide real failures as well as false ones. Removing the sources of non-determinism, by injecting the clock and the random seed, isolating state and waiting on events, restores the meaning of a failure."
+applies_when = ["A test reads the current time or date, generates random values, or depends on a timeout or a sleep.", "A test shares state, such as a file, a database, an environment variable or a global, with other tests.", "A test calls a network service, a real filesystem location outside its own temporary directory, or a process it did not start.", "A test exercises threads, async tasks or child processes whose interleaving is not fixed."]
+does_not_mean = ["Never test against real services; an integration test that does is labelled as such, run where its dependency is controlled, and kept out of the gate whose failures must mean a code change.", "Ban randomness from tests; property-based tests and fuzzers draw random inputs, and they record the seed so a failure can be replayed.", "Mark a flaky test as allowed to fail or rerun it until it passes; that hides the non-determinism the claim asks to remove.", "Mock every collaborator; a deterministic in-process collaborator needs no substitute."]
+benefits = ["A failing test means the code changed in a way that matters, so it is investigated rather than rerun.", "A failure reproduces on the developer's machine from the same inputs.", "The suite can run in parallel and in any order without new failures.", "Time spent on reruns and on investigating noise goes to real defects."]
+costs = ["Code under test has to accept its clock, random source and outside services as parameters, which adds seams to production code.", "Substitutes for outside services have to be kept in step with the real ones.", "Waiting on an event instead of sleeping needs the code to expose that event.", "Some behaviors, such as real network timing, are only exercised by tests that are not deterministic, which then need a separate place to run."]
+failure_when_overapplied = ["Every dependency is replaced with a substitute, and the tests pass against substitutes that no longer behave like the real services.", "Seams for the clock and the random source are threaded through code that never needed them in a test.", "Tests that can only be non-deterministic, such as load or soak tests, are deleted instead of being run outside the gate.", "Concurrency tests are made deterministic by forcing a single interleaving, and the races they were meant to find are never exercised."]
+conflicts_with = []
+related = ["reproducible-derived-state", "fail-fast", "explicit-unknown", "bounded-waits", "observe-the-rendered-interface"]
+review_questions = ["Does any test here read the clock, a random source or an environment variable it did not set?", "Does any test sleep for a fixed time to wait for something, and could it wait for the event instead?", "Would these tests pass if run in reverse order, in parallel, or one at a time?", "Does any test reach a network service or a path outside its own temporary directory, and is it kept out of the gate if so?", "Where a test draws random inputs, is the seed recorded so a failure can be replayed?"]
+
+[enforcement]
+level = "lint"
+automatable = "partially"
+observable = ["Calls in test code to the system clock, sleep functions and unseeded random number generators.", "Network calls and absolute paths outside a temporary directory in test code.", "Tests that pass alone and fail when the suite runs in a different order or in parallel.", "A test's outcome across repeated runs of the same commit."]
+checks = ["Flag a call to the system clock, to sleep or to an unseeded random generator inside test code.", "Run the suite in a shuffled order and in parallel, as pytest-randomly and cargo's parallel runner do, and report a test whose result changes.", "Rerun failing tests on the same commit and record one that both passes and fails as flaky, for repair rather than as a pass."]
+limits = ["A clock or random call may be wrapped by a substitute the check does not see.", "A test can be non-deterministic through a dependency's internal state that its source does not show.", "Repeated runs show that a test is flaky; they cannot prove that one which passed every time is deterministic."]
+rung = ["syntax", "semantic"]
+
+[[sources]]
+title = "Eradicating Non-Determinism in Tests"
+url = "https://martinfowler.com/articles/nonDeterminism.html"
+type = "essay"
+notes = "A test is non-deterministic when it passes sometimes and fails sometimes. Names lack of isolation, asynchronous behavior, remote services and time as causes; advises keeping tests isolated from each other, never using bare sleeps to wait for asynchronous responses, and always wrapping the system clock so it can be substituted for testing."
+
+[[sources]]
+title = "An Empirical Analysis of Flaky Tests"
+url = "https://doi.org/10.1145/2635868.2635920"
+locator = "Abstract"
+type = "paper"
+notes = "An important assumption of regression testing is that test outcomes are deterministic: an unmodified test is expected to either always pass or always fail for the same code under test. Studies 201 commits that likely fix flaky tests in 51 open-source projects and classifies their root causes."
+
+[[tools]]
+name = "pytest-randomly"
+url = "https://github.com/pytest-dev/pytest-randomly"
+notes = "Shuffles test order and resets the random seed for each test; one way to surface tests that depend on order or on unseeded randomness."

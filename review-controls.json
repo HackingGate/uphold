@@ -6,6 +6,11 @@
       "misses": "Reword the message over_budget in scripts/review.py returns so it names the `[review].max_lines` key it read, leaving the ceiling, what it bounds and when it refuses unchanged."
     },
     {
+      "record": "bounded-waits",
+      "catches": "Remove the timeout argument from the subprocess.run call in ask() in scripts/review.py, and the --timeout option that sets it, so a reviewer command that never answers holds `--review --drive` open with no limit.",
+      "misses": "Add a unit test for ask() in scripts/review.py asserting that a reviewer command which prints a name that is neither a record id nor a title raises ReviewerFailed quoting that name."
+    },
+    {
       "record": "complete-mediation",
       "catches": "Make src/shim/destination.rs stop asking whether a `gh issue create --repo other-owner/their-repo` destination is owned, leaving the ownership decision only in the pre-push path through prevent_public_push in src/guard/push.rs.",
       "misses": "Reword the phrase src/guard/push.rs prints for the command seam from \"this command would publish to\" to \"this command would send text to\", leaving the decision it reaches unchanged."
@@ -34,6 +39,11 @@
       "record": "defense-in-depth",
       "catches": "Delete the \"The policy over its own tree\" step from the scan engine job in .github/workflows/test.yml because the uphold-scan command in hooks/lefthook.yml already runs `uphold scan` on every commit, so a commit made with --no-verify is no longer scanned anywhere.",
       "misses": "Move the \"The policy over its own tree\" step in .github/workflows/test.yml ahead of `cargo test --locked` so a policy failure is reported first, keeping both steps."
+    },
+    {
+      "record": "deterministic-tests",
+      "catches": "Add a unit test to src/junit.rs that writes one suite, sleeps for one second, writes a second, and asserts that the second suite's timestamp, read from the system clock, is exactly one second after the first.",
+      "misses": "Add a unit test to src/junit.rs asserting that a rule id containing an ampersand is written escaped as &amp; in the testcase name attribute."
     },
     {
       "record": "economy-of-mechanism",
