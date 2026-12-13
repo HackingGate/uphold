@@ -323,6 +323,20 @@ With a sufficient number of users of an interface, every observable behavior of 
 - Has this unpromised behavior been stable long enough that reliance has probably formed, and should it be varied deliberately instead?
 - If a consumer breaks, is there a deprecation path, or only a changelog entry?
 
+## Identify the Instance
+Text that asks a reader to act on one of several instances of the same kind, such as two hardware keys of one model, two phones or two accounts on one service, names the instance by identifiers the reader can check against what is in front of them: those printed on it, reported by its tool or shown by the service, such as model and serial number. A nickname may accompany them once it is defined against them, and never replaces them.
+
+**Applies when**
+- More than one instance of the same model or kind is in play, as with a primary and a backup key or two devices enrolled in one account.
+- Acting on the wrong instance has a cost: a retry counter, a lockout, a reset, lost data or a lost spare.
+- The instances carry or report identifiers, such as a serial number printed on the device or listed by its tool.
+
+**Ask**
+- Are several instances of the same kind in play, and which one does this text mean?
+- Is that instance named by an identifier the reader can see on it or in its tool's output?
+- Is any nickname used here defined against those identifiers before it is used alone?
+- Is an identifier published here sensitive, and would a part of it serve?
+
 ## Immutable Releases
 Once a version is published, its tag and its assets do not change; fix a defect by publishing a new version, and withdraw a release that is incomplete or compromised rather than rewrite it.
 
@@ -763,18 +777,16 @@ Do not cover, or take input away from, the content the person is working in; sen
 - Could this notice be a log entry or a non-overlapping indicator instead?
 
 ## Use the Full Term
-Text that asks a reader to act on one of several things sharing a short form, such as a credential, a key, a slot or an account, names it by the full term its upstream uses for that one thing, or qualifies the upstream's short form with the application or kind it belongs to, and names a particular instance by identifiers the reader can match against what is in front of them, such as its model and serial number, not by a label the author invented.
+Text that asks a reader to act on one of several things sharing a short form, such as a credential, a key, a slot or an account, names it by the full term its upstream uses for that one thing, or qualifies the upstream's short form with the application or kind it belongs to.
 
 **Applies when**
 - A short form is shared by several things in the reader's context: the same device, the same tool, the same product family.
 - Acting on the wrong one has a cost: a retry counter, a lockout, a reset, lost data.
-- More than one instance of the same model or kind is in play, as with a primary and a backup key.
 
 **Ask**
 - Which things in the reader's context share this short form, and which one does the text mean?
 - Does the text name that one by the full term its upstream uses?
 - Where the upstream's own prompt or label uses the short form, does the text around it say which credential or key the prompt asks for?
-- Is each device or account named by identifiers the reader can match, such as model and serial number, rather than by a nickname?
 
 ## Use the Upstream Term
 Text that names a thing another party defines, such as a vendor's product or credential, a standard's concept, or an upstream tool's command, file or label, uses that party's term for it, spelled as that party spells it. A term the project coins is reserved for a thing no upstream names, and is defined where it is first used.

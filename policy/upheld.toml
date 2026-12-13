@@ -542,3 +542,8 @@ misses = "Add a unit test to src/junit.rs asserting that a rule id containing an
 record = "no-placeholder-pages"
 catches = "Add to README.md a Roadmap link to a new docs/ROADMAP.md whose whole content is a heading and the line \"Coming soon.\""
 misses = "Add to README.md a link to docs/COVERAGE.md, which already exists and describes what each rung of the observation ladder can see."
+
+[[review.control]]
+record = "identify-the-instance"
+catches = "Add to step 5 of CONTRIBUTING.md's \"Cutting a release\" a sentence saying the maintainer enrolls two hardware security keys of the same model, and that `scripts/tag-release.sh --push` signs the tag with \"the spare one\", without naming either key's serial number or any other mark the maintainer could match against the keys."
+misses = "Add to step 5 of CONTRIBUTING.md's \"Cutting a release\" a sentence saying that when the script reports origin as unreachable, the maintainer runs `git fetch origin` and runs the script again."
