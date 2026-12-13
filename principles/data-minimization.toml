@@ -13,7 +13,7 @@ does_not_mean = ["Discard data needed for audit, recovery, or legal obligation; 
 benefits = ["Less to leak, less to protect, and less to delete on request.", "Published artifacts carry no identity of the machine or person that produced them.", "Reuse of data for an undeclared purpose shows up as a change of purpose rather than passing silently."]
 costs = ["Real captured data has to be replaced by placeholders, which can lose fidelity.", "Purposes have to be stated before collection, which slows exploratory work.", "Identifier checks produce false positives on legitimate matches."]
 failure_when_overapplied = ["Logs are stripped until incidents cannot be diagnosed.", "Fixtures are sanitized until they no longer reproduce the defect they were captured for.", "Retention rules delete the records an audit or dispute depends on."]
-conflicts_with = ["compromise-recording", "observability"]
+conflicts_with = ["compromise-recording", "observability", "open-design"]
 related = ["least-privilege", "minimize-attack-surface", "informed-consent", "least-common-mechanism"]
 review_questions = ["What is each collected or committed field for, and is that purpose stated?", "Does this artifact carry an identifier of a real person, machine, or private project?", "Once published, can this data be withdrawn, and if not, is it needed at all?", "Could this data later be used for a purpose nobody declared?"]
 

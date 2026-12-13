@@ -477,6 +477,21 @@ A claim about what a person sees or does is verified by rendering the interface 
 - Were sibling pages compared side by side?
 - Which rendered properties does this review report as not inspected?
 
+## Open Design
+The protection a mechanism gives must not depend on an attacker's ignorance of how it works. What is kept secret is a key, password or credential that is small, held by few and replaceable without changing the mechanism, and the design is open to the review of people who did not write it.
+
+**Applies when**
+- A mechanism decides access, authenticity or integrity: a guard, a policy evaluator, a token scheme, a cipher or protocol.
+- The mechanism is distributed as source or as a binary, or its behavior can be probed by the party it constrains, such as a coding agent running under a hook.
+- A bypass, override or waiver is being added, and the question is whether it is documented and whether its use leaves a record.
+- A value compared against in the code is the same in every installation.
+
+**Ask**
+- If the party this mechanism constrains read its source and its documentation, what would still stop them?
+- Which values here are secret, and can each be replaced without changing or redeploying the mechanism?
+- Is every bypass, override and waiver written in the documentation, and does using one leave a record?
+- Does a comparison, an encoding or a home-made cipher stand where a key would?
+
 ## Parameterize, Do Not Enumerate
 If two units of code differ only in a constant, they are one unit with an unextracted parameter. Naming the constant in the identifier moves it out of the type system and into the namespace, where the count grows as the product of the value sets rather than their sum, nothing forces the copies to stay consistent, and the next value needs an author instead of a caller.
 

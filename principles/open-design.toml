@@ -1,0 +1,46 @@
+id = "open-design"
+title = "Open Design"
+aliases = ["Kerckhoffs's principle", "No security through obscurity", "The design is not the secret", "Shannon's maxim"]
+kind = "principle"
+status = "seed"
+domains = ["security", "ai-harness"]
+summary = "A protection holds when its design is known; only a key or credential that can be changed is kept secret."
+claim = "The protection a mechanism gives must not depend on an attacker's ignorance of how it works. What is kept secret is a key, password or credential that is small, held by few and replaceable without changing the mechanism, and the design is open to the review of people who did not write it."
+problem = "A guard relies on something nobody is meant to find: an unlisted bypass, a constant compiled into the binary, a check whose trigger is kept out of the documentation, an encoding of its author's own. The party it is meant to stop reads the source, the binary or the traffic and finds it, and the party who would have reported the flaw never saw the design. Once it is known, every copy is affected, and the remedy is a new mechanism, not a new key."
+rationale = "A design is shipped to every user and inspected by anyone who holds a copy, so it cannot be kept from a determined reader, and it cannot be replaced quickly once learned. A key is small, can be held by one party and can be rotated. Moving all the secrecy into the key makes the mechanism reviewable by people who do not need to be trusted, and makes a disclosure recoverable."
+applies_when = ["A mechanism decides access, authenticity or integrity: a guard, a policy evaluator, a token scheme, a cipher or protocol.", "The mechanism is distributed as source or as a binary, or its behavior can be probed by the party it constrains, such as a coding agent running under a hook.", "A bypass, override or waiver is being added, and the question is whether it is documented and whether its use leaves a record.", "A value compared against in the code is the same in every installation."]
+does_not_mean = ["Publish keys, passwords, tokens or the names of private systems; the secrecy the principle keeps is exactly theirs.", "Publish the source of every program; the claim is that protection survives disclosure, and a closed design can meet it.", "Refuse to withhold operational detail, such as detection thresholds or the timing of an audit, where it only adds delay to a mechanism that holds without it.", "Assume a design is sound because it is published; openness makes review possible and does not perform it."]
+benefits = ["People who are not trusted with a secret can review the mechanism and report its flaws.", "A disclosure is repaired by changing a key, not by redesigning and redeploying.", "A user can decide whether the mechanism fits their purpose from its description.", "No effort goes into guarding a secret that every copy of the program carries."]
+costs = ["An attacker starts with the design and need not reconstruct it.", "A published design has to be kept accurate, and a flaw in it is public once found.", "Keys now carry all the secrecy, so their generation, storage and rotation need a process of their own.", "Review by outsiders has to be asked for and answered."]
+failure_when_overapplied = ["Deployment detail that would slow an attacker, such as internal host names or which detections are active, is published in the name of openness.", "Publication is taken as the review, and a design nobody read is trusted because anyone could have read it.", "A secret that belongs in a key is written into published configuration because the configuration is meant to be open.", "A guard documents its bypass so prominently that the bypass becomes the ordinary path."]
+conflicts_with = ["data-minimization", "minimize-attack-surface"]
+related = ["economy-of-mechanism", "complete-mediation", "compromise-recording", "psychological-acceptability", "follow-published-standards"]
+review_questions = ["If the party this mechanism constrains read its source and its documentation, what would still stop them?", "Which values here are secret, and can each be replaced without changing or redeploying the mechanism?", "Is every bypass, override and waiver written in the documentation, and does using one leave a record?", "Does a comparison, an encoding or a home-made cipher stand where a key would?"]
+
+[enforcement]
+level = "review"
+automatable = "partially"
+observable = ["Comparisons of an input against a constant that is the same in every installation.", "Environment variables, flags and configuration keys the program reads, against the ones its documentation names.", "Build steps that obfuscate or strip a program for the purpose of hiding a check.", "Cryptographic primitives or encodings defined in the program instead of taken from a published standard."]
+checks = ["List the environment variables, flags and configuration keys a program reads and refuse one its reference documentation does not name.", "Flag a credential, key or bypass token written as a literal in source.", "Flag a cipher, hash or token encoding implemented in the tree where a published one covers the use."]
+limits = ["A tool can show that a bypass is documented; whether the protection still holds for a reader who knows it is a judgment.", "A constant compared against may be a protocol value and no secret; telling the two apart needs the design.", "Whether withheld operational detail is defense in depth or the only defense cannot be read from the tree."]
+rung = ["text", "syntax"]
+
+[[sources]]
+title = "The Protection of Information in Computer Systems"
+url = "https://doi.org/10.1109/PROC.1975.9939"
+locator = "§I.A.3(d)"
+type = "paper"
+notes = "States open design: the design should not be secret, the mechanisms should not depend on the ignorance of potential attackers but on the possession of specific, more easily protected keys or passwords, which permits examination by many reviewers."
+
+[[sources]]
+title = "CWE-656: Reliance on Security Through Obscurity"
+url = "https://cwe.mitre.org/data/definitions/656.html"
+type = "standard"
+notes = "Classifies as a weakness a protection mechanism whose strength depends heavily on its obscurity, so that knowledge of its algorithms or key data is sufficient to defeat it."
+
+[[sources]]
+title = "NIST SP 800-123: Guide to General Server Security"
+url = "https://doi.org/10.6028/NIST.SP.800-123"
+locator = "§2.4"
+type = "standard"
+notes = "Lists open design among its server security principles: system security should not depend on the secrecy of the implementation or its components."

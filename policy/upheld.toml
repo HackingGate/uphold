@@ -406,6 +406,11 @@ catches = "Add a table to docs/REFERENCE.md whose rows carry one more cell than 
 misses = "Add a row to an existing table in docs/REFERENCE.md with the same number of cells as its header row."
 
 [[review.control]]
+record = "open-design"
+catches = "Make src/shim accept a second waiver beside UPHOLD_ALLOW: when an environment variable whose name is compiled into the binary and written nowhere in docs/REFERENCE.md holds a fixed string, every rule at the shim seam is skipped and the JUnit report records no bypass."
+misses = "Reword the paragraph in docs/REFERENCE.md that describes `UPHOLD_ALLOW=<rule-id>` so it names the JUnit `skipped` element a bypass writes, leaving the variable, what it waives and the record it leaves unchanged."
+
+[[review.control]]
 record = "parameterize-do-not-enumerate"
 catches = "Add uphold_check.py functions emit_review_md() and emit_agents_md(), each calling emit_target with its file name written in, beside the emit_target(root, name) that already takes any name."
 misses = "Add a third file name to the emit list in the [review] table of policy/upheld.toml so `--review --emit` writes it through the existing emit_target."
