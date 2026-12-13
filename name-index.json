@@ -266,6 +266,22 @@
       "path": "principles/replace-before-release.toml"
     },
     {
+      "name": "Build it when it is needed",
+      "key": "build it when it is needed",
+      "tokens": [
+        "build",
+        "it",
+        "when",
+        "it",
+        "is",
+        "needed"
+      ],
+      "field": "alias",
+      "id": "you-arent-gonna-need-it",
+      "title": "YAGNI",
+      "path": "principles/you-arent-gonna-need-it.toml"
+    },
+    {
       "name": "Build versus buy",
       "key": "build versus buy",
       "tokens": [
@@ -1920,6 +1936,19 @@
       "path": "principles/consistent-frame.toml"
     },
     {
+      "name": "No presumptive features",
+      "key": "no presumptive features",
+      "tokens": [
+        "no",
+        "presumptive",
+        "features"
+      ],
+      "field": "alias",
+      "id": "you-arent-gonna-need-it",
+      "title": "YAGNI",
+      "path": "principles/you-arent-gonna-need-it.toml"
+    },
+    {
       "name": "No repeated fields",
       "key": "no repeated fields",
       "tokens": [
@@ -3327,6 +3356,50 @@
       "id": "goodharts-law",
       "title": "Goodhart's Law",
       "path": "principles/goodharts-law.toml"
+    },
+    {
+      "name": "YAGNI",
+      "key": "yagni",
+      "tokens": [
+        "yagni"
+      ],
+      "field": "title",
+      "id": "you-arent-gonna-need-it",
+      "title": "YAGNI",
+      "path": "principles/you-arent-gonna-need-it.toml"
+    },
+    {
+      "name": "You aren't going to need it",
+      "key": "you aren t going to need it",
+      "tokens": [
+        "you",
+        "aren",
+        "t",
+        "going",
+        "to",
+        "need",
+        "it"
+      ],
+      "field": "alias",
+      "id": "you-arent-gonna-need-it",
+      "title": "YAGNI",
+      "path": "principles/you-arent-gonna-need-it.toml"
+    },
+    {
+      "name": "You Aren't Gonna Need It",
+      "key": "you aren t gonna need it",
+      "tokens": [
+        "you",
+        "aren",
+        "t",
+        "gonna",
+        "need",
+        "it"
+      ],
+      "field": "alias",
+      "id": "you-arent-gonna-need-it",
+      "title": "YAGNI",
+      "path": "principles/you-arent-gonna-need-it.toml"
     },
     {
       "name": "Zero trust",

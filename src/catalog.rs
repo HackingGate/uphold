@@ -271,6 +271,10 @@ const RECORDS: &[(&str, &str)] = &[
         "vendor-neutral-interfaces",
         include_str!("../principles/vendor-neutral-interfaces.toml"),
     ),
+    (
+        "you-arent-gonna-need-it",
+        include_str!("../principles/you-arent-gonna-need-it.toml"),
+    ),
 ];
 
 /// What a reconcile asks of one record.

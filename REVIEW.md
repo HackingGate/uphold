@@ -756,3 +756,19 @@ Take a mechanism's input as a published format on a file or standard input, so t
 - Does any flag, type or test name a vendor?
 - Could a second provider feed this input without a code change?
 - Which published format does the input follow?
+
+## YAGNI
+A feature, option, mode, extension point or configuration key is added when a caller, a user or a filed requirement needs it now. One added because it may be needed later is left out, and the work that keeps the code easy to change, such as refactoring, tests and clear boundaries, is done instead, so the capability is cheap to add on the day it is needed.
+
+**Applies when**
+- A change adds a flag, mode, setting, format, hook point or generality that no current caller, user or filed requirement exercises.
+- A design is justified by a case described as later, eventually, in case or for flexibility.
+- An abstraction has one implementation and was introduced for implementations nobody has written.
+- A dependency or service is added for a capability the change does not use yet.
+
+**Ask**
+- Which current caller, user or filed requirement exercises each option, mode and extension point this change adds?
+- If this capability were left out, what would the first caller to need it have to change, and is that change expensive?
+- Is anything here justified by later, eventually or in case, and is that need written down anywhere?
+- Is the part being deferred a decision that is expensive to reverse, such as a format other parties will read?
+- Was refactoring or testing cut on the grounds that nobody needs it yet?
