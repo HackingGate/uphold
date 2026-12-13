@@ -140,6 +140,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/idempotency.toml"),
     ),
     (
+        "identify-the-instance",
+        include_str!("../principles/identify-the-instance.toml"),
+    ),
+    (
         "immutable-releases",
         include_str!("../principles/immutable-releases.toml"),
     ),

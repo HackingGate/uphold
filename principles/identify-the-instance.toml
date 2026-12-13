@@ -1,0 +1,45 @@
+id = "identify-the-instance"
+title = "Identify the Instance"
+aliases = ["Name the device by model and serial", "No nicknames for devices", "Which key is meant", "Match the label on the thing"]
+kind = "principle"
+status = "seed"
+domains = ["interfaces", "security", "socio-technical"]
+summary = "Where several devices, keys or accounts of the same kind are in play, text names the one meant by identifiers the reader can match against it, such as its model and serial number, not by a label the author invented."
+claim = "Text that asks a reader to act on one of several instances of the same kind, such as two hardware keys of one model, two phones or two accounts on one service, names the instance by identifiers the reader can check against what is in front of them: those printed on it, reported by its tool or shown by the service, such as model and serial number. A nickname may accompany them once it is defined against them, and never replaces them."
+problem = "A setup holds a primary and a backup key of the same model, or two accounts on the same service. An instruction tells the reader to use the backup key or the work account, names its author invented and that appear nowhere on the devices or in the tool's output. The reader cannot match the name to either instance, guesses, and enrolls, resets or wipes the wrong one, which may spend a retry counter or leave the setup with no working spare."
+rationale = "Identical instances can only be told apart by something that differs between them and that the reader can see. A vendor prints a serial number on a device and its tool reports it, so an identifier taken from there can be checked at the moment of action. A nickname exists only in the author's head and the text, so the check the reader needs cannot be made. Device security baselines make the same demand: a device carries a unique identifier, physical as well as logical, so that it can be told from all others."
+applies_when = ["More than one instance of the same model or kind is in play, as with a primary and a backup key or two devices enrolled in one account.", "Acting on the wrong instance has a cost: a retry counter, a lockout, a reset, lost data or a lost spare.", "The instances carry or report identifiers, such as a serial number printed on the device or listed by its tool."]
+does_not_mean = ["Name the only instance in play by serial number; where one device of its kind is present, its kind identifies it.", "Never use a nickname; a nickname defined once against the identifiers may be used after that.", "Publish an identifier that is itself sensitive; where a full serial must not be published, a part the reader can still match identifies the instance.", "Disambiguate a short form that names several different kinds of thing; use-the-full-term covers which credential or kind is meant, and this record covers which instance of one kind."]
+benefits = ["The reader acts on the right instance the first time.", "The text can be checked against the device or the tool's output without asking the author.", "A spare stays a working spare, because nobody reset it by mistake."]
+costs = ["The author must look up and record each instance's identifiers.", "Identifiers in text go stale when a device is replaced, and the text must be updated with it.", "Text that names several instances by serial is longer and harder to scan."]
+failure_when_overapplied = ["Full serial numbers of security devices are published in public documentation where a partial one would have served.", "Every mention of the only device in play carries its serial, and readers stop reading the identifiers.", "An identifier the reader cannot see, such as an internal asset number with no label, is used in place of one that is printed on the device."]
+conflicts_with = []
+related = ["use-the-full-term", "least-astonishment", "fail-safe-defaults", "psychological-acceptability"]
+review_questions = ["Are several instances of the same kind in play, and which one does this text mean?", "Is that instance named by an identifier the reader can see on it or in its tool's output?", "Is any nickname used here defined against those identifiers before it is used alone?", "Is an identifier published here sensitive, and would a part of it serve?"]
+
+[enforcement]
+level = "lint"
+automatable = "partially"
+rung = ["text"]
+observable = ["Nicknames a repository lists for its devices or accounts, used in text without the identifiers they were defined against.", "Instructions naming a device kind of which the repository's inventory lists more than one instance."]
+checks = ["For each nickname a repository lists, refuse a use that is not in the same sentence as, or after the definition against, the instance's identifiers."]
+limits = ["A pattern cannot know how many instances of a kind the reader holds.", "A nickname that is not listed cannot be recognized.", "Whether an identifier is visible to the reader at the moment of action depends on the device and the tool."]
+
+[[sources]]
+title = "NISTIR 8259A: IoT Device Cybersecurity Capability Core Baseline"
+url = "https://doi.org/10.6028/NIST.IR.8259A"
+locator = "Table 1, Device Identification"
+type = "standard"
+notes = "The device can be uniquely identified logically and physically: a unique logical identifier and a unique physical identifier on the device that authorized entities can access, used to distinguish the device from all others."
+
+[[sources]]
+title = "YubiKey Technical Manual: Physical Attributes"
+url = "https://docs.yubico.com/hardware/yubikey/yk-tech-manual/yk5-physical-attributes.html"
+type = "documentation"
+notes = "The serial number is printed on the back of every YubiKey in the series the page lists, with a 2D barcode of it except on the 5C Nano, so the identifier a text names can be read off the device."
+
+[[sources]]
+title = "YubiKey Manager (ykman) CLI Guide: Base ykman Command"
+url = "https://docs.yubico.com/software/yubikey/tools/ykman/Base_Commands.html#ykman-options-command-args"
+type = "documentation"
+notes = "The -d, --device SERIAL option specifies the YubiKey to interact with by serial number, which is how the tool tells several connected keys apart."

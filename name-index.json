@@ -1401,6 +1401,19 @@
       "path": "principles/idempotency.toml"
     },
     {
+      "name": "Identify the Instance",
+      "key": "identify the instance",
+      "tokens": [
+        "identify",
+        "the",
+        "instance"
+      ],
+      "field": "title",
+      "id": "identify-the-instance",
+      "title": "Identify the Instance",
+      "path": "principles/identify-the-instance.toml"
+    },
+    {
       "name": "Immutable Releases",
       "key": "immutable releases",
       "tokens": [
@@ -1740,6 +1753,22 @@
       "path": "principles/make-illegal-states-unrepresentable.toml"
     },
     {
+      "name": "Match the label on the thing",
+      "key": "match the label on the thing",
+      "tokens": [
+        "match",
+        "the",
+        "label",
+        "on",
+        "the",
+        "thing"
+      ],
+      "field": "alias",
+      "id": "identify-the-instance",
+      "title": "Identify the Instance",
+      "path": "principles/identify-the-instance.toml"
+    },
+    {
       "name": "Mechanism versus policy",
       "key": "mechanism versus policy",
       "tokens": [
@@ -1828,6 +1857,23 @@
       "id": "vendor-neutral-interfaces",
       "title": "Vendor-Neutral Interfaces",
       "path": "principles/vendor-neutral-interfaces.toml"
+    },
+    {
+      "name": "Name the device by model and serial",
+      "key": "name the device by model and serial",
+      "tokens": [
+        "name",
+        "the",
+        "device",
+        "by",
+        "model",
+        "and",
+        "serial"
+      ],
+      "field": "alias",
+      "id": "identify-the-instance",
+      "title": "Identify the Instance",
+      "path": "principles/identify-the-instance.toml"
     },
     {
       "name": "Name the one meant",
@@ -2030,6 +2076,20 @@
       "id": "use-the-upstream-term",
       "title": "Use the Upstream Term",
       "path": "principles/use-the-upstream-term.toml"
+    },
+    {
+      "name": "No nicknames for devices",
+      "key": "no nicknames for devices",
+      "tokens": [
+        "no",
+        "nicknames",
+        "for",
+        "devices"
+      ],
+      "field": "alias",
+      "id": "identify-the-instance",
+      "title": "Identify the Instance",
+      "path": "principles/identify-the-instance.toml"
     },
     {
       "name": "No Placeholder Pages",
@@ -3547,6 +3607,20 @@
       "id": "goodharts-law",
       "title": "Goodhart's Law",
       "path": "principles/goodharts-law.toml"
+    },
+    {
+      "name": "Which key is meant",
+      "key": "which key is meant",
+      "tokens": [
+        "which",
+        "key",
+        "is",
+        "meant"
+      ],
+      "field": "alias",
+      "id": "identify-the-instance",
+      "title": "Identify the Instance",
+      "path": "principles/identify-the-instance.toml"
     },
     {
       "name": "YAGNI",
