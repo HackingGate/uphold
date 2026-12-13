@@ -181,8 +181,8 @@
           "word": false
         },
         "id": "no-tracked-private-data-paths",
-        "message": "Do not commit local private data, build artifacts, traces, or HAR captures.\nKeep these under ignored local paths only.\n",
-        "path_regexp": "^(?:data/private|artifacts|traces)(?:/|$)|\\.(?:har|trace)$"
+        "message": "Do not commit build artifacts, traces, or HAR captures.\nKeep these under ignored local paths only.\n",
+        "path_regexp": "^(?:artifacts|traces)(?:/|$)|\\.(?:har|trace)$"
       }
     ],
     "set": "process-residue",

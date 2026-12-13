@@ -192,7 +192,7 @@ flowchart LR
 | `no-source-changelog` | `process-residue` | Do not maintain change history in repository files. |
 | `no-status-source-metadata` | `process-residue` | Do not commit workflow-state metadata in source docs. |
 | `no-task-tracker-references` | `process-residue` | Source, configuration, and documentation must not depend on volatile issue or pull request records. |
-| `no-tracked-private-data-paths` | `process-residue` | Do not commit local private data, build artifacts, traces, or HAR captures. |
+| `no-tracked-private-data-paths` | `process-residue` | Do not commit build artifacts, traces, or HAR captures. |
 | `no-task-tracker-references-in-code` | `code-residue` | Source, configuration, and build files must not depend on volatile issue or pull request records. |
 | `no-browser-profile-artifacts` | `credentials` | Do not commit browser profile or session-store files. |
 | `no-env-secret-values` | `credentials` | Do not commit populated environment files. |
