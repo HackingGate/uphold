@@ -14,7 +14,6 @@ opinion nobody asked for. The rules already active here are:
 - `no-local-merge`
 - `no-merge-commit`
 - `no-private-repo-names`
-- `no-restated-line`
 - `no-running-os-identity-metadata`
 - `no-stale-hook-pins`
 - `prevent-ai-author`
