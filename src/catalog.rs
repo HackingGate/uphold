@@ -192,6 +192,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/observe-the-rendered-interface.toml"),
     ),
     (
+        "open-design",
+        include_str!("../principles/open-design.toml"),
+    ),
+    (
         "parameterize-do-not-enumerate",
         include_str!("../principles/parameterize-do-not-enumerate.toml"),
     ),

@@ -1386,6 +1386,19 @@
       "path": "principles/economy-of-mechanism.toml"
     },
     {
+      "name": "Kerckhoffs's principle",
+      "key": "kerckhoffs s principle",
+      "tokens": [
+        "kerckhoffs",
+        "s",
+        "principle"
+      ],
+      "field": "alias",
+      "id": "open-design",
+      "title": "Open Design",
+      "path": "principles/open-design.toml"
+    },
+    {
       "name": "KISS",
       "key": "kiss",
       "tokens": [
@@ -1880,6 +1893,20 @@
       "path": "principles/enforcement-needs-a-trigger.toml"
     },
     {
+      "name": "No security through obscurity",
+      "key": "no security through obscurity",
+      "tokens": [
+        "no",
+        "security",
+        "through",
+        "obscurity"
+      ],
+      "field": "alias",
+      "id": "open-design",
+      "title": "Open Design",
+      "path": "principles/open-design.toml"
+    },
+    {
       "name": "No silent mutation",
       "key": "no silent mutation",
       "tokens": [
@@ -1982,6 +2009,18 @@
       "id": "reversible-decisions",
       "title": "Optimize for Reversible Decisions",
       "path": "principles/reversible-decisions.toml"
+    },
+    {
+      "name": "Open Design",
+      "key": "open design",
+      "tokens": [
+        "open",
+        "design"
+      ],
+      "field": "title",
+      "id": "open-design",
+      "title": "Open Design",
+      "path": "principles/open-design.toml"
     },
     {
       "name": "Operational observability",
@@ -2686,6 +2725,19 @@
       "path": "principles/separation-of-privilege.toml"
     },
     {
+      "name": "Shannon's maxim",
+      "key": "shannon s maxim",
+      "tokens": [
+        "shannon",
+        "s",
+        "maxim"
+      ],
+      "field": "alias",
+      "id": "open-design",
+      "title": "Open Design",
+      "path": "principles/open-design.toml"
+    },
+    {
       "name": "Shared mechanism as a channel",
       "key": "shared mechanism as a channel",
       "tokens": [
@@ -2892,6 +2944,22 @@
       "id": "compromise-recording",
       "title": "Compromise Recording",
       "path": "principles/compromise-recording.toml"
+    },
+    {
+      "name": "The design is not the secret",
+      "key": "the design is not the secret",
+      "tokens": [
+        "the",
+        "design",
+        "is",
+        "not",
+        "the",
+        "secret"
+      ],
+      "field": "alias",
+      "id": "open-design",
+      "title": "Open Design",
+      "path": "principles/open-design.toml"
     },
     {
       "name": "The work, not the host",
