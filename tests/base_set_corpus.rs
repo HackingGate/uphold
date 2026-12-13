@@ -823,6 +823,22 @@ fn volatile_content_rules_preserve_programs_and_synthetic_fixtures() {
 }
 
 #[test]
+fn a_project_data_directory_is_left_to_the_project() {
+    // Where a project keeps data it must not commit is that project's own
+    // layout, so the bundled set names no data directory; a project that keeps
+    // one writes its own rule for it.
+    let case = Case {
+        set: "process-residue",
+        rule: "",
+        path: "data/private/export.csv",
+        refuses: &[],
+        allows: &[],
+    };
+    let (code, report) = verdict(&case, "date,amount\n");
+    assert_eq!(code, 0, "{report}");
+}
+
+#[test]
 fn the_corpus_does_not_refuse_what_the_rules_were_never_about() {
     // The other half, and it is not decoration: a rule widened until it matches
     // everything reports on every file, and a report on every file is one

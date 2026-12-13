@@ -192,10 +192,10 @@ files.exclude = ["**/tests/fixtures/**", "**/test/fixtures/**", "**/testdata/**"
 
 [rule.no-tracked-private-data-paths]
 message = """
-Do not commit local private data, build artifacts, traces, or HAR captures.
+Do not commit build artifacts, traces, or HAR captures.
 Keep these under ignored local paths only.
 """
-path_regexp = '^(?:data/private|artifacts|traces)(?:/|$)|\.(?:har|trace)$'
+path_regexp = '^(?:artifacts|traces)(?:/|$)|\.(?:har|trace)$'
 files.include = ["."]
 files.exclude = ["**/tests/**", "**/test/**", "**/*_test.go"]
 
