@@ -1,0 +1,56 @@
+id = "omit-needless-words"
+title = "Omit Needless Words"
+aliases = ["Be concise", "Every sentence carries a fact", "No filler", "Comments say what the code does not"]
+kind = "principle"
+status = "seed"
+domains = ["interfaces", "socio-technical"]
+summary = "Each sentence, clause and comment gives the reader something they do not already have from the text or the code beside it; one that does not is deleted."
+claim = "A sentence or a comment earns its place by telling the reader something the surrounding text or code has not: a fact, a reason, a constraint or a real uncertainty. A sentence that announces the next one, a clause that restates the one before it, a hedge that admits no doubt, an answer to an objection nobody raised and a comment that repeats its code carry none of these and are deleted, not shortened."
+problem = "A document, a pull request body or a comment is longer than what it says. The reader cannot tell the sentences that carry a fact from the ones that introduce, repeat or soften, so they skim all of them and miss the one that mattered. Text written by a language model adds these shapes by default, and a comment that restates its line goes stale the day the line changes."
+rationale = "A reader's attention is the scarce resource, and every sentence spends some of it. A sentence that adds nothing costs the same to read as one that adds a fact, and it teaches the reader that this author's sentences can be skipped. The shapes named here can be recognized without understanding the subject, so they can be removed without judging the content, and removing them changes no claim the text makes."
+applies_when = ["Text is written for a reader who will act on it: documentation, a commit message, a pull request or issue body, an error message, a comment.", "A sentence's whole content is that another sentence follows, or what an earlier one said.", "A qualifier softens a claim without naming what is uncertain.", "A comment uses only words the code beneath it already contains."]
+does_not_mean = ["Make every text short; a text that needs twenty facts needs room for twenty, and the claim is against sentences without one.", "Drop a hedge that states a real uncertainty; a claim that is not verified says so, and explicit-unknown asks for exactly that.", "Drop the reason, the constraint or the consequence to save words; those are what a comment is for.", "Abbreviate or omit articles and connectives until a sentence has to be decoded.", "Remove a summary a long document needs at its head; a summary a reader can act on without reading further is a fact about the whole."]
+benefits = ["A reader who reads every sentence is paid for each one, and stops skimming.", "The sentence that states the constraint or the risk is not hidden among ones that state nothing.", "Less text has to be kept true as the code and the facts change.", "Review of a text is review of its claims."]
+costs = ["Cutting takes a second pass that writing the draft did not.", "A text with no connective tissue can read as abrupt to a reader who expected an introduction.", "A pattern that recognizes a shape also matches the quoted example and the sentence about the shape, which then need a waiver.", "Deciding whether a hedge is real needs the author's knowledge of what was verified."]
+failure_when_overapplied = ["A real uncertainty is deleted with the empty hedges, and the text claims more than its author knows.", "Sentences are compressed into fragments and symbols that the reader must expand before using.", "The reason behind an instruction is cut as surplus, and the reader follows it where it does not apply.", "A list of refused phrases grows to cover ordinary connectives, so correct sentences are refused and the rule gets waived."]
+conflicts_with = ["use-the-full-term"]
+related = ["fact-once-per-screen", "explicit-unknown", "single-authoritative-source", "use-the-upstream-term", "least-astonishment"]
+review_questions = ["What does this sentence tell the reader that the text before it and the code beside it do not?", "If this sentence were deleted, which fact, reason or constraint would the reader lose?", "Does each hedge name what is uncertain, or could the claim be stated plainly?", "Does this comment say why, under what constraint or with what consequence, or does it repeat the line under it?", "Did cutting remove a reason or an uncertainty along with the filler?"]
+
+[enforcement]
+level = "lint"
+automatable = "partially"
+observable = ["Phrases whose only function is to announce a later sentence or restate an earlier clause.", "Qualifiers that soften a claim and name no uncertainty.", "Phrases that answer an objection attributed to nobody.", "A comment whose words are a subset of the words in the statements beneath it."]
+checks = ["Refuse each recognizable shape in prose and in published text by pattern, as uphold's prose-shapes rule set does for the announcing sentence, the restating clause, the empty hedge and the unproposed alternative, and accept a waiver for a quoted example.", "Refuse a comment that contributes no word its code does not already contain, as uphold's no-restated-line rule does.", "Run a prose linter's wordiness and redundancy rules over documentation and report what they match."]
+limits = ["A pattern recognizes a shape and cannot tell whether a sentence without one carries a fact.", "Whether a hedge states a real uncertainty depends on what the author verified, which the text does not record.", "A restatement in different words matches no pattern.", "How much a given reader already knows, and so what is needless for them, is a judgment."]
+rung = ["text"]
+
+[[sources]]
+title = "The Elements of Style"
+url = "https://www.gutenberg.org/ebooks/37134"
+locator = "III, rule 13"
+type = "book"
+notes = "Omit needless words: a sentence should contain no unnecessary words and a paragraph no unnecessary sentences; this requires not that the writer make all sentences short but that every word tell."
+
+[[sources]]
+title = "Federal Plain Language Guidelines: Be concise (archived)"
+url = "https://web.archive.org/web/2023/https://www.plainlanguage.gov/guidelines/concise/"
+type = "practice"
+notes = "Wordy, dense construction is one of the biggest problems in government writing; nothing is more confusing to the reader than long, complex sentences containing multiple phrases and clauses."
+
+[[sources]]
+title = "Microsoft Writing Style Guide: Use simple words, concise sentences"
+url = "https://learn.microsoft.com/en-us/style-guide/word-choice/use-simple-words-concise-sentences"
+type = "documentation"
+notes = "Asks for short, simple sentences and the removal of words that add nothing."
+
+[[sources]]
+title = "A Philosophy of Software Design"
+url = "https://web.stanford.edu/~ouster/cgi-bin/book.php"
+type = "book"
+notes = "Chapter 13, Comments Should Describe Things that Aren't Obvious from the Code. A comment that repeats the code beside it adds nothing; a comment should use different words from the name of the thing it describes."
+
+[[tools]]
+name = "Vale"
+url = "https://vale.sh/"
+notes = "A prose linter whose style packages carry wordiness and redundancy rules; one way to run the pattern checks over documentation."

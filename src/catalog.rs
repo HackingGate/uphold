@@ -192,6 +192,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/observe-the-rendered-interface.toml"),
     ),
     (
+        "omit-needless-words",
+        include_str!("../principles/omit-needless-words.toml"),
+    ),
+    (
         "open-design",
         include_str!("../principles/open-design.toml"),
     ),
