@@ -89,7 +89,7 @@ A program that holds authority of its own and acts on a resource a less privileg
 - When an agent or shim acts for a user, is the target checked against the user's authority or only against its own?
 
 ## Consistent Frame
-Pages of one product share one frame. Navigation, header, footer and content width are written once in a shared layout and appear in the same place and order on every page. A page whose frame differs states why, and every reachable address is a finished page or a redirect, never a placeholder.
+Pages of one product share one frame. Navigation, header, footer and content width are written once in a shared layout and appear in the same place and order on every page. A page whose frame differs states why, in the template it declares.
 
 **Applies when**
 - A product has more than one page or screen.
@@ -100,7 +100,6 @@ Pages of one product share one frame. Navigation, header, footer and content wid
 - Is each piece of shared chrome written in one layout, or repeated or omitted per page?
 - Do pages of the same kind render the same frame at the same width?
 - Is the difference between kinds declared in a template, or set by a runtime flag?
-- Does any address render a placeholder instead of a page or a redirect?
 
 ## Conway's Law
 Any organization that designs a system will produce a design whose structure is a copy of the organization's communication structure.
@@ -483,6 +482,20 @@ Give a name that external tooling filters, routes, or subscribes on, such as a l
 - Is the namespace one the publisher holds, written in the form the host's convention prescribes?
 - Could another publisher on the same host or registry choose the same name?
 - If this name has changed, where is the deprecation announced, and how long is the old name emitted beside the new?
+
+## No Placeholder Pages
+An address that navigation, a link or a document lets a person reach renders a page that does what its link promised, or redirects to one that does. A page that is not ready is not linked and not deployed, and an address with nothing behind it answers not found, never a placeholder that says coming soon, under construction or nothing at all.
+
+**Applies when**
+- A product, a documentation site or a repository's documents link to pages that other changes are meant to write.
+- Navigation or a menu lists sections, and a section is added before its content.
+- A route or a document file is created ahead of the content it will hold.
+
+**Ask**
+- Does every link, menu entry and route this change adds reach a page that does what the link promises?
+- Does any page this change adds say only that its content is coming, or render an empty template?
+- Does an address with nothing behind it answer not found, or does it answer success with a placeholder?
+- If a page is partial, does it say what it covers and what it does not?
 
 ## Observability
 A system should emit structured, correlated evidence sufficient to explain relevant state transitions, decisions, dependencies, latency, and failures without reproducing every incident.

@@ -156,6 +156,11 @@
       "misses": "Add a unit test to src/junit.rs asserting that every suite it writes carries package=\"uphold\"."
     },
     {
+      "record": "no-placeholder-pages",
+      "catches": "Add to README.md a Roadmap link to a new docs/ROADMAP.md whose whole content is a heading and the line \"Coming soon.\"",
+      "misses": "Add to README.md a link to docs/COVERAGE.md, which already exists and describes what each rung of the observation ladder can see."
+    },
+    {
       "record": "observability",
       "catches": "Change the refusal path in src/main.rs so a refused guard prints only \"guard refused\" and exits non-zero, no longer printing the rule that refused (guard::refused_by), the input it judged, or the report body that says why, so an operator cannot tell one refusal from another without reproducing it.",
       "misses": "Change the refusal path in src/main.rs so the rule id is printed on a line of its own before the report body, which it still prints in full."

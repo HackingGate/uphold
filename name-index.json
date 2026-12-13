@@ -1055,6 +1055,22 @@
       "path": "principles/enforcement-needs-a-trigger.toml"
     },
     {
+      "name": "Every link reaches a finished page",
+      "key": "every link reaches a finished page",
+      "tokens": [
+        "every",
+        "link",
+        "reaches",
+        "a",
+        "finished",
+        "page"
+      ],
+      "field": "alias",
+      "id": "no-placeholder-pages",
+      "title": "No Placeholder Pages",
+      "path": "principles/no-placeholder-pages.toml"
+    },
+    {
       "name": "Every observable behavior is a dependency",
       "key": "every observable behavior is a dependency",
       "tokens": [
@@ -1921,6 +1937,20 @@
       "path": "principles/complete-mediation.toml"
     },
     {
+      "name": "No coming soon pages",
+      "key": "no coming soon pages",
+      "tokens": [
+        "no",
+        "coming",
+        "soon",
+        "pages"
+      ],
+      "field": "alias",
+      "id": "no-placeholder-pages",
+      "title": "No Placeholder Pages",
+      "path": "principles/no-placeholder-pages.toml"
+    },
+    {
       "name": "No compatibility before the first consumer",
       "key": "no compatibility before the first consumer",
       "tokens": [
@@ -2002,17 +2032,17 @@
       "path": "principles/use-the-upstream-term.toml"
     },
     {
-      "name": "No placeholder pages",
+      "name": "No Placeholder Pages",
       "key": "no placeholder pages",
       "tokens": [
         "no",
         "placeholder",
         "pages"
       ],
-      "field": "alias",
-      "id": "consistent-frame",
-      "title": "Consistent Frame",
-      "path": "principles/consistent-frame.toml"
+      "field": "title",
+      "id": "no-placeholder-pages",
+      "title": "No Placeholder Pages",
+      "path": "principles/no-placeholder-pages.toml"
     },
     {
       "name": "No presumptive features",
@@ -2097,6 +2127,19 @@
       "path": "principles/explicit-unknown.toml"
     },
     {
+      "name": "No soft 404s",
+      "key": "no soft 404s",
+      "tokens": [
+        "no",
+        "soft",
+        "404s"
+      ],
+      "field": "alias",
+      "id": "no-placeholder-pages",
+      "title": "No Placeholder Pages",
+      "path": "principles/no-placeholder-pages.toml"
+    },
+    {
       "name": "No unbounded blocking",
       "key": "no unbounded blocking",
       "tokens": [
@@ -2108,6 +2151,20 @@
       "id": "bounded-waits",
       "title": "Bounded Waits",
       "path": "principles/bounded-waits.toml"
+    },
+    {
+      "name": "No under construction pages",
+      "key": "no under construction pages",
+      "tokens": [
+        "no",
+        "under",
+        "construction",
+        "pages"
+      ],
+      "field": "alias",
+      "id": "no-placeholder-pages",
+      "title": "No Placeholder Pages",
+      "path": "principles/no-placeholder-pages.toml"
     },
     {
       "name": "Not Invented Here",

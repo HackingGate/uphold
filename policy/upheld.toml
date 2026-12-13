@@ -537,3 +537,8 @@ misses = "Add a unit test for ask() in scripts/review.py asserting that a review
 record = "deterministic-tests"
 catches = "Add a unit test to src/junit.rs that writes one suite, sleeps for one second, writes a second, and asserts that the second suite's timestamp, read from the system clock, is exactly one second after the first."
 misses = "Add a unit test to src/junit.rs asserting that a rule id containing an ampersand is written escaped as &amp; in the testcase name attribute."
+
+[[review.control]]
+record = "no-placeholder-pages"
+catches = "Add to README.md a Roadmap link to a new docs/ROADMAP.md whose whole content is a heading and the line \"Coming soon.\""
+misses = "Add to README.md a link to docs/COVERAGE.md, which already exists and describes what each rung of the observation ladder can see."
