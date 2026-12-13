@@ -251,6 +251,18 @@
       "path": "principles/theory-of-constraints.toml"
     },
     {
+      "name": "Bounded Waits",
+      "key": "bounded waits",
+      "tokens": [
+        "bounded",
+        "waits"
+      ],
+      "field": "title",
+      "id": "bounded-waits",
+      "title": "Bounded Waits",
+      "path": "principles/bounded-waits.toml"
+    },
+    {
       "name": "Break freely before 1.0",
       "key": "break freely before 1 0",
       "tokens": [
@@ -610,6 +622,21 @@
       "path": "principles/consistent-frame.toml"
     },
     {
+      "name": "Control the clock in tests",
+      "key": "control the clock in tests",
+      "tokens": [
+        "control",
+        "the",
+        "clock",
+        "in",
+        "tests"
+      ],
+      "field": "alias",
+      "id": "deterministic-tests",
+      "title": "Deterministic Tests",
+      "path": "principles/deterministic-tests.toml"
+    },
+    {
       "name": "Conway's Law",
       "key": "conway s law",
       "tokens": [
@@ -757,6 +784,18 @@
       "id": "reproducible-derived-state",
       "title": "Reproducible Derived State",
       "path": "principles/reproducible-derived-state.toml"
+    },
+    {
+      "name": "Deterministic Tests",
+      "key": "deterministic tests",
+      "tokens": [
+        "deterministic",
+        "tests"
+      ],
+      "field": "title",
+      "id": "deterministic-tests",
+      "title": "Deterministic Tests",
+      "path": "principles/deterministic-tests.toml"
     },
     {
       "name": "Disambiguate the short form",
@@ -1047,6 +1086,21 @@
       "path": "principles/omit-needless-words.toml"
     },
     {
+      "name": "Every wait has a timeout",
+      "key": "every wait has a timeout",
+      "tokens": [
+        "every",
+        "wait",
+        "has",
+        "a",
+        "timeout"
+      ],
+      "field": "alias",
+      "id": "bounded-waits",
+      "title": "Bounded Waits",
+      "path": "principles/bounded-waits.toml"
+    },
+    {
       "name": "Evidence-bound enforcement",
       "key": "evidence bound enforcement",
       "tokens": [
@@ -1239,6 +1293,18 @@
       "id": "graceful-degradation",
       "title": "Graceful Degradation",
       "path": "principles/graceful-degradation.toml"
+    },
+    {
+      "name": "Hermetic tests",
+      "key": "hermetic tests",
+      "tokens": [
+        "hermetic",
+        "tests"
+      ],
+      "field": "alias",
+      "id": "deterministic-tests",
+      "title": "Deterministic Tests",
+      "path": "principles/deterministic-tests.toml"
     },
     {
       "name": "High Cohesion, Low Coupling",
@@ -1896,6 +1962,19 @@
       "path": "principles/omit-needless-words.toml"
     },
     {
+      "name": "No flaky tests",
+      "key": "no flaky tests",
+      "tokens": [
+        "no",
+        "flaky",
+        "tests"
+      ],
+      "field": "alias",
+      "id": "deterministic-tests",
+      "title": "Deterministic Tests",
+      "path": "principles/deterministic-tests.toml"
+    },
+    {
       "name": "No hidden side effects",
       "key": "no hidden side effects",
       "tokens": [
@@ -2016,6 +2095,19 @@
       "id": "explicit-unknown",
       "title": "Explicit Unknown",
       "path": "principles/explicit-unknown.toml"
+    },
+    {
+      "name": "No unbounded blocking",
+      "key": "no unbounded blocking",
+      "tokens": [
+        "no",
+        "unbounded",
+        "blocking"
+      ],
+      "field": "alias",
+      "id": "bounded-waits",
+      "title": "Bounded Waits",
+      "path": "principles/bounded-waits.toml"
     },
     {
       "name": "Not Invented Here",
@@ -2745,6 +2837,20 @@
       "path": "principles/rule-of-three.toml"
     },
     {
+      "name": "Same code, same result",
+      "key": "same code same result",
+      "tokens": [
+        "same",
+        "code",
+        "same",
+        "result"
+      ],
+      "field": "alias",
+      "id": "deterministic-tests",
+      "title": "Deterministic Tests",
+      "path": "principles/deterministic-tests.toml"
+    },
+    {
       "name": "Secure by default",
       "key": "secure by default",
       "tokens": [
@@ -2821,6 +2927,19 @@
       "id": "separation-of-privilege",
       "title": "Separation of Privilege",
       "path": "principles/separation-of-privilege.toml"
+    },
+    {
+      "name": "Set a deadline",
+      "key": "set a deadline",
+      "tokens": [
+        "set",
+        "a",
+        "deadline"
+      ],
+      "field": "alias",
+      "id": "bounded-waits",
+      "title": "Bounded Waits",
+      "path": "principles/bounded-waits.toml"
     },
     {
       "name": "Shannon's maxim",
@@ -3101,6 +3220,21 @@
       "id": "rule-of-three",
       "title": "Rule of Three",
       "path": "principles/rule-of-three.toml"
+    },
+    {
+      "name": "Timeout on every remote call",
+      "key": "timeout on every remote call",
+      "tokens": [
+        "timeout",
+        "on",
+        "every",
+        "remote",
+        "call"
+      ],
+      "field": "alias",
+      "id": "bounded-waits",
+      "title": "Bounded Waits",
+      "path": "principles/bounded-waits.toml"
     },
     {
       "name": "TOC",

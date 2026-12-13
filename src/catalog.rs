@@ -42,6 +42,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/backpressure.toml"),
     ),
     (
+        "bounded-waits",
+        include_str!("../principles/bounded-waits.toml"),
+    ),
+    (
         "chestertons-fence",
         include_str!("../principles/chestertons-fence.toml"),
     ),
@@ -80,6 +84,10 @@ const RECORDS: &[(&str, &str)] = &[
     (
         "deprecation-discipline",
         include_str!("../principles/deprecation-discipline.toml"),
+    ),
+    (
+        "deterministic-tests",
+        include_str!("../principles/deterministic-tests.toml"),
     ),
     (
         "economy-of-mechanism",

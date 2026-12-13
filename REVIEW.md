@@ -42,6 +42,22 @@ Each functional requirement should be satisfiable by adjusting its design parame
 - Where one parameter must be set before another, is that order written where the next person changing it will read it?
 - When alternatives were compared, what evidence says each is likely to meet the requirements, and were only designs with independent requirements compared?
 
+## Bounded Waits
+A call that blocks on another party, whether a network request, a child process, a lock, a queue read or a human prompt, carries a timeout or a deadline chosen from what the caller can afford to wait. When the bound is reached the wait ends, the resources it held are released, and the caller receives a failure it can report, retry or degrade on, never an indefinite hang.
+
+**Applies when**
+- Code calls a network service, a database, a child process or another program whose progress it does not control.
+- Code acquires a lock, reads a queue or channel, or joins a thread or task that another party completes.
+- A tool runs unattended, as in CI, a hook or a scheduled job, where nobody is watching for a hang.
+- A request passes through several services, each of which waits on the next.
+
+**Ask**
+- Which calls in this change wait on another process, host, lock or person, and what bounds each wait?
+- Where does each bound come from, and is it shorter than the deadline of whoever is waiting on this code?
+- When the bound is reached, what does the caller receive, and is that failure reported rather than swallowed?
+- If the timed-out operation had side effects, is it safe to retry, or can its outcome be checked?
+- Does this run unattended, and if it hangs, what ends it and what does it record?
+
 ## Complete Mediation
 Authority must be verified on every access to a protected object or effect, on every path that can reach it, and not only on the path the designer had in mind.
 
@@ -129,6 +145,22 @@ Protect critical assets and actions with multiple controls that fail differently
 - Which layer detects failure of another?
 - Can the layers be tested independently and end to end?
 - When this layer fails, what is the blast radius, and which layer contains it?
+
+## Deterministic Tests
+A test's outcome depends only on the code under test and the inputs the test itself supplies. Time, random values, the order tests run in, the scheduling of threads and the state of a network service or a shared file are fixed by the test, or replaced by a substitute it controls, and a test waits for an event by observing it, not by sleeping for a guessed duration.
+
+**Applies when**
+- A test reads the current time or date, generates random values, or depends on a timeout or a sleep.
+- A test shares state, such as a file, a database, an environment variable or a global, with other tests.
+- A test calls a network service, a real filesystem location outside its own temporary directory, or a process it did not start.
+- A test exercises threads, async tasks or child processes whose interleaving is not fixed.
+
+**Ask**
+- Does any test here read the clock, a random source or an environment variable it did not set?
+- Does any test sleep for a fixed time to wait for something, and could it wait for the event instead?
+- Would these tests pass if run in reverse order, in parallel, or one at a time?
+- Does any test reach a network service or a path outside its own temporary directory, and is it kept out of the gate if so?
+- Where a test draws random inputs, is the seed recorded so a failure can be replayed?
 
 ## Economy of Mechanism
 A mechanism whose errors stay invisible in normal use must be small and simple enough to verify completely, because its flaws surface only under the attack or accident it exists to stop.

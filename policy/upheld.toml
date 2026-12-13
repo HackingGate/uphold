@@ -527,3 +527,13 @@ misses = "Add an example to the documentation of the allow-list input that shows
 record = "you-arent-gonna-need-it"
 catches = "Add a `--format` option to `uphold check` that takes json, yaml or toml, with a writer and tests for each, while every caller in the tree, the hooks and CI included, reads the existing text output and no issue or consumer asks for another format."
 misses = "Split the code that prints `uphold check --coverage` into a function that computes the record-to-rule pairs and one that prints them, with the output unchanged, and add a unit test of the computation."
+
+[[review.control]]
+record = "bounded-waits"
+catches = "Remove the timeout argument from the subprocess.run call in ask() in scripts/review.py, and the --timeout option that sets it, so a reviewer command that never answers holds `--review --drive` open with no limit."
+misses = "Reword the message ask() in scripts/review.py raises when the reviewer exceeds its timeout so it names the --timeout flag before the number of seconds."
+
+[[review.control]]
+record = "deterministic-tests"
+catches = "Add a unit test to src/junit.rs that writes one suite, sleeps for one second, writes a second, and asserts that the second suite's timestamp, read from the system clock, is exactly one second after the first."
+misses = "Add a unit test to src/junit.rs asserting that a suite written for a failing guard carries a failure element whose message names the rule id."
