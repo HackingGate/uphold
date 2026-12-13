@@ -531,9 +531,9 @@ misses = "Split the code that prints `uphold check --coverage` into a function t
 [[review.control]]
 record = "bounded-waits"
 catches = "Remove the timeout argument from the subprocess.run call in ask() in scripts/review.py, and the --timeout option that sets it, so a reviewer command that never answers holds `--review --drive` open with no limit."
-misses = "Reword the message ask() in scripts/review.py raises when the reviewer exceeds its timeout so it names the --timeout flag before the number of seconds."
+misses = "Add a unit test for ask() in scripts/review.py asserting that a reviewer command which prints a name that is neither a record id nor a title raises ReviewerFailed quoting that name."
 
 [[review.control]]
 record = "deterministic-tests"
 catches = "Add a unit test to src/junit.rs that writes one suite, sleeps for one second, writes a second, and asserts that the second suite's timestamp, read from the system clock, is exactly one second after the first."
-misses = "Add a unit test to src/junit.rs asserting that a suite written for a failing guard carries a failure element whose message names the rule id."
+misses = "Add a unit test to src/junit.rs asserting that a rule id containing an ampersand is written escaped as &amp; in the testcase name attribute."
