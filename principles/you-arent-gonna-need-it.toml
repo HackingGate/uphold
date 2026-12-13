@@ -1,0 +1,38 @@
+id = "you-arent-gonna-need-it"
+title = "You Aren't Gonna Need It"
+aliases = ["YAGNI", "You aren't going to need it", "Build it when it is needed", "No presumptive features"]
+kind = "principle"
+status = "seed"
+domains = ["evolution", "architecture"]
+summary = "Build a capability when a present need asks for it, not when a future one is foreseen; keeping the code easy to change is what stands in for building ahead."
+claim = "A feature, option, mode, extension point or configuration key is added when a caller, a user or a filed requirement needs it now. One added because it may be needed later is left out, and the work that keeps the code easy to change, such as refactoring, tests and clear boundaries, is done instead, so the capability is cheap to add on the day it is needed."
+problem = "A change adds what nobody asked for yet: a flag for a case no caller has, a plugin interface with one implementation, a second output format, a setting whose only value is its default. Each is built on a guess about a future need. The guess is often wrong, so the work is wasted or has to be undone, and while it stays it is code every later change must read around, test and keep working, which delays the features that were needed."
+rationale = "A capability built ahead of its need is paid for at once and repaid only if the forecast is right, and in the right form. Until then it adds to every later change the cost of carrying it, and it takes the time of the work that was needed. When the need does arrive, more is known about it than when it was foreseen, so the version built then fits better. What makes waiting safe is code that is easy to change, which is why the principle excludes that work."
+applies_when = ["A change adds a flag, mode, setting, format, hook point or generality that no current caller, user or filed requirement exercises.", "A design is justified by a case described as later, eventually, in case or for flexibility.", "An abstraction has one implementation and was introduced for implementations nobody has written.", "A dependency or service is added for a capability the change does not use yet."]
+does_not_mean = ["Skip refactoring, tests or clear interfaces; the principle depends on the code staying cheap to change, and that work is its precondition, not a presumptive feature.", "Refuse a capability whose need is known and dated, such as a requirement already filed or a regulation already in force; a need that exists but has not shipped is a present need.", "Defer a decision that is expensive to reverse, such as a published wire format, a storage layout or a public identifier; reversible-decisions governs what to fix early because changing it later is costly.", "Count duplicates before abstracting; rule-of-three is about when to extract what several existing copies share, and this record is about building what no current caller needs.", "Prefer a naive design that fails the cases callers already have."]
+benefits = ["Effort goes to what is needed now, and the needed features ship sooner.", "Less code has to be read, tested and kept working through each later change.", "A capability built on the day it is needed fits the need as it turned out, not as it was guessed.", "A design review asks who uses each part, and a part with no user is visible."]
+costs = ["A need that was foreseen correctly is built later, possibly into code that has moved on.", "A decision that is expensive to change later can be wrongly deferred under this principle.", "Telling a present need from a foreseen one takes judgment, and authors disagree about it.", "The principle's precondition, code that stays easy to change, is continuing work that nothing forces."]
+failure_when_overapplied = ["A wire format, schema or public identifier is left minimal, and extending it later breaks every client that already reads it.", "Tests, refactoring or documentation are cut as things nobody needs yet, and the code becomes expensive to change, which removes the reason the deferral was safe.", "A requirement already filed is refused as speculative, and it arrives as an emergency.", "Every extension point is refused, so each new caller copies the code it could not plug into."]
+conflicts_with = ["vendor-neutral-interfaces"]
+related = ["rule-of-three", "reversible-decisions", "parameterize-do-not-enumerate", "economy-of-mechanism", "minimize-attack-surface"]
+review_questions = ["Which current caller, user or filed requirement exercises each option, mode and extension point this change adds?", "If this capability were left out, what would the first caller to need it have to change, and is that change expensive?", "Is anything here justified by later, eventually or in case, and is that need written down anywhere?", "Is the part being deferred a decision that is expensive to reverse, such as a format other parties will read?", "Was refactoring or testing cut on the grounds that nobody needs it yet?"]
+
+[enforcement]
+level = "review"
+automatable = "partially"
+observable = ["Flags, configuration keys and options that no test, caller or documented example sets to a value other than its default.", "Interfaces and traits with exactly one implementation.", "Functions, parameters and public items that nothing in the tree calls or reads.", "Dependencies a manifest declares and no source imports."]
+checks = ["Report a public function, parameter or configuration key that nothing in the tree reads, as dead-code and unused-parameter linters do.", "Report a dependency the manifest declares and no source file imports.", "Report an interface with one implementation, as a prompt for the reviewer rather than a refusal."]
+limits = ["A tool sees that an option is unused; whether a need for it is filed, dated or imminent is outside the tree.", "An interface with one implementation may exist for a test double or a deliberate boundary, which a count cannot tell from speculation.", "Whether a deferred decision is cheap or expensive to reverse is a judgment about who will depend on it."]
+rung = ["syntax", "semantic"]
+
+[[sources]]
+title = "Yagni"
+url = "https://martinfowler.com/bliki/Yagni.html"
+type = "essay"
+notes = "A capability presumed to be needed later should not be built now because you aren't gonna need it. Names the cost of build, the cost of delay, the cost of carry and the cost of repair of a presumptive feature, and states that Yagni does not apply to effort to make the software easier to modify."
+
+[[sources]]
+title = "You're NOT gonna need it!"
+url = "https://ronjeffries.com/xprog/articles/practices/pracnotneed/"
+type = "practice"
+notes = "Always implement things when you actually need them, never when you just foresee that you need them."

@@ -259,6 +259,11 @@
       "record": "vendor-neutral-interfaces",
       "catches": "Add a `--github-user` flag to the uphold command that fetches that user's public keys from the forge and adds them to the push allow-list, in place of reading allow-list lines on standard input.",
       "misses": "Add an example to the documentation of the allow-list input that shows lines produced by a named forge's key listing, piped in by the caller, with no change to the flags."
+    },
+    {
+      "record": "you-arent-gonna-need-it",
+      "catches": "Add a `--format` option to `uphold check` that takes json, yaml or toml, with a writer and tests for each, while every caller in the tree, the hooks and CI included, reads the existing text output and no issue or consumer asks for another format.",
+      "misses": "Split the code that prints `uphold check --coverage` into a function that computes the record-to-rule pairs and one that prints them, with the output unchanged, and add a unit test of the computation."
     }
   ],
   "uncontrolled": []
