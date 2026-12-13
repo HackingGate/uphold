@@ -197,6 +197,16 @@ rule = "review-current"
 # would make this claim false is `--review --check` exiting 0 over a compiled
 # document that differs from what --emit would write now.
 
+[[enforce]]
+principle = "omit-needless-words"
+rule = "no-restated-line"
+# The comment half of the record only: a comment that contributes no word the
+# statements under it do not already contain is refused. What would make this
+# claim false is the rule exiting 0 over such a comment in a file its glob
+# selects. It reads no documentation and no published text; the sentence shapes
+# the record names are held by the `prose-shapes` set, which this tree does not
+# inherit, and stay with the reviewer here.
+
 # What routes to a rule, and what routes to a reviewer.
 #
 # `enforcement.automatable = "yes"` says a machine CAN decide the principle. It
