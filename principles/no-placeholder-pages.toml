@@ -1,0 +1,45 @@
+id = "no-placeholder-pages"
+title = "No Placeholder Pages"
+aliases = ["No under construction pages", "No coming soon pages", "No soft 404s", "Every link reaches a finished page"]
+kind = "heuristic"
+status = "seed"
+domains = ["interfaces", "socio-technical"]
+summary = "Every address a product lets a person reach is a finished page or a redirect; one that is not ready is left unlinked or answers not found."
+claim = "An address that navigation, a link or a document lets a person reach renders a page that does what its link promised, or redirects to one that does. A page that is not ready is not linked and not deployed, and an address with nothing behind it answers not found, never a placeholder that says coming soon, under construction or nothing at all."
+problem = "A navigation entry or a link is added before the page behind it, and the address renders a heading and the words coming soon, an empty template, or a stub that says the content will follow. A person who followed the link learns nothing and has to find their way back. The placeholder stays long after it was meant to, the next reader trusts the rest of the product less, and a crawler or a link checker counts the address as a working page because it answers success."
+rationale = "A link is a promise about what is behind it, and a placeholder breaks it at the moment the person acts on it. An address that answers not found is at least truthful to people and to tools: a link checker reports it, a crawler drops it, and nobody waits for content. Keeping the link out until the page exists costs nothing the person could use, because the placeholder gave them nothing either."
+applies_when = ["A product, a documentation site or a repository's documents link to pages that other changes are meant to write.", "Navigation or a menu lists sections, and a section is added before its content.", "A route or a document file is created ahead of the content it will hold."]
+does_not_mean = ["Never announce future work; a roadmap page that says what is planned, and when, is a finished page about the plan.", "Remove a page that is incomplete but useful; a page that answers part of what its link promises, and says what it does not yet cover, is not a placeholder.", "Hide a maintenance notice; a temporary outage page served with an error status, a retry time and a way to get help is a response to a failure, not a placeholder.", "Freeze the navigation; an entry is added in the change that adds its page."]
+benefits = ["A person who follows a link gets what it promised, or a clear not found.", "Link checkers and crawlers see an address with nothing behind it as missing, and report it.", "Stubs that would have outlived their purpose are never deployed."]
+costs = ["Navigation for a planned section waits for the change that writes its content.", "A page delivered in parts needs each part to be useful on its own before it is linked.", "Deciding whether a partial page is useful or a placeholder takes judgment."]
+failure_when_overapplied = ["A useful page that covers part of its subject is held back until it covers all of it, and people go without what was already written.", "A planned section is left out of navigation and out of any plan, so nobody knows it is coming.", "An outage or maintenance response is refused as a placeholder, and the address times out instead of explaining itself."]
+conflicts_with = []
+related = ["consistent-frame", "least-astonishment", "explicit-unknown", "observe-the-rendered-interface"]
+review_questions = ["Does every link, menu entry and route this change adds reach a page that does what the link promises?", "Does any page this change adds say only that its content is coming, or render an empty template?", "Does an address with nothing behind it answer not found, or does it answer success with a placeholder?", "If a page is partial, does it say what it covers and what it does not?"]
+
+[enforcement]
+level = "test"
+automatable = "partially"
+rung = ["text", "semantic"]
+observable = ["Pages and documents whose text consists of a heading and a phrase such as coming soon, under construction or TBD.", "Links and navigation entries whose target does not exist or renders such a page.", "Routes that answer success for an address with no content behind it."]
+checks = ["Refuse a page or document whose body, apart from headings, is only a placeholder phrase from a listed set.", "Run a link checker over the built site or the repository's documents and fail on a target that is missing.", "Fail a route inventory test when a route answers success and renders no declared template."]
+limits = ["A placeholder phrased in ordinary words matches no pattern.", "Whether a short page is a placeholder or a complete answer to a small question is a judgment.", "Whether a partial page is useful enough to link depends on what its readers came for."]
+
+[[sources]]
+title = "How HTTP status codes affect Google's crawlers"
+url = "https://developers.google.com/search/docs/crawling-indexing/http-network-errors"
+locator = "HTTP status codes, 2xx (success)"
+type = "documentation"
+notes = "A page that answers success while its content suggests an error, such as an empty page or an error message, is reported as a soft 404; a 4xx answer tells the crawler the content does not exist."
+
+[[sources]]
+title = "Why 'Under Construction' Notices are Bad Practice"
+url = "https://blogs.ncl.ac.uk/web/?p=733"
+locator = "A dead end for users; Damage to credibility"
+type = "practice"
+notes = "An under construction notice does not tell the visitor anything and is a waste of their time, a dead end for users whatever its wording, and it can damage the credibility of the rest of the site."
+
+[[tools]]
+name = "lychee"
+url = "https://lychee.cli.rs/"
+notes = "A link checker for Markdown, HTML and websites; one way to fail a build on a link whose target is missing."

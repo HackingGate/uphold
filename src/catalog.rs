@@ -192,6 +192,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/namespaced-identifiers.toml"),
     ),
     (
+        "no-placeholder-pages",
+        include_str!("../principles/no-placeholder-pages.toml"),
+    ),
+    (
         "observability",
         include_str!("../principles/observability.toml"),
     ),
