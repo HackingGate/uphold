@@ -419,7 +419,7 @@
           "word": false
         },
         "id": "no-non-ascii-in-fixtures",
-        "message": "A test fixture holds non-ASCII content, which is what a capture from a live\nupstream looks like and is not what a synthetic fixture looks like. Replace it\nwith ASCII placeholders -- Fixture Account A, EXAMPLE.T, [REDACTED] -- so the\nfixture states what the test needs rather than what one session returned.\n",
+        "message": "A test fixture holds non-ASCII content, which is what a capture from a live\nupstream looks like and is not what a synthetic fixture looks like. Replace it\nwith ASCII placeholders -- Fixture Account A, EXAMPLE.T, [REDACTED] -- so the\nfixture states what the test needs rather than what one session returned.\nThe whole of a test source file is read, comments included, because inline\nfixtures live there and a capture pasted into a comment leaks the same way.\nWrite prose in ASCII, and where a test needs a non-ASCII character in a string,\nwrite it with the language's escape sequence.\n",
         "regexp": "[^\\x09\\x0a\\x0d\\x20-\\x7e]"
       }
     ],
