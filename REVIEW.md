@@ -477,6 +477,22 @@ A claim about what a person sees or does is verified by rendering the interface 
 - Were sibling pages compared side by side?
 - Which rendered properties does this review report as not inspected?
 
+## Omit Needless Words
+A sentence or a comment earns its place by telling the reader something the surrounding text or code has not: a fact, a reason, a constraint or a real uncertainty. A sentence that announces the next one, a clause that restates the one before it, a hedge that admits no doubt, an answer to an objection nobody raised and a comment that repeats its code carry none of these and are deleted, not shortened.
+
+**Applies when**
+- Text is written for a reader who will act on it: documentation, a commit message, a pull request or issue body, an error message, a comment.
+- A sentence's whole content is that another sentence follows, or what an earlier one said.
+- A qualifier softens a claim without naming what is uncertain.
+- A comment uses only words the code beneath it already contains.
+
+**Ask**
+- What does this sentence tell the reader that the text before it and the code beside it do not?
+- If this sentence were deleted, which fact, reason or constraint would the reader lose?
+- Does each hedge name what is uncertain, or could the claim be stated plainly?
+- Does this comment say why, under what constraint or with what consequence, or does it repeat the line under it?
+- Did cutting remove a reason or an uncertainty along with the filler?
+
 ## Open Design
 The protection a mechanism gives must not depend on an attacker's ignorance of how it works. What is kept secret is a key, password or credential that is small, held by few and replaceable without changing the mechanism, and the design is open to the review of people who did not write it.
 

@@ -13,7 +13,7 @@ does_not_mean = ["Expand every abbreviation everywhere; a short form that names 
 benefits = ["The reader enters the right credential and acts on the right device the first time.", "Retry counters and lockouts are not spent on the author's ambiguity.", "The text can be checked against the device and the upstream's documentation."]
 costs = ["Longer text: every mention of the thing carries its qualifier.", "The author must look up the identifiers of each instance.", "Which short forms are ambiguous depends on what the reader holds, so a list of them is per repository."]
 failure_when_overapplied = ["Every mention is spelled in full until the prose is hard to read, including mentions where only one thing could be meant.", "A refused short form fires on many unambiguous uses, so the rule is waived and stops being read.", "An upstream's quoted label is rewritten so it no longer matches what the screen shows."]
-conflicts_with = ["use-the-upstream-term"]
+conflicts_with = ["use-the-upstream-term", "omit-needless-words"]
 related = ["least-astonishment", "psychological-acceptability", "fail-safe-defaults"]
 review_questions = ["Which things in the reader's context share this short form, and which one does the text mean?", "Does the text name that one by the full term its upstream uses?", "Where the upstream's own prompt or label uses the short form, does the text around it say which credential or key the prompt asks for?", "Is each device or account named by identifiers the reader can match, such as model and serial number, rather than by a nickname?"]
 

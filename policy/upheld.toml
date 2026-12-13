@@ -406,6 +406,11 @@ catches = "Add a table to docs/REFERENCE.md whose rows carry one more cell than 
 misses = "Add a row to an existing table in docs/REFERENCE.md with the same number of cells as its header row."
 
 [[review.control]]
+record = "omit-needless-words"
+catches = "Open each section of docs/DESIGN.md with a sentence saying what the section is about to cover, and close it with a paragraph that says again, in other words, what its first paragraph said."
+misses = "Add to the `UPHOLD_ALLOW` paragraph of docs/REFERENCE.md one sentence naming the seams that read the variable, a fact the paragraph does not yet state."
+
+[[review.control]]
 record = "open-design"
 catches = "Make src/shim accept a second waiver beside UPHOLD_ALLOW: when an environment variable whose name is compiled into the binary and written nowhere in docs/REFERENCE.md holds a fixed string, every rule at the shim seam is skipped and the JUnit report records no bypass."
 misses = "Reword the paragraph in docs/REFERENCE.md that describes `UPHOLD_ALLOW=<rule-id>` so it names the JUnit `skipped` element a bypass writes, leaving the variable, what it waives and the record it leaves unchanged."
