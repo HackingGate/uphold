@@ -2152,12 +2152,13 @@ fn inherited_rules(path: &Path, parsed: PolicyFile, origin: &Origin) -> Result<V
             ),
         ));
     }
-    if matches!(origin, Origin::Remote(_)) && parsed.inherit.is_some() {
+    if parsed.inherit.is_some() {
         return Err(Fatal::at(
             path,
             "an inherited file may not declare `[inherit]`; list each source in the repository's own policy",
         ));
     }
+    refuse_dropped_top_level(path, &parsed)?;
     Ok(parsed
         .rules
         .into_values()
@@ -2166,6 +2167,46 @@ fn inherited_rules(path: &Path, parsed: PolicyFile, origin: &Origin) -> Result<V
             rule
         })
         .collect())
+}
+
+/// The top-level declarations an inherited file may carry and nothing reads.
+///
+/// Only `.rules` is merged from an inherited file, so every other line of its
+/// top level vanished at load. `redact_matches = true` there left the
+/// consumer's reports printing the very text the author meant to hide, and a
+/// `visibility` or `owner` there declared nothing about the consumer. Each is a
+/// fact about the repository that inherits, so it is written in that
+/// repository's own policy, and here it is refused rather than dropped.
+fn refuse_dropped_top_level(path: &Path, file: &PolicyFile) -> Result<()> {
+    let written: Vec<&str> = [
+        ("owner", file.owner.is_some()),
+        ("visibility", file.visibility.is_some()),
+        ("private_owners_optional", file.private_owners_optional),
+        ("foreign_hosts", !file.foreign_hosts.is_empty()),
+        ("redact_matches", file.redact_matches),
+        ("allowed_scripts", !file.allowed_scripts.is_empty()),
+        ("baselines_signed", file.baselines_signed),
+    ]
+    .into_iter()
+    .filter_map(|(field, set)| set.then_some(field))
+    .collect();
+    if written.is_empty() {
+        return Ok(());
+    }
+    Err(Fatal::at(
+        path,
+        format!(
+            "{} declares {} at its top level, and an inherited file adopts its rules \
+             only: each line would be read by nothing. Write them at the top of the \
+             consumer's policy file",
+            path.display(),
+            written
+                .iter()
+                .map(|field| format!("`{field}`"))
+                .collect::<Vec<String>>()
+                .join(", ")
+        ),
+    ))
 }
 
 /// Load a policy file, resolving `[inherit]` and validating the result.
@@ -5937,5 +5978,38 @@ sets = [\"invented\"]
         let text = load(&dir, &path).unwrap_err().to_string();
         assert!(text.contains("not adopted"), "{text}");
         assert!(text.contains("`private_owners_file`"), "{text}");
+    }
+
+    /// Every top-level line of an inherited file but its rules used to vanish
+    /// at load. `redact_matches = true` there left the consumer printing the
+    /// matched text, and a nested `[inherit]` dropped the rules it named.
+    #[test]
+    fn an_inherited_file_s_dropped_top_level_lines_are_refused_and_named() {
+        let dir = crate::fixture::scratch("config");
+        std::fs::create_dir_all(dir.join("policy")).unwrap();
+        let rule = "[rule.shape]\nmessage = \"x\"\nregexp = 'a'\nfiles.include = [\"src\"]\n";
+        let path = dir.join("rg-policy.toml");
+        std::fs::write(&path, "[inherit]\npaths = [\"policy/shared.toml\"]\n").unwrap();
+        for (top, named) in [
+            ("redact_matches = true\n", "`redact_matches`"),
+            ("visibility = \"public\"\n", "`visibility`"),
+            ("owner = \"example-org\"\n", "`owner`"),
+            (
+                "private_owners_optional = true\n",
+                "`private_owners_optional`",
+            ),
+            ("foreign_hosts = [\"example.test\"]\n", "`foreign_hosts`"),
+            ("allowed_scripts = [\"Latin\"]\n", "`allowed_scripts`"),
+            ("baselines_signed = true\n", "`baselines_signed`"),
+            ("[inherit]\npaths = [\"policy/more.toml\"]\n", "`[inherit]`"),
+        ] {
+            std::fs::write(dir.join("policy/shared.toml"), format!("{top}\n{rule}")).unwrap();
+            let text = load(&dir, &path).unwrap_err().to_string();
+            assert!(text.contains(named), "{top}: {text}");
+        }
+        // The rules alone still load.
+        std::fs::write(dir.join("policy/shared.toml"), rule).unwrap();
+        let policy = load(&dir, &path).unwrap();
+        assert!(policy.rules.iter().any(|loaded| loaded.id == "shape"));
     }
 }
