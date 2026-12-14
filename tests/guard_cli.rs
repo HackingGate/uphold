@@ -145,6 +145,30 @@ fn a_bypass_for_one_guard_does_not_release_another() {
     assert_eq!(code(&output), 1, "{}", stderr(&output));
 }
 
+/// Under `git commit -v` the hook's file carries the staged diff below the
+/// scissors line, and git records none of it. A diff that adds a marker to a
+/// fixture is no marker in the message, so it is not refused; the same line
+/// above the scissors is.
+#[test]
+fn a_marker_in_the_commit_v_diff_below_the_scissors_is_not_read() {
+    let root = repository(AI_AUTHOR);
+    let diff = "# ------------------------ >8 ------------------------\n\
+                # Do not modify or remove the line above.\n\
+                diff --git a/fixture.txt b/fixture.txt\n\
+                +Generated with Claude Code\n";
+    write(&root, "msg.txt", &format!("Add the fixture\n\n{diff}"));
+    let output = guard(&root, &["--stage", "commit-msg", "--message", "msg.txt"]);
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+
+    write(
+        &root,
+        "msg.txt",
+        &format!("Add the fixture\n\nCo-Authored-By: A <noreply@example.test>\n{diff}"),
+    );
+    let output = guard(&root, &["--stage", "commit-msg", "--message", "msg.txt"]);
+    assert_eq!(code(&output), 1, "{}", stderr(&output));
+}
+
 const AI_AUTHOR_AND_ASCII_SUBJECT: &str = r#"
 [rule.prevent-ai-author]
 builtin = "prevent-ai-author"

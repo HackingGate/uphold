@@ -117,13 +117,31 @@ const DEFAULT_COMMENT: &str = "#";
 /// which is git's test; a line indented and then `#` is content. The scissors
 /// line is the exact line git writes, and git cuts at that line only.
 fn as_recorded(message: &str, comment: &str) -> String {
-    let scissors = format!("{comment} ------------------------ >8 ------------------------");
-    message
+    above_scissors(message, comment)
         .lines()
-        .take_while(|line| *line != scissors)
         .filter(|line| !line.starts_with(comment))
         .collect::<Vec<&str>>()
         .join("\n")
+}
+
+/// The message above git's scissors line: the line itself and everything
+/// below it are gone, and nothing else is touched.
+///
+/// Git cuts there under `commit -v` whatever the cleanup mode, because the
+/// staged diff it put below the line is no part of the message. Comment lines
+/// are left alone: whether those go depends on a cleanup mode the hook cannot
+/// see. A guard reading the `commit-msg` file reads it through this, so a word
+/// in the diff is not judged as a word of the message.
+pub(crate) fn above_scissors<'a>(message: &'a str, comment: &str) -> &'a str {
+    let scissors = format!("{comment} ------------------------ >8 ------------------------");
+    let mut offset = 0;
+    for line in message.split_inclusive('\n') {
+        if line.trim_end_matches(['\n', '\r']) == scissors {
+            return message.get(..offset).unwrap_or(message);
+        }
+        offset += line.len();
+    }
+    message
 }
 
 /// The facts one message carries: its intent, and exactly one of the two
@@ -314,6 +332,18 @@ mod tests {
         assert!(!found[0].properties["body"].contains("drop_me"));
         assert_eq!(found[1].kind, Kind::HumanChange);
         assert_eq!(found[1].subject, "Tidy the module");
+    }
+
+    #[test]
+    fn above_the_scissors_keeps_comment_lines_and_drops_the_tail() {
+        let raw = "Fix it\r\n# a comment\r\n# ------------------------ >8 ------------------------\r\n\
+                   diff --git a/x b/x\n";
+        assert_eq!(above_scissors(raw, "#"), "Fix it\r\n# a comment\r\n");
+        // Only the exact line cuts: indented, or with another comment
+        // character, it is content.
+        let indented = "Fix it\n  # ------------------------ >8 ------------------------\nkept\n";
+        assert_eq!(above_scissors(indented, "#"), indented);
+        assert_eq!(above_scissors("Fix it\n", "#"), "Fix it\n");
     }
 
     #[test]

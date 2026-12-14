@@ -8582,6 +8582,46 @@ mod tests {
         }
     }
 
+    /// `fixed_strings` and `word` reach the shim's pattern rules as they reach
+    /// the scan's. The shim built a plain regex query, so a literal rule's `$`
+    /// anchored and refused nothing, and a word-bounded one matched inside a
+    /// longer word.
+    #[test]
+    fn a_pattern_rule_reads_fixed_strings_and_word_from_its_files_table() {
+        let subject = |value: &str| Subject {
+            kind: "title",
+            value: value.to_owned(),
+            added: None,
+        };
+        let mut literal = pattern_rule(CheckKind::Regexp, "$HOME/secrets");
+        literal.files = Some(crate::config::Files {
+            fixed_strings: Some(true),
+            ..Default::default()
+        });
+        assert!(
+            pattern_refusal(&literal, &subject("copy $HOME/secrets out"))
+                .unwrap()
+                .is_some()
+        );
+
+        let mut required = pattern_rule(CheckKind::RequireRegexp, "LICENSE");
+        required.files = Some(crate::config::Files {
+            fixed_strings: Some(true),
+            word: true,
+            ..Default::default()
+        });
+        assert!(
+            pattern_refusal(&required, &subject("add LICENSEE"))
+                .unwrap()
+                .is_some()
+        );
+        assert!(
+            pattern_refusal(&required, &subject("add LICENSE"))
+                .unwrap()
+                .is_none()
+        );
+    }
+
     #[test]
     fn a_pattern_that_is_satisfied_refuses_nothing_in_either_direction() {
         // The half that is easy to lose: a checkpoint that refuses everything
