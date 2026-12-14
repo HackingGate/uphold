@@ -1,7 +1,8 @@
 # Base rule set: captured-fixtures (a test fixture made of real captured data)
 #
-# Non-ASCII bytes in test fixtures, as the cheapest available proxy for a
-# fixture that was captured rather than written. Pull in with:
+# Non-ASCII text that belongs to a writing system in test fixtures, as the
+# cheapest available proxy for a fixture that was captured rather than
+# written. Pull in with:
 #
 #   [inherit]
 #   sets = ["credentials", "captured-fixtures"]
@@ -14,9 +15,47 @@
 # live session. `Fixture Account A` and `[REDACTED]` are ASCII; a captured
 # document, for every upstream that does not write in English, is not.
 #
-# So the rule is one byte class, and it earns its place by being the one signal
-# that survives redaction of the obvious fields. A capture with its numbers
-# starred out still reads in its own script.
+# So the rule is one character class, and it earns its place by being the one
+# signal that survives redaction of the obvious fields. A capture with its
+# numbers starred out still reads in its own script.
+#
+# WHAT THE CLASS LETS THROUGH. A symbol or punctuation mark that every writing
+# system shares is not that signal. A hand-written fixture carries one because
+# the format under test does, as a unit, a comparison or a currency sign, and a
+# comment carries one because the prose is about it. So the class is every
+# character outside printable ASCII and tab, newline and carriage return, minus
+# the symbols and punctuation (General_Category S and P, UAX #44) that are
+# shared. General_Category gives every code point exactly one category, so
+# letters, marks, digits, spaces and controls of every script stay refused and
+# the split leaves nothing undecided.
+#
+# Shared is two tests, both by Unicode property and not by a list of scripts,
+# so they hold for every writing system alike:
+#
+# - Script_Extensions is Common (UAX #24). A mark Unicode assigns to one script
+#   or a few -- an Arabic comma, a Devanagari danda, an Ethiopic full stop, a
+#   Hebrew maqaf, an ideographic comma -- names the writing system the text
+#   came from, the same way a letter does, and stays refused.
+# - The character is not East Asian wide or fullwidth. Fullwidth brackets and
+#   digits, vertical forms and enclosed ideographs are Common in script, so the
+#   first test passes them, yet a capture stripped to its brackets and numbers
+#   is made of exactly those. The property that says this is East_Asian_Width W
+#   or F (UAX #11); the regex engine cannot read it, so the class names the
+#   blocks holding the S and P characters it marks, derived against Unicode
+#   16.0: U+2E80-U+33FF, U+4DC0-U+4DFF, U+A490-U+A4CF, U+FE10-U+FE1F,
+#   U+FE30-U+FE6F, U+FF00-U+FFEF, U+16FE0-U+16FFF, U+1D300-U+1D35F and
+#   U+1F200-U+1F2FF. What it marks and they leave out is emoji, which a
+#   hand-written fixture carries as readily as a capture. A Unicode version
+#   that adds a wide symbol outside these blocks lets it through until the
+#   list is derived again.
+#
+# What passes, then, is the shared repertoire: Latin-1 and general punctuation,
+# currency signs, letterlike and mathematical symbols, arrows, box drawing,
+# technical and musical symbols, and emoji. The cost: a capture from an
+# upstream that writes a Latin-script language with no accented letter, using
+# typographic quotes and dashes, now passes, as one in plain ASCII always did.
+# Invisible and bidirectional characters are the subject of
+# `prevent-unusual-unicode-in-files`, in the `invisible-characters` set.
 #
 # WHY NOT `allowed_scripts`. It looks like the same check and it is not.
 # `allowed_scripts` reads the Unicode Script property of ALPHABETIC characters;
@@ -40,8 +79,9 @@
 #
 # WHEN NOT TO TAKE IT. A repository whose fixtures legitimately carry another
 # script -- a parser tested against the text it parses, an encoding test, a
-# localisation corpus -- should not inherit this set, or should shadow the rule
-# under this id with `files.exclude` naming those fixtures. The honest form of
+# localisation corpus -- should not inherit this set, or should exempt those
+# fixtures with `[override.no-non-ascii-in-fixtures]` and `files.exclude`
+# naming them, which keeps the pattern current on a pin bump. The honest form of
 # that exemption is a named path; a repository that needs the whole tree
 # exempted is a repository this rule does not describe.
 #
@@ -66,16 +106,18 @@ stages = []
 
 [rule.no-non-ascii-in-fixtures]
 message = """
-A test fixture holds non-ASCII content, which is what a capture from a live
-upstream looks like and is not what a synthetic fixture looks like. Replace it
-with ASCII placeholders -- Fixture Account A, EXAMPLE.T, [REDACTED] -- so the
-fixture states what the test needs rather than what one session returned.
-The whole of a test source file is read, comments included, because inline
-fixtures live there and a capture pasted into a comment leaks the same way.
-Write prose in ASCII, and where a test needs a non-ASCII character in a string,
-write it with the language's escape sequence.
+A test fixture holds a non-ASCII letter, mark, digit or space, or a symbol or
+punctuation mark that belongs to one writing system or is East Asian wide,
+which is what a capture from a live upstream looks like and is not what a
+synthetic fixture looks like. Replace it with ASCII placeholders -- Fixture
+Account A, EXAMPLE.T, [REDACTED] -- so the fixture states what the test needs
+rather than what one session returned. The whole of a test source file is
+read, comments included, because inline fixtures live there and a capture
+pasted into a comment leaks the same way. Symbols and punctuation every script
+shares pass. Where a test needs one of the refused characters, write it with
+the language's escape sequence.
 """
-regexp = '[^\x09\x0a\x0d\x20-\x7e]'
+regexp = '[[^\x09\x0a\x0d\x20-\x7e]--[[[\p{S}\p{P}]&&\p{scx=Common}]--[\x{2E80}-\x{33FF}\x{4DC0}-\x{4DFF}\x{A490}-\x{A4CF}\x{FE10}-\x{FE1F}\x{FE30}-\x{FE6F}\x{FF00}-\x{FFEF}\x{16FE0}-\x{16FFF}\x{1D300}-\x{1D35F}\x{1F200}-\x{1F2FF}]]]'
 files.include = ["."]
 files.glob = [
   "**/testdata/**",

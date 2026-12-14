@@ -315,8 +315,56 @@ const CORPUS: &[Case] = &[
         set: "captured-fixtures",
         rule: "no-non-ascii-in-fixtures",
         path: "tests/fixtures/captured.json",
-        refuses: &["{\"city\": \"Ka\u{0308}ln\"}\n"],
-        allows: &["{\"city\": \"Cologne\"}\n"],
+        refuses: &[
+            // A combining mark, a precomposed letter, a non-Latin script.
+            "{\"city\": \"Ka\u{0308}ln\"}\n",
+            "{\"city\": \"K\u{00f6}ln\"}\n",
+            "{\"holder\": \"\u{30c8}\u{30e8}\u{30bf}\"}\n",
+            // A capture stripped to its brackets and numbers: fullwidth
+            // digits, fullwidth punctuation, CJK brackets.
+            "{\"amount\": \"\u{ff11}\u{ff12}\u{ff13}\"}\n",
+            "{\"note\": \"\u{ff08}x\u{ff09}\"}\n",
+            "{\"note\": \"\u{300c}x\u{300d}\"}\n",
+            // East Asian wide punctuation beyond the kana and fullwidth blocks: a vertical
+            // form, a compatibility form, an enclosed ideograph.
+            "{\"note\": \"x\u{fe10}\"}\n",
+            "{\"note\": \"\u{fe41}x\u{fe42}\"}\n",
+            "{\"note\": \"\u{3231}\"}\n",
+            // Punctuation one writing system owns: an Arabic comma, a
+            // Devanagari danda, an Ethiopic full stop, a Hebrew maqaf, an
+            // Armenian comma.
+            "{\"note\": \"a\u{060c} b\"}\n",
+            "{\"note\": \"a\u{0964}\"}\n",
+            "{\"note\": \"a\u{1362}\"}\n",
+            "{\"note\": \"a\u{05be}b\"}\n",
+            "{\"note\": \"a\u{055d} b\"}\n",
+            // A non-breaking space, which a copied web page carries.
+            "{\"note\": \"a\u{00a0}b\"}\n",
+            // An ASCII control byte, refused before this rule was narrowed.
+            "{\"note\": \"a\u{0007}b\"}\n",
+        ],
+        allows: &[
+            "{\"city\": \"Cologne\"}\n",
+            // Symbols and punctuation every script shares: a unit, a
+            // comparison, a currency sign, a dash and typographic quotes.
+            "{\"label\": \"20\u{00b0}C or above\"}\n",
+            "{\"label\": \"\u{2264}5\"}\n",
+            "{\"price\": \"\u{20ac}3\"}\n",
+            "{\"note\": \"a \u{2014} \u{201c}b\u{201d}\"}\n",
+            // An emoji, which East_Asian_Width also marks wide.
+            "{\"note\": \"done \u{2705}\"}\n",
+        ],
+    },
+    // The inline-table case: a Go test file, read whole, comments included.
+    Case {
+        set: "captured-fixtures",
+        rule: "no-non-ascii-in-fixtures",
+        path: "pkg/parse_test.go",
+        refuses: &["var name = \"K\u{00f6}ln\"\n"],
+        allows: &[
+            "// Bounds are inclusive: 5 is inside \u{2264}5.\n",
+            "var label = \"20\u{00b0}C or above\"\n",
+        ],
     },
     // The one `require_regexp` rule in any set, so what must be REFUSED is the
     // sample carrying no match. The second refusal is why the pattern is

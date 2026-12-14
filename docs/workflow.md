@@ -201,7 +201,7 @@ flowchart LR
 | `no-pinned-versioned-fetch` | `unmanaged-pins` | Do not curl or wget a versioned URL. |
 | `no-running-os-identity-metadata` | `host-identity` | Do not commit identity metadata from the running OS. |
 | `no-broken-doc-links` | `broken-links` | A documentation link points at a path that does not exist, or escapes the repository. |
-| `no-non-ascii-in-fixtures` | `captured-fixtures` | A test fixture holds non-ASCII content, which is what a capture from a live upstream looks like and is not what a synthetic fixture looks like. |
+| `no-non-ascii-in-fixtures` | `captured-fixtures` | A test fixture holds a non-ASCII letter, mark, digit or space, or a symbol or punctuation mark that belongs to one writing system or is East Asian wide, which is what a capture from a live upstream looks like and is not what a synthetic fixture looks like. |
 | `no-stale-anchored-fact` | `doc-claims` | A document states a fact that has moved. |
 | `workflow-declares-permissions` | `default-token-grant` | A GitHub Actions workflow declares no top-level `permissions:` block, so its GITHUB_TOKEN gets whatever default the repository, organization or enterprise settings grant -- a scope decided outside this file and invisible in it. |
 | `no-hand-rolled-tool-install` | `hand-rolled-toolchain` | Do not download and unpack a tool by hand. |
