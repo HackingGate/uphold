@@ -148,7 +148,7 @@ fn a_bypass_for_one_guard_does_not_release_another() {
 /// Under `git commit -v` the hook's file carries the staged diff below the
 /// scissors line, and git records none of it. A diff that adds a marker to a
 /// fixture is no marker in the message, so it is not refused; the same line
-/// above the scissors is.
+/// above the scissors is, and so is one below a scissors line with no diff.
 #[test]
 fn a_marker_in_the_commit_v_diff_below_the_scissors_is_not_read() {
     let root = repository(AI_AUTHOR);
@@ -164,6 +164,17 @@ fn a_marker_in_the_commit_v_diff_below_the_scissors_is_not_read() {
         &root,
         "msg.txt",
         &format!("Add the fixture\n\nCo-Authored-By: A <noreply@example.test>\n{diff}"),
+    );
+    let output = guard(&root, &["--stage", "commit-msg", "--message", "msg.txt"]);
+    assert_eq!(code(&output), 1, "{}", stderr(&output));
+
+    // A scissors line with no diff below it is kept by
+    // `git commit --cleanup=whitespace -F`, so the marker under it is read.
+    write(
+        &root,
+        "msg.txt",
+        "Add the fixture\n\n# ------------------------ >8 ------------------------\n\
+         Generated with Claude Code\n",
     );
     let output = guard(&root, &["--stage", "commit-msg", "--message", "msg.txt"]);
     assert_eq!(code(&output), 1, "{}", stderr(&output));

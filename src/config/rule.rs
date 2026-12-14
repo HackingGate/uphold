@@ -1586,6 +1586,7 @@ impl Rule {
         }
 
         self.validate_prose(check)?;
+        self.validate_literal()?;
         self.validate_selection_floor()?;
         self.validate_reach()?;
 
@@ -1895,6 +1896,20 @@ impl Rule {
              unwrapped span at a time -- a paragraph, a run of comments, a block of `#` \
              lines -- so a wrapped sentence already matches and there is no line boundary \
              left to span. Drop the key",
+        )
+    }
+
+    /// `files.multiline` beside `files.fixed_strings = true`: a literal is
+    /// searched one line at a time, by the scan and the shim alike, so the
+    /// field would be read by nothing. Refused rather than accepted and
+    /// ignored, as beside `prose_regexp`.
+    fn validate_literal(&self) -> Result<()> {
+        let files = self.files();
+        self.refuse(
+            files.fixed_strings == Some(true) && files.multiline,
+            "`files.multiline` is a regex property, and `files.fixed_strings = true` searches \
+             the pattern as a literal, one line at a time, so no match crosses a line. Drop \
+             one of the two keys",
         )
     }
 
