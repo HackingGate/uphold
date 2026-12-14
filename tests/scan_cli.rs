@@ -3527,3 +3527,73 @@ fn the_pasted_claude_code_hook_is_refused_and_the_plugin_copy_is_not() {
     assert!(!text.contains("hooks.json"), "{text}");
     assert!(!text.contains("docs/prose.md"), "{text}");
 }
+
+#[test]
+fn redaction_always_withholds_the_running_email_in_files() {
+    let root = workspace();
+    write(
+        &root,
+        "policy/principles.toml",
+        r#"
+        [rule.no-address]
+        message = "omit the address"
+        forbidden_literals = "running-user-email"
+        files.include = ["note.txt"]
+    "#,
+    );
+    let address = "example-user@example.org";
+    write(&root, "note.txt", address);
+    let output = Command::new(env!("CARGO_BIN_EXE_uphold"))
+        .arg("scan")
+        .current_dir(&root)
+        .env("GIT_AUTHOR_EMAIL", address)
+        .output()
+        .unwrap();
+    let text = stderr(&output);
+    assert_eq!(code(&output), 1, "{text}");
+    assert!(text.contains("note.txt:1: [REDACTED_MATCH]"), "{text}");
+    assert!(!text.contains(address), "{text}");
+}
+
+#[test]
+fn redaction_withholds_a_command_literal_in_the_file_report_title() {
+    let root = workspace();
+    write(
+        &root,
+        "policy/principles.toml",
+        r#"
+        redact_matches = true
+        [rule.no-host]
+        message = "omit the hostname"
+        forbidden_literals_from = "printf example-needle"
+        files.include = ["note.txt"]
+    "#,
+    );
+    write(&root, "note.txt", "example-needle");
+    let output = scan(&root);
+    let text = stderr(&output);
+    assert_eq!(code(&output), 1, "{text}");
+    assert!(text.contains("note.txt:1: [REDACTED_MATCH]"), "{text}");
+    assert!(!text.contains("example-needle"), "{text}");
+}
+
+#[test]
+fn redaction_withholds_a_malformed_baseline_line() {
+    let root = workspace();
+    write(
+        &root,
+        "policy/principles.toml",
+        &format!("redact_matches = true\n{CREDENTIAL_RULE}"),
+    );
+    write(&root, "src/registry.rs", "secret_hash: String\n");
+    write(
+        &root,
+        "policy/credential-baseline.txt",
+        "src/registry.rs | \"secret_hash: String\n",
+    );
+    let output = scan(&root);
+    let text = stderr(&output);
+    assert_eq!(code(&output), 2, "{text}");
+    assert!(text.contains("line 1: no closing quote"), "{text}");
+    assert!(!text.contains("secret_hash"), "{text}");
+}

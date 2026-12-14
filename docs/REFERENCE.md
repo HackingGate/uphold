@@ -1262,7 +1262,10 @@ redact_matches = true    # at the top of the policy file
 Prints the rule and the location of every hit and **not the matched text**. For
 the tree where the finding is itself the secret: a `forbidden_literals` rule
 refusing a hostname writes that hostname into a CI log every time it fires, and
-the log is read by more people than the file was.
+the log is read by more people than the file was. With redaction enabled,
+literal findings omit the source label because it can contain the literal.
+A malformed path baseline entry is reported by file, line number and reason
+without quoting the entry.
 
 Off by default, because a finding whose text a reader cannot see is one they
 have to reproduce locally before they can act on it. It is a policy field
