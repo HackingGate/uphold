@@ -913,7 +913,9 @@ fn from_index(
         {
             continue;
         }
-        if overrides.matched(relative, false).is_ignore() {
+        if overrides.matched(relative, false).is_ignore()
+            || excluded_with_a_directory(overrides, relative)
+        {
             continue;
         }
         match std::fs::symlink_metadata(root.join(path)) {
@@ -944,6 +946,21 @@ fn from_index(
 }
 
 /// Select by walking the tree, for a directory git has no index for.
+/// Whether a directory above `path` is excluded, as the walk would find it.
+///
+/// The walk asks each directory before entering it, so `exclude = ["vendor"]`
+/// or `["vendor/"]` prunes everything under `vendor/` there. The index lists
+/// files only, and asking only the file's own path matched neither glob: the
+/// same rule left `vendor/` out of a tree with no index and searched it in
+/// every repository. Each parent is asked as a directory, which is what the
+/// walk asks; a directory no glob names is no match, whatever the whitelist.
+fn excluded_with_a_directory(overrides: &Override, path: &Path) -> bool {
+    path.ancestors()
+        .skip(1)
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .any(|parent| overrides.matched(parent, true).is_ignore())
+}
+
 fn by_walking(root: &Path, roots: &[PathBuf], overrides: &Override) -> (Vec<String>, Vec<String>) {
     let mut found: BTreeSet<String> = BTreeSet::new();
     let mut unreadable: Vec<String> = Vec::new();
