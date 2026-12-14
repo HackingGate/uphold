@@ -905,7 +905,11 @@ for 30 seconds abort. No checkout, submodules or source repository hooks run.
 
 Only rules are adopted. Remote files may not declare their own `[inherit]`,
 `[override]` or `[[shim]]`: sources and shims remain explicit decisions in the
-consumer's own policy. This deliberately leaves org-wide shim inheritance
+consumer's own policy. The same holds for an `inherit.paths` file, and any
+other top-level line in either kind (`owner`, `visibility`,
+`private_owners_optional`, `foreign_hosts`, `redact_matches`,
+`allowed_scripts`, `baselines_signed`) is refused at load, naming the line,
+rather than dropped: each states a fact about the repository that inherits. This deliberately leaves org-wide shim inheritance
 unsupported, separately from the bundled-set constraint. `rules --effective`
 shows each remote rule's repository, commit and path; `--json` includes them in
 its `remote` object, preserved when an override adjusts the rule. An own rule
