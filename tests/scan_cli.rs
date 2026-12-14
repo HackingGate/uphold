@@ -3597,3 +3597,45 @@ fn redaction_withholds_a_malformed_baseline_line() {
     assert!(text.contains("line 1: no closing quote"), "{text}");
     assert!(!text.contains("secret_hash"), "{text}");
 }
+
+/// A directory excluded by name is left out of a repository's scan as it is
+/// left out of a walk. The index lists files only, and the file's own path
+/// matched neither `vendor` nor `deep/`, so both were searched in every
+/// repository and skipped in a tree with no index.
+#[test]
+fn a_directory_exclude_holds_in_the_index_as_in_the_walk() {
+    for (exclude, indexed) in [
+        ("\"vendor\"", true),
+        ("\"vendor/\"", true),
+        ("\"deep\"", true),
+        ("\"vendor\"", false),
+        ("\"deep/\"", false),
+    ] {
+        let root = workspace();
+        write(
+            &root,
+            "policy/principles.toml",
+            &format!(
+                "[rule.no-marker]\nmessage = \"x\"\nregexp = 'MARK[E]R'\n\
+                 files.include = [\".\"]\nfiles.exclude = [{exclude}]\n"
+            ),
+        );
+        write(&root, "vendor/deep/a.txt", "MARKER\n");
+        write(&root, "src/b.txt", "MARKER\n");
+        if indexed {
+            repository(&root);
+            add(&root);
+        }
+        let output = scan(&root);
+        let text = stderr(&output);
+        assert_eq!(code(&output), 1, "{exclude} indexed={indexed}: {text}");
+        assert!(
+            text.contains("src/b.txt"),
+            "{exclude} indexed={indexed}: {text}"
+        );
+        assert!(
+            !text.contains("a.txt"),
+            "{exclude} indexed={indexed}: {text}"
+        );
+    }
+}
