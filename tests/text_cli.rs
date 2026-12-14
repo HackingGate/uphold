@@ -878,3 +878,21 @@ fn guard_text_with_a_directory_writes_a_file_per_run() {
         assert!(name.starts_with("uphold-guard-text-"), "{name}");
     }
 }
+
+#[test]
+fn redaction_withholds_a_command_literal_in_the_text_report_title() {
+    let root = workspace(
+        r#"
+        redact_matches = true
+        [rule.no-host]
+        message = "omit the hostname"
+        forbidden_literals_from = "printf example-needle"
+        files.include = ["."]
+    "#,
+    );
+    let output = scan_text(&root, b"example-needle\n", "/srv/example");
+    let text = stderr(&output);
+    assert_eq!(code(&output), 1, "{text}");
+    assert!(text.contains("line 1: [REDACTED_MATCH]"), "{text}");
+    assert!(!text.contains("example-needle"), "{text}");
+}

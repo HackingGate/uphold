@@ -26,6 +26,18 @@ pub(crate) struct Needle {
     pub withheld: bool,
 }
 
+impl Needle {
+    /// A bare command result is its own label, and a hostname segment is
+    /// embedded in its label. Only the rule id is independent of the value.
+    pub(crate) fn report_label(&self, rule: &str, redact_matches: bool) -> String {
+        if redact_matches {
+            rule.to_owned()
+        } else {
+            format!("{rule} ({})", self.label)
+        }
+    }
+}
+
 /// Names that are never a personal identity leak.
 ///
 /// A shared build account is not a person. `runner` is the account every GitHub

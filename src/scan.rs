@@ -724,7 +724,7 @@ impl<'a> Scan<'a> {
             .iter()
             .map(|needle| {
                 (
-                    format!("{} ({})", rule.id, needle.label),
+                    needle.report_label(&rule.id, self.redact()),
                     Query::literal(&needle.value, needle.word),
                 )
             })
@@ -742,7 +742,7 @@ impl<'a> Scan<'a> {
         }
 
         let mut failures = Vec::new();
-        for (index, (label, _)) in queries.into_iter().enumerate() {
+        for (index, ((label, _), needle)) in queries.into_iter().zip(needles).enumerate() {
             let Some(mut hits) = found.remove(&index) else {
                 continue;
             };
@@ -753,7 +753,7 @@ impl<'a> Scan<'a> {
                 failures.push(Failure::new(
                     label,
                     rule.message(),
-                    body_for(&hits, self.redact()),
+                    body_for(&hits, self.redact() || needle.withheld),
                 ));
             }
         }
@@ -1613,6 +1613,11 @@ impl<'a> Scan<'a> {
                 continue;
             }
             let malformed = |what: &str| {
+                let line = if self.redact() {
+                    "[REDACTED_MATCH]"
+                } else {
+                    line
+                };
                 Fatal::at(
                     &file,
                     format!(

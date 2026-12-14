@@ -952,7 +952,7 @@ pub(crate) fn failures_in(
         )?;
         let mut refused = false;
         for needle in needles {
-            let label = format!("{} ({})", rule.id, needle.label);
+            let label = needle.report_label(&rule.id, policy.redact_matches);
             let hits = asked(
                 ledger,
                 rule,
