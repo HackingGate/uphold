@@ -1587,6 +1587,7 @@ impl Rule {
 
         self.validate_prose(check)?;
         self.validate_literal()?;
+        self.validate_patterns()?;
         self.validate_selection_floor()?;
         self.validate_reach()?;
 
@@ -1911,6 +1912,36 @@ impl Rule {
              the pattern as a literal, one line at a time, so no match crosses a line. Drop \
              one of the two keys",
         )
+    }
+
+    /// The pattern checks' half of [`Rule::validate`]: each pattern is
+    /// compiled here, by the compiler the search uses.
+    ///
+    /// Compiled only when a file was searched, a pattern that cannot compile
+    /// passed every run while its rule selected nothing -- a glob nothing
+    /// matches yet, a directory not yet created -- and `rules --effective`
+    /// listed it as in effect. The day a matching file landed, every gate
+    /// exited 2 on a line nobody had changed.
+    fn validate_patterns(&self) -> Result<()> {
+        if let Some(pattern) = self.prose_regexp() {
+            crate::prose::compile(pattern, &self.id).map_err(|error| {
+                Fatal::new(format!(
+                    "{error}\n`prose_regexp` {pattern:?} does not compile"
+                ))
+            })?;
+        }
+        for (key, pattern) in [
+            ("regexp", self.regexp()),
+            ("require_regexp", self.require_regexp()),
+        ] {
+            if let Some(pattern) = pattern {
+                crate::engine::Query::from_files(pattern, self.files()).compiles(&format!(
+                    "rule {:?}: `{key}` {pattern:?} does not compile",
+                    self.id
+                ))?;
+            }
+        }
+        Ok(())
     }
 
     /// The `files.min_selected` half of [`Rule::validate`]: a floor needs a

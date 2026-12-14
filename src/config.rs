@@ -4560,6 +4560,31 @@ mod tests {
         assert!(text.contains("unwrapped span"), "{text}");
     }
 
+    /// A pattern that cannot compile is refused at load, whatever its rule
+    /// selects: compiled only when a file was searched, it passed every run
+    /// while the rule selected nothing.
+    #[test]
+    fn a_pattern_that_does_not_compile_is_refused_at_load() {
+        for (key, pattern) in [
+            ("regexp", "a(b"),
+            ("require_regexp", "[z"),
+            ("prose_regexp", "(?P<"),
+        ] {
+            let error = policy_from(&format!(
+                "[rule.shape]\nmessage = \"x\"\n{key} = '{pattern}'\nfiles.include = [\".\"]\nfiles.glob = [\"*.none\"]\n"
+            ))
+            .unwrap_err();
+            let text = error.to_string();
+            assert!(text.contains("does not compile"), "{key}: {text}");
+            assert!(text.contains(&format!("`{key}`")), "{key}: {text}");
+        }
+        // Literal under `fixed_strings`, the same text is no regex to compile.
+        policy_from(
+            "[rule.shape]\nmessage = \"x\"\nregexp = 'a(b'\nfiles.include = [\".\"]\nfiles.glob = [\"*.none\"]\nfiles.fixed_strings = true\n",
+        )
+        .unwrap();
+    }
+
     /// A literal is searched one line at a time, so `files.multiline` beside
     /// `files.fixed_strings = true` would be read by nothing.
     #[test]

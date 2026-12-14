@@ -102,6 +102,14 @@ impl Query {
         }
     }
 
+    /// Whether the pattern compiles as the search will compile it, with the
+    /// same literal, word and multiline settings. Asked at load, so a pattern
+    /// that cannot compile is refused there rather than the day its rule first
+    /// selects a file.
+    pub(crate) fn compiles(&self, label: &str) -> Result<()> {
+        self.matcher(label).map(|_| ())
+    }
+
     fn matcher(&self, label: &str) -> Result<grep_regex::RegexMatcher> {
         let pattern = if self.fixed_strings {
             regex::escape(&self.pattern)
