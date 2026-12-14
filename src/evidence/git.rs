@@ -126,6 +126,41 @@ fn as_recorded(message: &str, comment: &str) -> String {
         .join("\n")
 }
 
+/// The message without the staged diff `git commit -v` put below its scissors
+/// line.
+///
+/// Git drops that diff, so a word in it is no word of the message. But git
+/// cuts at the line only under `-v` or `--cleanup=scissors`, which the hook
+/// cannot see: under `--cleanup=whitespace -F` a typed scissors line and
+/// everything below it are recorded. So the cut is made only where what
+/// follows the line is the diff `-v` writes -- after its comment lines, a
+/// `diff --git` header or a `Submodule` summary line. Anything else below the
+/// line is read, because a guard that hides text git records reports a pass
+/// over it. The comment lines git writes there are localized, so they are
+/// skipped by the comment character, not matched by their words.
+pub(crate) fn without_commit_v_diff<'a>(message: &'a str, comment: &str) -> &'a str {
+    let scissors = format!("{comment} ------------------------ >8 ------------------------");
+    let mut offset = 0;
+    let mut lines = message.split_inclusive('\n');
+    while let Some(line) = lines.next() {
+        if line.trim_end_matches(['\n', '\r']) == scissors {
+            let diff_follows = lines
+                .by_ref()
+                .find(|below| !below.starts_with(comment))
+                .is_some_and(|below| {
+                    below.starts_with("diff --git ") || below.starts_with("Submodule ")
+                });
+            return if diff_follows {
+                message.get(..offset).unwrap_or(message)
+            } else {
+                message
+            };
+        }
+        offset += line.len();
+    }
+    message
+}
+
 /// The facts one message carries: its intent, and exactly one of the two
 /// authorship kinds. Both are read off the message as git records it.
 fn facts(raw: &str, comment: &str) -> Vec<Evidence> {
@@ -314,6 +349,34 @@ mod tests {
         assert!(!found[0].properties["body"].contains("drop_me"));
         assert_eq!(found[1].kind, Kind::HumanChange);
         assert_eq!(found[1].subject, "Tidy the module");
+    }
+
+    #[test]
+    fn the_commit_v_diff_is_cut_and_comment_lines_are_kept() {
+        let raw = "Fix it\r\n# a comment\r\n# ------------------------ >8 ------------------------\r\n\
+                   # Do not modify or remove the line above.\r\n\
+                   diff --git a/x b/x\n";
+        assert_eq!(without_commit_v_diff(raw, "#"), "Fix it\r\n# a comment\r\n");
+        let submodule = "Fix it\n# ------------------------ >8 ------------------------\n\
+                         Submodule sub 1234567..89abcde:\n";
+        assert_eq!(without_commit_v_diff(submodule, "#"), "Fix it\n");
+        // Only the exact line cuts: indented, it is content.
+        let indented = "Fix it\n  # ------------------------ >8 ------------------------\n\
+                        diff --git a/x b/x\n";
+        assert_eq!(without_commit_v_diff(indented, "#"), indented);
+        assert_eq!(without_commit_v_diff("Fix it\n", "#"), "Fix it\n");
+    }
+
+    /// A scissors line with no `-v` diff below it is text git records under
+    /// `--cleanup=whitespace`, so nothing is cut.
+    #[test]
+    fn a_typed_scissors_line_with_no_diff_below_cuts_nothing() {
+        let typed = "Fix it\n# ------------------------ >8 ------------------------\n\
+                     Generated with a tool\n";
+        assert_eq!(without_commit_v_diff(typed, "#"), typed);
+        let comments_only = "Fix it\n# ------------------------ >8 ------------------------\n\
+                             # Do not modify or remove the line above.\n";
+        assert_eq!(without_commit_v_diff(comments_only, "#"), comments_only);
     }
 
     #[test]

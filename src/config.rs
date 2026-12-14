@@ -4519,6 +4519,19 @@ mod tests {
         assert!(text.contains("unwrapped span"), "{text}");
     }
 
+    /// A literal is searched one line at a time, so `files.multiline` beside
+    /// `files.fixed_strings = true` would be read by nothing.
+    #[test]
+    fn multiline_beside_a_literal_is_refused() {
+        let error = policy_from(
+            "[rule.shape]\nmessage = \"x\"\nregexp = 'a'\nfiles.include = [\".\"]\nfiles.fixed_strings = true\nfiles.multiline = true\n",
+        )
+        .unwrap_err();
+        let text = error.to_string();
+        assert!(text.contains("files.multiline"), "{text}");
+        assert!(text.contains("fixed_strings"), "{text}");
+    }
+
     /// The seams a prose rule reaches, which is what `uphold check` reconciles
     /// a claim against. A rule declaring both tables runs at every seam both
     /// reach, and reading

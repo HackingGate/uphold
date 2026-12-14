@@ -51,6 +51,13 @@ pub(crate) fn message_text(request: &Request<'_>) -> Result<(PathBuf, String)> {
     // arrive here as replacement characters with NULs between them, and every
     // guard over it passed.
     let text = super::scope::read_message(&request.rule.id, &path)?;
+    // Under `git commit -v` the file carries the staged diff below a scissors
+    // line, and git records none of it. Read whole, a diff adding a marker or
+    // a private name to a fixture refused a message that never held one. Only
+    // that diff is cut: text below a scissors line git keeps is still read.
+    let comment = crate::evidence::git::comment_string(request.root)
+        .map_err(|reason| Fatal::new(format!("{}: {reason}", request.rule.id)))?;
+    let text = crate::evidence::git::without_commit_v_diff(&text, &comment).to_owned();
     Ok((path, text))
 }
 

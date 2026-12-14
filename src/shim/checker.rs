@@ -31,8 +31,12 @@ pub(super) fn pattern_refusal(rule: &Rule, subject: &Subject) -> Result<Option<S
 /// without the rule's message. Split from [`pattern_refusal`] for the hook,
 /// whose report carries the message as its own paragraph, the way `--text`
 /// prints it.
+///
+/// The query comes from the rule's `[rule.files]` by the constructor the scan
+/// uses, so `fixed_strings` and `word` mean the same here as over the tree. A
+/// `regexp` with `fixed_strings = true` was searched as a regex at this
+/// checkpoint: `$HOME/x` read its `$` as an anchor and refused nothing.
 pub(crate) fn pattern_finding(rule: &Rule, subject: &Subject) -> Result<Option<String>> {
-    let multiline = rule.files().multiline;
     if let Some(pattern) = rule.prose_regexp() {
         let matcher = crate::prose::compile(pattern, &rule.id)?;
         let Some(span) = crate::prose::of_text(&subject.value)
@@ -49,7 +53,7 @@ pub(crate) fn pattern_finding(rule: &Rule, subject: &Subject) -> Result<Option<S
     if let Some(pattern) = rule.require_regexp() {
         let hits = crate::engine::search_text(
             &subject.value,
-            &crate::engine::Query::regex(pattern, multiline),
+            &crate::engine::Query::from_files(pattern, rule.files()),
             &rule.id,
         )?;
         if hits.is_empty() {
@@ -73,7 +77,7 @@ pub(crate) fn pattern_finding(rule: &Rule, subject: &Subject) -> Result<Option<S
     };
     let hits = crate::engine::search_text(
         &subject.value,
-        &crate::engine::Query::regex(pattern, multiline),
+        &crate::engine::Query::from_files(pattern, rule.files()),
         &rule.id,
     )?;
     let Some(hit) = hits.first() else {
