@@ -15,7 +15,7 @@ costs = ["A policy language or configuration surface must be designed.", "Invali
 failure_when_overapplied = ["A universal policy engine becomes harder to understand than direct code.", "Configuration becomes an untyped programming language.", "Mechanism capabilities exceed what any safe policy should expose."]
 conflicts_with = ["make-illegal-states-unrepresentable"]
 related = ["unix-composability", "separation-of-concerns", "least-privilege", "parameterize-do-not-enumerate"]
-review_questions = ["Which behavior is stable capability and which is changeable rule?", "Who is authorized to change the policy?", "Can invalid policy be rejected before execution?"]
+review_questions = ["Which behavior is stable capability and which is changeable rule?", "Who is authorized to change the policy?", "Can invalid policy be rejected before execution?", "Does a shared mechanism, its defaults or its messages carry the value, name or example of the one consumer whose case prompted the change, which belongs in that consumer's policy?"]
 
 [enforcement]
 level = "review"

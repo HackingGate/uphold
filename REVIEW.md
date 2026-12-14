@@ -482,6 +482,7 @@ Implement stable mechanisms that provide capability, and express changeable poli
 - Which behavior is stable capability and which is changeable rule?
 - Who is authorized to change the policy?
 - Can invalid policy be rejected before execution?
+- Does a shared mechanism, its defaults or its messages carry the value, name or example of the one consumer whose case prompted the change, which belongs in that consumer's policy?
 
 ## Namespaced Identifiers
 Give a name that external tooling filters, routes, or subscribes on, such as a log subsystem, a bus name, a package or provider identifier, a namespace the publisher controls, written in the form the host's convention prescribes (its domain in reverse-DNS order where the convention has one, else its registered project name), and change it only through announced deprecation.
