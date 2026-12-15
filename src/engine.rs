@@ -7,7 +7,9 @@
 //! second engine that agreed with it in every case anyone tested would disagree
 //! somewhere nobody did.
 
-use grep_regex::RegexMatcherBuilder;
+use std::cell::OnceCell;
+
+use grep_regex::{RegexMatcher, RegexMatcherBuilder};
 use grep_searcher::sinks::Lossy;
 use grep_searcher::{BinaryDetection, SearcherBuilder};
 use regex::Regex;
@@ -40,22 +42,28 @@ pub(crate) struct Hit {
 }
 
 /// What to look for, and how ripgrep should be told to look for it.
+///
+/// The fields are private because the matcher is compiled from them once and
+/// kept: a field changed after the first search would be ignored.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Query {
-    pub pattern: String,
+    pattern: String,
     /// Match the pattern literally. Set for every needle a dynamic source
     /// produces, because a hostname or a home path is text, not a regex, and
     /// `.` inside one would otherwise match anything.
-    pub fixed_strings: bool,
+    fixed_strings: bool,
     /// Whole words only. Exists for needles short enough to sit inside
     /// unrelated words -- the hostname segment `arc` is a substring of
     /// `search`, so a plain literal search for it fires on ordinary prose.
     /// Needles that are MEANT to be found inside a larger token leave this
     /// off: a separator-less MAC has to keep matching inside an interface name
     /// like `wlx7c3d095094a9`, which is the spelling it leaks in.
-    pub word: bool,
+    word: bool,
     /// Match across line boundaries, with `.` covering newlines.
-    pub multiline: bool,
+    multiline: bool,
+    /// The compiled pattern, filled by the first search. A rule asks one query
+    /// of every file it selects, so compiling per search is compiling per file.
+    compiled: OnceCell<RegexMatcher>,
 }
 
 impl Query {
@@ -65,6 +73,7 @@ impl Query {
             fixed_strings: true,
             word,
             multiline: false,
+            compiled: OnceCell::new(),
         }
     }
 
@@ -74,6 +83,7 @@ impl Query {
             fixed_strings: false,
             word: false,
             multiline,
+            compiled: OnceCell::new(),
         }
     }
 
@@ -110,7 +120,22 @@ impl Query {
         self.matcher(label).map(|_| ())
     }
 
-    fn matcher(&self, label: &str) -> Result<grep_regex::RegexMatcher> {
+    /// The compiled pattern, built on the first call. A failure is not kept, so
+    /// each caller's error carries its own label.
+    ///
+    /// Borrowed rather than cloned: a clone starts with an empty match cache,
+    /// which every file would then fill again.
+    fn matcher(&self, label: &str) -> Result<&RegexMatcher> {
+        if let Some(matcher) = self.compiled.get() {
+            return Ok(matcher);
+        }
+        let matcher = self.build_matcher(label)?;
+        Ok(self.compiled.get_or_init(|| matcher))
+    }
+
+    fn build_matcher(&self, label: &str) -> Result<RegexMatcher> {
+        #[cfg(test)]
+        tests::COMPILES.with(|count| count.set(count.get() + 1));
         let pattern = if self.fixed_strings {
             regex::escape(&self.pattern)
         } else {
@@ -169,7 +194,7 @@ pub(crate) fn text_matches(text: &str, query: &Query, label: &str) -> Result<boo
     let mut searcher = query.searcher();
     let mut hit_found = false;
     let outcome = searcher.search_slice(
-        &matcher,
+        matcher,
         text.as_bytes(),
         Lossy(|_, _| {
             hit_found = true;
@@ -213,7 +238,7 @@ pub(crate) fn search_text(text: &str, query: &Query, label: &str) -> Result<Vec<
     let mut searcher = query.searcher();
     let mut hits = Vec::new();
     let outcome = searcher.search_slice(
-        &matcher,
+        matcher,
         text.as_bytes(),
         Lossy(|line_number, line| {
             hits.push(Hit {
@@ -232,7 +257,44 @@ pub(crate) fn search_text(text: &str, query: &Query, label: &str) -> Result<Vec<
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use super::*;
+
+    thread_local! {
+        /// Patterns compiled on this thread. A test asserts a difference, so
+        /// what else ran on the thread before it does not matter.
+        pub(super) static COMPILES: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// A rule asks one query of every file it selects, so a compile per search
+    /// is a compile per file. Every entry point that searches is asked here.
+    #[test]
+    fn one_query_searching_many_files_compiles_its_pattern_once() {
+        let query = Query::regex("nee[d]le", false);
+        let before = COMPILES.get();
+        for index in 0..50 {
+            let path = format!("file-{index}");
+            let hits = search_in(&path, "hay\nneedle\n", &query, "t").unwrap();
+            assert_eq!(hits.len(), 1, "{hits:?}");
+            assert_eq!(hits[0].path, path);
+            assert!(text_matches("needle\n", &query, "t").unwrap());
+            assert!(!text_matches("hay\n", &query, "t").unwrap());
+            assert_eq!(match_texts("needle", &query, "t").unwrap(), ["needle"]);
+        }
+        assert_eq!(COMPILES.get() - before, 1);
+    }
+
+    /// A pattern that does not compile is refused at every search, under the
+    /// label of the caller that asked.
+    #[test]
+    fn a_failed_compile_is_reported_under_each_callers_label() {
+        let query = Query::regex("(", false);
+        for label in ["first", "second"] {
+            let error = search_text("text\n", &query, label).unwrap_err();
+            assert!(error.to_string().starts_with(label), "{error}");
+        }
+    }
 
     #[test]
     fn a_literal_needle_is_not_read_as_a_regex() {
