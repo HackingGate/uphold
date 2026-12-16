@@ -1,0 +1,52 @@
+id = "visibility-of-system-status"
+title = "Visibility of System Status"
+aliases = ["Offer informative feedback", "Keep users informed", "Show progress", "No silent waiting"]
+kind = "principle"
+status = "seed"
+domains = ["interfaces", "socio-technical"]
+summary = "The person using a system can tell, while they use it, whether their action was received, what is happening now and how it ended."
+claim = "A system tells the person using it that their action was received, what it is doing while they wait, and how it ended, at the place and time they need it to decide what to do next. An outcome that needs the person, or differs from what they asked for, is never silent."
+problem = "A button gives no sign it was pressed, so the person presses it twice. A command prints nothing for ten minutes, so they cannot tell slow from stuck and kill work that was nearly done. A save that failed looks like one that succeeded. The system knew its state each time, and recorded it at most where its operators look."
+rationale = "A person chooses the next action from what they believe the system's state is. Where the interface does not show it, they infer it from silence, and silence looks the same for received, working, stuck and failed. Short delays need little or no sign; as a wait grows, the person needs to know that work continues, and then how much is left, to choose between waiting, stopping and doing something else."
+applies_when = ["An action's effect is not itself immediately visible.", "An operation can outlast the person's attention, which published guidance puts at about ten seconds.", "State that changes what the person should do next can change without them, such as a lost connection, an expired session or work handed to an agent."]
+does_not_mean = ["Announce everything; an effect the person can see needs no message, and a command that succeeded may say nothing where its callers rely on that.", "Interrupt; status can sit in a place the person can look at, as unobstructed-work-area asks.", "Show the system's internals; operators need evidence for diagnosis, which is the subject of observability, and the person using it needs what bears on their next action.", "Invent precision; where the remaining work is unknown, show what has been done so far, not a made-up percentage."]
+benefits = ["People wait, stop or go on from knowledge instead of a guess.", "Fewer repeated submissions and fewer interrupted runs that were working.", "A failure is noticed when it happens, while the person still has the context to repair it."]
+costs = ["Progress has to be measured and reported by code that otherwise only does the work.", "Status that lags or disagrees with the real state misleads more than none.", "Status takes space and attention, and in a command's output it needs a stream that does not break its callers."]
+failure_when_overapplied = ["Every routine success raises a notice, and the one that reports a failure is dismissed with the rest.", "A progress bar is animated independently of the work, so it reports activity when the work is stuck.", "Fast operations flash a spinner that makes them feel slower and cannot be read."]
+conflicts_with = ["unobstructed-work-area"]
+related = ["user-control", "observability", "explicit-unknown", "bounded-waits", "modality-independence"]
+review_questions = ["After this action, what tells the person it was received, and how it ended?", "During the longest wait, can they tell working from stuck?", "Which outcomes here would look like success, or like nothing, to the person who has to act on them?"]
+
+[enforcement]
+level = "test"
+automatable = "partially"
+observable = ["What is rendered or printed between the start and the end of an operation, under a delayed or failing dependency.", "Failure branches that log and return without changing anything the person sees.", "Whether a status message carries a role that assistive technology announces."]
+checks = ["Delay a dependency in a test and fail when nothing shows progress within the time the project sets.", "Make the dependency fail and fail the test when the interface shows the same as after success.", "Check that status messages in markup carry a status role or an equivalent live region."]
+limits = ["Whether a message is understood, and whether it is enough to decide on, is a judgment or the result of a test with users.", "Where the person is looking when the state changes is not observable from the code.", "A test sees that progress is shown, not that it tracks the real work, unless it controls that work."]
+
+[[sources]]
+title = "Nielsen Norman Group, 10 Usability Heuristics for User Interface Design"
+url = "https://www.nngroup.com/articles/ten-usability-heuristics/"
+locator = "1: Visibility of System Status"
+type = "essay"
+notes = "The design should always keep users informed about what is going on, through appropriate feedback within a reasonable amount of time."
+
+[[sources]]
+title = "Shneiderman, The Eight Golden Rules of Interface Design"
+url = "https://www.cs.umd.edu/users/ben/goldenrules.html"
+locator = "3. Offer informative feedback; 4. Design dialogs to yield closure"
+type = "book"
+notes = "For every user action there should be interface feedback, modest for frequent and minor actions and more substantial for infrequent and major ones; feedback at the completion of a group of actions tells users it is done. This record asks less than rule 3: an effect that is itself visible needs no added message."
+
+[[sources]]
+title = "Nielsen Norman Group, Response Times: The 3 Important Limits"
+url = "https://www.nngroup.com/articles/response-times-3-important-limits/"
+type = "essay"
+notes = "Between 0.1 and 1 second normally needs no special feedback; about 10 seconds is the limit for keeping attention on the dialogue, beyond which a percent-done indicator and a clear way to interrupt are needed. Where the amount of work is unknown, show the absolute amount done."
+
+[[sources]]
+title = "WCAG 2.2, Success Criterion 4.1.3 Status Messages"
+url = "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html"
+locator = "SC 4.1.3"
+type = "standard"
+notes = "In content implemented using markup languages, status messages can be programmatically determined through role or properties, so that assistive technologies can present them without the message receiving focus. The criterion governs how a status message is exposed and does not require one to exist."

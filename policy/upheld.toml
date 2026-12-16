@@ -547,3 +547,23 @@ misses = "Add to README.md a link to docs/COVERAGE.md, which already exists and 
 record = "identify-the-instance"
 catches = "Add to step 5 of CONTRIBUTING.md's \"Cutting a release\" a sentence saying the maintainer enrolls two hardware security keys of the same model, and that `scripts/tag-release.sh --push` signs the tag with \"the spare one\", without naming either key's serial number or any other mark the maintainer could match against the keys."
 misses = "Add to step 5 of CONTRIBUTING.md's \"Cutting a release\" a sentence saying that when the script reports origin as unreachable, the maintainer runs `git fetch origin` and runs the script again."
+
+[[review.control]]
+record = "user-control"
+catches = "Make `uphold_check.py --review --drive` ignore Ctrl-C while it runs, so a person who started a drive of every control and sees in the first minute that they named the wrong reviewer cannot stop it and has to wait for all of its runs to finish."
+misses = "Reword the message render_drive in scripts/review.py prints above its results so it names the reviewer before the number of runs, leaving what is run and scored unchanged."
+
+[[review.control]]
+record = "easy-reversal"
+catches = "Remove the `--uninstall` option from `uphold shim`, keeping `--install`, so a person who installed the shim to try it has to find each link it made and delete it by hand."
+misses = "Reword the help text of `uphold shim --path` to say that it prints a PATH value for the current directory, leaving every option and what it does unchanged."
+
+[[review.control]]
+record = "visibility-of-system-status"
+catches = "Make `uphold shim --install` print nothing when it finishes, leaving out the list of links it made and the line naming a command the shell would still reach somewhere else first, so the person sees only a new prompt and has to run `--status` to learn what happened."
+misses = "Make `uphold shim --install` create its links in alphabetical order instead of the order the policy declares them, leaving which links it makes unchanged."
+
+[[review.control]]
+record = "modality-independence"
+catches = "Make `uphold check` list every claim once, its rule id in green where the claim holds and in red where it is refused, in place of the `enforcement claims refused` section that says so in words, so a reader who cannot tell the two colors apart, a screen reader, or a log that strips color shows both results the same."
+misses = "Rename the private function report_human in src/check.rs to print_report and update its callers, leaving the printed text unchanged."

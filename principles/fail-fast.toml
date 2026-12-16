@@ -15,7 +15,7 @@ costs = ["Lower apparent availability.", "Callers must implement failure handlin
 failure_when_overapplied = ["A noncritical feature takes down the whole service.", "Validation duplicates across layers and disagrees.", "Transient problems trigger irreversible aborts."]
 conflicts_with = ["graceful-degradation", "idempotency", "robustness-principle"]
 related = ["make-illegal-states-unrepresentable", "observability", "explicit-unknown", "fail-safe-defaults"]
-review_questions = ["Is the failure detected at the boundary that owns the invariant?", "Would continuing preserve a truthful and safe contract?", "Does the error include enough evidence for recovery?"]
+review_questions = ["Is the failure detected at the boundary that owns the invariant?", "Would continuing preserve a truthful and safe contract?", "Does the error say what failed and, where it is known, what its reader can do next, with enough evidence for recovery?"]
 
 [enforcement]
 level = "test"
@@ -29,3 +29,17 @@ title = "Fail Fast"
 url = "https://www.martinfowler.com/ieeeSoftware/failFast.pdf"
 type = "essay"
 notes = "Jim Shore, in the IEEE Software design column: a system that fails fast fails immediately and visibly when a problem occurs, instead of continuing and failing in strange ways later, which puts the failure close to the original problem."
+
+[[sources]]
+title = "Nielsen Norman Group, 10 Usability Heuristics for User Interface Design"
+url = "https://www.nngroup.com/articles/ten-usability-heuristics/"
+locator = "9: Help Users Recognize, Diagnose, and Recover from Errors"
+type = "essay"
+notes = "For an error a person reads: plain language, a precise indication of the problem and a constructive suggestion for solving it."
+
+[[sources]]
+title = "WCAG 2.2, Success Criterion 3.3.3 Error Suggestion"
+url = "https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html"
+locator = "SC 3.3.3"
+type = "standard"
+notes = "When an input error is detected automatically and suggestions for correction are known, they are provided to the user, unless that would jeopardize the security or purpose of the content."

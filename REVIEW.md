@@ -161,6 +161,19 @@ A test's outcome depends only on the code under test and the inputs the test its
 - Does any test reach a network service or a path outside its own temporary directory, and is it kept out of the gate if so?
 - Where a test draws random inputs, is the seed recorded so a failure can be replayed?
 
+## Easy Reversal of Actions
+An action a person takes through an interface can be taken back by that person, from the place they took it and with about the effort it took, for as long as they are likely to notice the mistake. An action that cannot be taken back says so before it runs.
+
+**Applies when**
+- A person changes, moves, hides, sends or deletes something, and the system could keep what it needs to restore the earlier state.
+- An action is frequent or easily triggered by a slip, as with a key, a swipe or a bulk selection.
+- A command installs, enables or rewrites something the person may want to take back, including when an agent does it for them.
+
+**Ask**
+- How does the person take this action back, and is the way back where they took the action?
+- Is it available for as long as they need to notice the mistake?
+- What does reversing it leave behind, and does the interface say so?
+
 ## Economy of Mechanism
 A mechanism whose errors stay invisible in normal use must be small and simple enough to verify completely, because its flaws surface only under the attack or accident it exists to stop.
 
@@ -230,7 +243,7 @@ When continuing cannot satisfy the contract safely, detect the condition at the 
 **Ask**
 - Is the failure detected at the boundary that owns the invariant?
 - Would continuing preserve a truthful and safe contract?
-- Does the error include enough evidence for recovery?
+- Does the error say what failed and, where it is known, what its reader can do next, with enough evidence for recovery?
 
 ## Follow Published Standards
 A part whose behavior a published standard specifies should conform to that standard, cite it by number and version, and be tested against its examples or conformance suite, so that peers, tools, and reviewers can check it against a text other than the code.
@@ -483,6 +496,19 @@ Implement stable mechanisms that provide capability, and express changeable poli
 - Who is authorized to change the policy?
 - Can invalid policy be rejected before execution?
 - Does a shared mechanism, its defaults or its messages carry the value, name or example of the one consumer whose case prompted the change, which belongs in that consumer's policy?
+
+## Modality Independence
+Information an interface conveys does not depend on a single sense, and a function it offers does not depend on a single input method. Each is also available in a form that software can determine, as text with its name, role and state, and can be operated without a pointer, so that the person, their device or their assistive technology chooses the modality.
+
+**Applies when**
+- Meaning is carried by color, shape, position, sound, motion or an image.
+- A function is reached by hovering, dragging, a gesture, speech or precise pointing.
+- A custom control replaces one the platform provides with its name, role and state built in.
+
+**Ask**
+- If color, sound, position or the image were removed, what information here would be lost?
+- Can each function be reached and operated with a keyboard alone, or by another program?
+- Does each control expose its name, role and state to software?
 
 ## Namespaced Identifiers
 Give a name that external tooling filters, routes, or subscribes on, such as a log subsystem, a bus name, a package or provider identifier, a namespace the publisher controls, written in the form the host's convention prescribes (its domain in reverse-DNS order where the convention has one, else its registered project name), and change it only through announced deprecation.
@@ -803,6 +829,19 @@ Text that names a thing another party defines, such as a vendor's product or cre
 - Is any term here coined by the project, does any upstream already name the thing, and is the coined term defined where it is first used?
 - Where upstreams disagree, is the term the one used by the interface the reader will act in?
 
+## User Control
+Behavior a system starts or continues on its own, whether it moves the view, sets the pace or runs a long operation, yields to the person using it. They can stop it or take over while it runs, their input prevails over the automatic behavior at once, and it does not resume until they ask for it.
+
+**Applies when**
+- Something changes the view, focus, selection or pace without the person asking for that change, as when new output scrolls a transcript, a slide advances or a page refreshes.
+- An operation the person started, or one an agent runs for them, lasts long enough for them to change their mind.
+- The person's input and an automatic behavior act on the same thing, such as a scroll position, a text field or a running plan.
+
+**Ask**
+- What does this do without being asked, and how does the person stop it while it runs?
+- When the person's input disagrees with the automatic behavior, which one prevails, and does the next update override them again?
+- How does the automatic behavior resume, and is that the person's choice?
+
 ## Vendor-Neutral Interfaces
 Take a mechanism's input as a published format on a file or standard input, so that the caller chooses where it comes from; a provider's name appears only in an example or in the caller's configuration, never in a flag, a type, a source file or a check.
 
@@ -814,6 +853,19 @@ Take a mechanism's input as a published format on a file or standard input, so t
 - Does any flag, type or test name a vendor?
 - Could a second provider feed this input without a code change?
 - Which published format does the input follow?
+
+## Visibility of System Status
+A system tells the person using it that their action was received, what it is doing while they wait, and how it ended, at the place and time they need it to decide what to do next. An outcome that needs the person, or differs from what they asked for, is never silent.
+
+**Applies when**
+- An action's effect is not itself immediately visible.
+- An operation can outlast the person's attention, which published guidance puts at about ten seconds.
+- State that changes what the person should do next can change without them, such as a lost connection, an expired session or work handed to an agent.
+
+**Ask**
+- After this action, what tells the person it was received, and how it ended?
+- During the longest wait, can they tell working from stuck?
+- Which outcomes here would look like success, or like nothing, to the person who has to act on them?
 
 ## YAGNI
 A feature, option, mode, extension point or configuration key is added when a caller, a user or a filed requirement needs it now. One added because it may be needed later is left out, and the work that keeps the code easy to change, such as refactoring, tests and clear boundaries, is done instead, so the capability is cheap to add on the day it is needed.
