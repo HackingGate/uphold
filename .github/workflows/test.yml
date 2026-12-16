@@ -574,7 +574,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/consumer/policy
           ./uphold_check.py --init > /tmp/consumer/policy/upheld.toml
-          cp -r policy/principles.toml /tmp/consumer/policy/principles.toml
+          cp policy/principles.toml /tmp/consumer/policy/principles.toml
           cd /tmp/consumer && "$GITHUB_WORKSPACE/target/release/uphold" check
 
       - name: A declaration that cannot be read is not a pass
