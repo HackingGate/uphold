@@ -111,7 +111,7 @@ refuses_without_toolchain() {
     # reported with. Each runner words this differently and prek uses two
     # lines: pre-commit "Executable `go` not found"; prek "Failed to run `go
     # build ...`" then "No such file or directory"; env "'cargo': No such file".
-    tr '\n' ' ' < "$WORK/last.log" | grep -Eq -- "[\`'‘]$3[ \`'’].*(not found|No such file)" \
+    grep -Eq -- "[\`'‘]$3[ \`'’].*(not found|No such file)" < <(tr '\n' ' ' < "$WORK/last.log") \
         || { cat "$WORK/last.log"; fail "$2 failed without $3 but did not say $3 is missing"; }
     echo "ok: $2 fails when $3 is missing"
 }
