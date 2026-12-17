@@ -1,0 +1,52 @@
+id = "easy-reversal"
+title = "Easy Reversal of Actions"
+aliases = ["Undo", "Support undo and redo", "Permit easy reversal of actions", "Undo over confirm"]
+kind = "principle"
+status = "seed"
+domains = ["interfaces", "socio-technical", "ai-harness"]
+summary = "A person can take back what they did, from where they did it, with about the effort it took to do."
+claim = "An action a person takes through an interface can be taken back by that person, from the place they took it and with about the effort it took, for as long as they are likely to notice the mistake. An action that cannot be taken back says so before it runs."
+problem = "People press the wrong control, pick the wrong item or change their mind, and find that the interface offers a way in and no way out. An archive button has no unarchive, an installer has no uninstall, a bulk edit can be repaired only row by row. The usual answer, a confirmation before each action, does not help: a person who means to act confirms by habit, and the slip is noticed only after the answer."
+rationale = "Slips are certain over enough use, and most are noticed right after the effect appears, which is when an undo is available and a confirmation is already past. Cheap reversal also makes exploration safe, so people learn what an action does by trying it. Where undo is offered, routine actions need no prompt, and the prompts that remain keep their meaning."
+applies_when = ["A person changes, moves, hides, sends or deletes something, and the system could keep what it needs to restore the earlier state.", "An action is frequent or easily triggered by a slip, as with a key, a swipe or a bulk selection.", "A command installs, enables or rewrites something the person may want to take back, including when an agent does it for them."]
+does_not_mean = ["Every effect can be undone; a message that was read or a payment that settled cannot, and informed-consent covers asking first.", "Keep every past state forever; the period is chosen from when mistakes are noticed, and what is kept is disclosed.", "Replace backups or version history, which recover from failures nobody noticed at the time.", "Restore the appearance only; an undo that leaves a side effect in place says which one.", "Make engineering commitments cheap to revise; reversible-decisions covers that, and this record covers what a person does in an interface."]
+benefits = ["A slip costs one action to repair.", "People explore unfamiliar features instead of avoiding them.", "Confirmations can be kept for the few actions that cannot be reversed."]
+costs = ["The earlier state, or the inverse of each action, has to be stored and tested.", "Deleted data stays in the system until the period ends, which has to be reconciled with a promise that it is gone.", "In shared state, undoing one person's action after another has built on it needs a rule of its own."]
+failure_when_overapplied = ["An undo is offered for an effect that has already left the system, and the person believes it was taken back.", "Data a person asked to be erased is kept so that the erasure can be undone.", "An undo notice lasts a few seconds, so it counts as support without serving anyone who reads slowly or uses a screen reader."]
+conflicts_with = ["data-minimization"]
+related = ["user-control", "informed-consent", "reversible-decisions", "least-astonishment", "idempotency"]
+review_questions = ["How does the person take this action back, and is the way back where they took the action?", "Is it available for as long as they need to notice the mistake?", "What does reversing it leave behind, and does the interface say so?"]
+
+[enforcement]
+level = "test"
+automatable = "partially"
+observable = ["Commands and controls that change state, and whether each has a declared inverse.", "The state before an action and after the action and its reversal, in a behavior test.", "How long an undo stays available."]
+checks = ["Require each state-changing operation in a project's list to name its inverse or to be marked irreversible with the reason.", "In a property test, apply an action and its reversal to a generated state and fail when the result differs from the start.", "Fail when an operation marked irreversible is reachable without a disclosure before it runs."]
+limits = ["A tool cannot see an effect that left the system, such as a message someone read.", "How long people take to notice a mistake is learned from use, not from the code.", "Whether the way back is easy to find is a judgment, or the result of a test with users."]
+
+[[sources]]
+title = "Shneiderman, The Eight Golden Rules of Interface Design"
+url = "https://www.cs.umd.edu/users/ben/goldenrules.html"
+locator = "6. Permit easy reversal of actions"
+type = "book"
+notes = "As much as possible, actions should be reversible; knowing that errors can be undone relieves anxiety and encourages exploration. The unit may be a single action, a data-entry task or a complete group of actions."
+
+[[sources]]
+title = "Nielsen Norman Group, User Control and Freedom (Usability Heuristic #3)"
+url = "https://www.nngroup.com/articles/user-control-and-freedom/"
+locator = "Support Undo; Ensure Undo Is Discoverable"
+type = "essay"
+notes = "Users should be able to undo a change to the system's state easily, and the option should be visible where they expect it; an undo message that disappears after a few seconds requires users to know at once that they want it."
+
+[[sources]]
+title = "ISO 9241-110:2020, Ergonomics of human-system interaction, Part 110: Interaction principles"
+url = "https://www.iso.org/standard/75258.html"
+locator = "§4.1; §4.5, Example 1"
+type = "standard"
+notes = "Use error robustness: the system assists the user in avoiding errors, treats identifiable errors tolerantly and assists recovery. The example in §4.5 places undo under two principles: controllability when it is used to explore, and use error robustness when it corrects an error."
+
+[[sources]]
+title = "W3C Web Platform Design Principles, Design for user intent"
+url = "https://www.w3.org/TR/design-principles/#user-intent"
+type = "documentation"
+notes = "A W3C Group Note, not a Recommendation, written for designers of web APIs: ask for confirmation only in exceptional circumstances, and where a capability can be easily reverted, or causes only mild annoyance with no permanent harm, give users an option to stop it instead."

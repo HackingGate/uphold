@@ -59,6 +59,19 @@
       "path": "principles/information-hiding.toml"
     },
     {
+      "name": "Accessible by default",
+      "key": "accessible by default",
+      "tokens": [
+        "accessible",
+        "by",
+        "default"
+      ],
+      "field": "alias",
+      "id": "modality-independence",
+      "title": "Modality Independence",
+      "path": "principles/modality-independence.toml"
+    },
+    {
       "name": "Actionable signal",
       "key": "actionable signal",
       "tokens": [
@@ -157,6 +170,22 @@
       "id": "minimize-attack-surface",
       "title": "Minimize Attack Surface",
       "path": "principles/minimize-attack-surface.toml"
+    },
+    {
+      "name": "Automatic behavior yields to the person",
+      "key": "automatic behavior yields to the person",
+      "tokens": [
+        "automatic",
+        "behavior",
+        "yields",
+        "to",
+        "the",
+        "person"
+      ],
+      "field": "alias",
+      "id": "user-control",
+      "title": "User Control",
+      "path": "principles/user-control.toml"
     },
     {
       "name": "Axiomatic Design",
@@ -637,6 +666,17 @@
       "path": "principles/deterministic-tests.toml"
     },
     {
+      "name": "Controllability",
+      "key": "controllability",
+      "tokens": [
+        "controllability"
+      ],
+      "field": "alias",
+      "id": "user-control",
+      "title": "User Control",
+      "path": "principles/user-control.toml"
+    },
+    {
       "name": "Conway's Law",
       "key": "conway s law",
       "tokens": [
@@ -943,6 +983,20 @@
       "id": "separation-of-privilege",
       "title": "Separation of Privilege",
       "path": "principles/separation-of-privilege.toml"
+    },
+    {
+      "name": "Easy Reversal of Actions",
+      "key": "easy reversal of actions",
+      "tokens": [
+        "easy",
+        "reversal",
+        "of",
+        "actions"
+      ],
+      "field": "title",
+      "id": "easy-reversal",
+      "title": "Easy Reversal of Actions",
+      "path": "principles/easy-reversal.toml"
     },
     {
       "name": "Economy of Mechanism",
@@ -1541,6 +1595,33 @@
       "path": "principles/economy-of-mechanism.toml"
     },
     {
+      "name": "Keep users in control",
+      "key": "keep users in control",
+      "tokens": [
+        "keep",
+        "users",
+        "in",
+        "control"
+      ],
+      "field": "alias",
+      "id": "user-control",
+      "title": "User Control",
+      "path": "principles/user-control.toml"
+    },
+    {
+      "name": "Keep users informed",
+      "key": "keep users informed",
+      "tokens": [
+        "keep",
+        "users",
+        "informed"
+      ],
+      "field": "alias",
+      "id": "visibility-of-system-status",
+      "title": "Visibility of System Status",
+      "path": "principles/visibility-of-system-status.toml"
+    },
+    {
       "name": "Kerckhoffs's principle",
       "key": "kerckhoffs s principle",
       "tokens": [
@@ -1844,6 +1925,18 @@
       "id": "conways-law",
       "title": "Conway's Law",
       "path": "principles/conways-law.toml"
+    },
+    {
+      "name": "Modality Independence",
+      "key": "modality independence",
+      "tokens": [
+        "modality",
+        "independence"
+      ],
+      "field": "title",
+      "id": "modality-independence",
+      "title": "Modality Independence",
+      "path": "principles/modality-independence.toml"
     },
     {
       "name": "Name no vendor",
@@ -2187,6 +2280,35 @@
       "path": "principles/explicit-unknown.toml"
     },
     {
+      "name": "No silent waiting",
+      "key": "no silent waiting",
+      "tokens": [
+        "no",
+        "silent",
+        "waiting"
+      ],
+      "field": "alias",
+      "id": "visibility-of-system-status",
+      "title": "Visibility of System Status",
+      "path": "principles/visibility-of-system-status.toml"
+    },
+    {
+      "name": "No single sense or input device",
+      "key": "no single sense or input device",
+      "tokens": [
+        "no",
+        "single",
+        "sense",
+        "or",
+        "input",
+        "device"
+      ],
+      "field": "alias",
+      "id": "modality-independence",
+      "title": "Modality Independence",
+      "path": "principles/modality-independence.toml"
+    },
+    {
       "name": "No soft 404s",
       "key": "no soft 404s",
       "tokens": [
@@ -2227,6 +2349,20 @@
       "path": "principles/no-placeholder-pages.toml"
     },
     {
+      "name": "Not by color alone",
+      "key": "not by color alone",
+      "tokens": [
+        "not",
+        "by",
+        "color",
+        "alone"
+      ],
+      "field": "alias",
+      "id": "modality-independence",
+      "title": "Modality Independence",
+      "path": "principles/modality-independence.toml"
+    },
+    {
       "name": "Not Invented Here",
       "key": "not invented here",
       "tokens": [
@@ -2263,6 +2399,19 @@
       "id": "observe-the-rendered-interface",
       "title": "Observe the Rendered Interface",
       "path": "principles/observe-the-rendered-interface.toml"
+    },
+    {
+      "name": "Offer informative feedback",
+      "key": "offer informative feedback",
+      "tokens": [
+        "offer",
+        "informative",
+        "feedback"
+      ],
+      "field": "alias",
+      "id": "visibility-of-system-status",
+      "title": "Visibility of System Status",
+      "path": "principles/visibility-of-system-status.toml"
     },
     {
       "name": "Omit Needless Words",
@@ -2469,6 +2618,34 @@
       "id": "graceful-degradation",
       "title": "Graceful Degradation",
       "path": "principles/graceful-degradation.toml"
+    },
+    {
+      "name": "Perceivable and operable",
+      "key": "perceivable and operable",
+      "tokens": [
+        "perceivable",
+        "and",
+        "operable"
+      ],
+      "field": "alias",
+      "id": "modality-independence",
+      "title": "Modality Independence",
+      "path": "principles/modality-independence.toml"
+    },
+    {
+      "name": "Permit easy reversal of actions",
+      "key": "permit easy reversal of actions",
+      "tokens": [
+        "permit",
+        "easy",
+        "reversal",
+        "of",
+        "actions"
+      ],
+      "field": "alias",
+      "id": "easy-reversal",
+      "title": "Easy Reversal of Actions",
+      "path": "principles/easy-reversal.toml"
     },
     {
       "name": "Perverse incentive",
@@ -3087,6 +3264,18 @@
       "path": "principles/least-common-mechanism.toml"
     },
     {
+      "name": "Show progress",
+      "key": "show progress",
+      "tokens": [
+        "show",
+        "progress"
+      ],
+      "field": "alias",
+      "id": "visibility-of-system-status",
+      "title": "Visibility of System Status",
+      "path": "principles/visibility-of-system-status.toml"
+    },
+    {
       "name": "Show, then ask",
       "key": "show then ask",
       "tokens": [
@@ -3236,6 +3425,20 @@
       "id": "axiomatic-design",
       "title": "Axiomatic Design",
       "path": "principles/axiomatic-design.toml"
+    },
+    {
+      "name": "Support undo and redo",
+      "key": "support undo and redo",
+      "tokens": [
+        "support",
+        "undo",
+        "and",
+        "redo"
+      ],
+      "field": "alias",
+      "id": "easy-reversal",
+      "title": "Easy Reversal of Actions",
+      "path": "principles/easy-reversal.toml"
     },
     {
       "name": "System of Record",
@@ -3459,6 +3662,30 @@
       "path": "principles/make-illegal-states-unrepresentable.toml"
     },
     {
+      "name": "Undo",
+      "key": "undo",
+      "tokens": [
+        "undo"
+      ],
+      "field": "alias",
+      "id": "easy-reversal",
+      "title": "Easy Reversal of Actions",
+      "path": "principles/easy-reversal.toml"
+    },
+    {
+      "name": "Undo over confirm",
+      "key": "undo over confirm",
+      "tokens": [
+        "undo",
+        "over",
+        "confirm"
+      ],
+      "field": "alias",
+      "id": "easy-reversal",
+      "title": "Easy Reversal of Actions",
+      "path": "principles/easy-reversal.toml"
+    },
+    {
       "name": "Unix Composability",
       "key": "unix composability",
       "tokens": [
@@ -3565,6 +3792,44 @@
       "path": "principles/use-the-upstream-term.toml"
     },
     {
+      "name": "User autonomy",
+      "key": "user autonomy",
+      "tokens": [
+        "user",
+        "autonomy"
+      ],
+      "field": "alias",
+      "id": "user-control",
+      "title": "User Control",
+      "path": "principles/user-control.toml"
+    },
+    {
+      "name": "User Control",
+      "key": "user control",
+      "tokens": [
+        "user",
+        "control"
+      ],
+      "field": "title",
+      "id": "user-control",
+      "title": "User Control",
+      "path": "principles/user-control.toml"
+    },
+    {
+      "name": "User control and freedom",
+      "key": "user control and freedom",
+      "tokens": [
+        "user",
+        "control",
+        "and",
+        "freedom"
+      ],
+      "field": "alias",
+      "id": "user-control",
+      "title": "User Control",
+      "path": "principles/user-control.toml"
+    },
+    {
       "name": "Vendor-Neutral Interfaces",
       "key": "vendor neutral interfaces",
       "tokens": [
@@ -3576,6 +3841,20 @@
       "id": "vendor-neutral-interfaces",
       "title": "Vendor-Neutral Interfaces",
       "path": "principles/vendor-neutral-interfaces.toml"
+    },
+    {
+      "name": "Visibility of System Status",
+      "key": "visibility of system status",
+      "tokens": [
+        "visibility",
+        "of",
+        "system",
+        "status"
+      ],
+      "field": "title",
+      "id": "visibility-of-system-status",
+      "title": "Visibility of System Status",
+      "path": "principles/visibility-of-system-status.toml"
     },
     {
       "name": "Wait for the third instance",

@@ -13,7 +13,7 @@ does_not_mean = ["Never ask anything; a consequential, irreversible action still
 benefits = ["The content stays visible and keeps its input while the person works.", "Notices wait to be read instead of demanding a dismissal.", "Focus is never stolen, which also keeps keyboard and assistive-technology users in place."]
 costs = ["A notice the person does not look for may go unread.", "Non-overlapping status needs space the layout must reserve, or a log the person must know to open.", "An urgent condition has no loud channel short of a modal one."]
 failure_when_overapplied = ["A consequential action proceeds without asking, because asking would interrupt.", "An error is written to a log nobody reads and the person is left with a failure they cannot see.", "A screen is kept free of every indicator, so state the person needs to act on is not shown."]
-conflicts_with = ["informed-consent"]
+conflicts_with = ["informed-consent", "visibility-of-system-status"]
 related = ["psychological-acceptability", "least-astonishment", "host-owned-logs", "observability"]
 review_questions = ["Does anything overlap the work area while the person works in it?", "Does any overlay take focus or keystrokes from the content?", "Could this notice be a log entry or a non-overlapping indicator instead?"]
 

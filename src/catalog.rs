@@ -90,6 +90,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/deterministic-tests.toml"),
     ),
     (
+        "easy-reversal",
+        include_str!("../principles/easy-reversal.toml"),
+    ),
+    (
         "economy-of-mechanism",
         include_str!("../principles/economy-of-mechanism.toml"),
     ),
@@ -192,6 +196,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/minimize-attack-surface.toml"),
     ),
     (
+        "modality-independence",
+        include_str!("../principles/modality-independence.toml"),
+    ),
+    (
         "namespaced-identifiers",
         include_str!("../principles/namespaced-identifiers.toml"),
     ),
@@ -284,8 +292,16 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/use-the-upstream-term.toml"),
     ),
     (
+        "user-control",
+        include_str!("../principles/user-control.toml"),
+    ),
+    (
         "vendor-neutral-interfaces",
         include_str!("../principles/vendor-neutral-interfaces.toml"),
+    ),
+    (
+        "visibility-of-system-status",
+        include_str!("../principles/visibility-of-system-status.toml"),
     ),
     (
         "you-arent-gonna-need-it",

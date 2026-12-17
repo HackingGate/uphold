@@ -1,0 +1,68 @@
+id = "user-control"
+title = "User Control"
+aliases = ["Controllability", "User autonomy", "Keep users in control", "User control and freedom", "Automatic behavior yields to the person"]
+kind = "principle"
+status = "seed"
+domains = ["interfaces", "socio-technical", "ai-harness"]
+summary = "What a system does on its own initiative yields to the person using it: they can stop it or take over at any time, and it stays stopped until they ask for it again."
+claim = "Behavior a system starts or continues on its own, whether it moves the view, sets the pace or runs a long operation, yields to the person using it. They can stop it or take over while it runs, their input prevails over the automatic behavior at once, and it does not resume until they ask for it."
+problem = "A system acts on an assumption about what the person wants now and keeps acting after the person has shown otherwise. A live transcript scrolls to its newest line each time one arrives, so a person who scrolled up to read an earlier passage is pulled away from it again and again. A carousel advances mid-sentence, and an agent or a batch job runs on with no way to stop it short of killing the process."
+rationale = "The system cannot see what the person is reading or why they changed course; their input is the best evidence of it. Automation that overrides that input repeats its wrong guess on every update, and the person spends their effort fighting the interface. Automation that yields keeps its benefit for those who want it, and costs the others one action."
+applies_when = ["Something changes the view, focus, selection or pace without the person asking for that change, as when new output scrolls a transcript, a slide advances or a page refreshes.", "An operation the person started, or one an agent runs for them, lasts long enough for them to change their mind.", "The person's input and an automatic behavior act on the same thing, such as a scroll position, a text field or a running plan."]
+does_not_mean = ["Remove automation or turn it off by default; a transcript may follow new output while the person is at its end.", "Let a person switch off a protection that guards others or themselves, such as an access check, a lockout or a safety interlock.", "Add a setting for every behavior; a direct action can be the control, such as scrolling away to stop following and scrolling back to the end to resume.", "Promise that stopping undoes what was already done; what a stopped operation leaves behind is stated, and reversing it is the subject of easy-reversal.", "Pause what cannot be paused, such as a live event; the person can still hold or leave their view of it."]
+benefits = ["A person can read, think and act at their own pace.", "People who read slowly, use a screen reader or a magnifier, or are distracted by movement can use the same interface.", "A wrong automatic action ends when the person notices it, not when it finishes."]
+costs = ["Automatic behavior needs a state for who is in control, and a visible way back to it.", "Every long operation needs a cancellation path that leaves consistent state, and that path has to be tested.", "A person who took over and forgot may miss new content, so the interface has to show that there is some."]
+failure_when_overapplied = ["Every automatic convenience becomes a switch, and the person configures the system instead of using it.", "A stray touch counts as taking over, so a helpful behavior stops for no reason the person can see.", "An operation that must complete, such as a firmware write, offers a stop that leaves the device unusable."]
+conflicts_with = []
+related = ["easy-reversal", "visibility-of-system-status", "unobstructed-work-area", "informed-consent", "least-astonishment", "bounded-waits", "modality-independence"]
+review_questions = ["What does this do without being asked, and how does the person stop it while it runs?", "When the person's input disagrees with the automatic behavior, which one prevails, and does the next update override them again?", "How does the automatic behavior resume, and is that the person's choice?"]
+
+[enforcement]
+level = "test"
+automatable = "partially"
+rung = ["syntax"]
+observable = ["Calls that move the scroll position, the focus or the selection from a handler for new data or a timer.", "Whether the scroll position holds when content arrives after the person scrolled away, in a behavior test.", "Long-running calls that accept no cancellation signal, and signal handlers that discard an interrupt."]
+checks = ["In a behavior test, scroll away from the end of a live view, append content, and fail when the scroll position moved; then return to the end and assert that following resumes.", "Start a long operation in a test, cancel it, and fail when it runs to completion or leaves partial state it does not report.", "Flag a scroll or focus call reached from a data or timer handler that tests no condition about where the person is, and accept a waiver that names the request it serves."]
+limits = ["Whether the person asked for a change is not in the code where the change is made through several layers.", "Whether an automatic behavior is essential to the activity is a judgment.", "Whether people find the control, and understand that they have taken over, is seen only by watching them use it."]
+
+[[sources]]
+title = "ISO 9241-110:2020, Ergonomics of human-system interaction, Part 110: Interaction principles"
+url = "https://www.iso.org/standard/75258.html"
+locator = "§4.1; Table 1, Controllability"
+type = "standard"
+notes = "Controllability: the interactive system allows the user to maintain control of the user interface and the interactions, including the speed and sequence and individualization of the interaction. Table 1 gives its categories as interruption by the user, flexibility and individualization; this record covers the first and leaves individualization out."
+
+[[sources]]
+title = "Shneiderman, The Eight Golden Rules of Interface Design"
+url = "https://www.cs.umd.edu/users/ben/goldenrules.html"
+locator = "7. Keep users in control"
+type = "book"
+notes = "From Designing the User Interface, sixth edition, section 3.3.4: experienced users want the sense that they are in charge of the interface and that it responds to their actions, and they do not want surprises."
+
+[[sources]]
+title = "Nielsen Norman Group, 10 Usability Heuristics for User Interface Design"
+url = "https://www.nngroup.com/articles/ten-usability-heuristics/"
+locator = "3: User Control and Freedom"
+type = "essay"
+notes = "Users need a clearly marked emergency exit to leave an unwanted action without an extended process. The heuristic also asks for undo and redo, which easy-reversal covers."
+
+[[sources]]
+title = "WCAG 2.2, Success Criterion 2.2.2 Pause, Stop, Hide"
+url = "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html"
+locator = "SC 2.2.2"
+type = "standard"
+notes = "Moving, blinking or scrolling information that starts automatically, lasts more than five seconds and is shown in parallel with other content, and auto-updating information shown the same way, has a mechanism to pause, stop or hide it unless it is essential to the activity. It does not speak of a transcript pulling a reader back to its end; that case is this record's application of it."
+
+[[sources]]
+title = "WCAG 2.2, Success Criterion 3.2.5 Change on Request"
+url = "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html"
+locator = "SC 3.2.5"
+type = "standard"
+notes = "A level AAA criterion: changes of context, which WCAG defines to include changes of viewport and focus that can disorient a user when made without their awareness, are initiated only by user request, or a mechanism is available to turn them off. WCAG's viewport is the object content is presented in, so scrolling within one is not plainly a change of context; the criterion is cited for the principle of change on request."
+
+[[sources]]
+title = "MUI X, Chat: Scrolling"
+url = "https://mui.com/x/react-chat/behavior/scrolling/"
+locator = "Auto-scrolling; Scroll-to-bottom affordance"
+type = "documentation"
+notes = "One shipped form of the transcript case: the list follows streaming content, following pauses once the user has scrolled more than a buffer away from the bottom and resumes when they scroll back within it, and a button returns to the latest message."

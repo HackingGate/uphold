@@ -1,0 +1,65 @@
+id = "modality-independence"
+title = "Modality Independence"
+aliases = ["Perceivable and operable", "Accessible by default", "No single sense or input device", "Not by color alone"]
+kind = "principle"
+status = "seed"
+domains = ["interfaces", "socio-technical"]
+summary = "No information depends on one sense, and no function on one way of giving input; each is also available in a form that software can present or operate another way."
+claim = "Information an interface conveys does not depend on a single sense, and a function it offers does not depend on a single input method. Each is also available in a form that software can determine, as text with its name, role and state, and can be operated without a pointer, so that the person, their device or their assistive technology chooses the modality."
+problem = "An interface is built and tested with the senses, hands and devices its authors have. State is shown by color alone, an icon has no name, an action exists only on hover or by dragging. Someone who is blind, cannot tell the colors apart or cannot use a mouse is shut out, and so are a person in bright sunlight, a script reading the output, and a terminal that strips color."
+rationale = "Authors cannot list every ability, device and situation, so a second hand-made version for each one fails. Text and a programmatically exposed structure can be turned into speech, braille, large print or a search result, and an action reachable by discrete commands can be driven by a keyboard, a switch or a voice. Providing that one form lets software do the conversions the authors did not foresee."
+applies_when = ["Meaning is carried by color, shape, position, sound, motion or an image.", "A function is reached by hovering, dragging, a gesture, speech or precise pointing.", "A custom control replaces one the platform provides with its name, role and state built in."]
+does_not_mean = ["Remove color, sound, images or gestures; they stay, and stop being the only way.", "Every modality gets a hand-made version; one form that software can determine serves many.", "An automated pass proves access; tools find part of the failures, and people who use assistive technology find others.", "Meet this and the product conforms to WCAG; conformance is claimed against the standard's own criteria, which cover much more.", "A function whose purpose is the modality itself, such as freehand drawing or a hearing test, must offer it in another."]
+benefits = ["People with different abilities use the same product, not a separate one.", "The interface works with devices and in situations nobody tested.", "Tests, scripts and agents can read and operate it through the same exposed structure."]
+costs = ["Text alternatives, focus order and keyboard paths are work to write and keep true as the interface changes.", "Custom controls must reimplement what platform controls expose.", "Some rich interactions need an equivalent designed for them, not only a label."]
+failure_when_overapplied = ["Every decorative image is described, and the useful text is lost among the descriptions.", "Roles and labels are added to elements that already had correct ones, and assistive technology announces something false.", "A separate text-only version is offered as the equivalent and falls behind the main one."]
+conflicts_with = []
+related = ["follow-published-standards", "observe-the-rendered-interface", "visibility-of-system-status", "user-control", "unix-composability"]
+review_questions = ["If color, sound, position or the image were removed, what information here would be lost?", "Can each function be reached and operated with a keyboard alone, or by another program?", "Does each control expose its name, role and state to software?"]
+
+[enforcement]
+level = "test"
+automatable = "partially"
+rung = ["syntax", "semantic"]
+observable = ["Images and controls with no accessible name, and custom controls with no role.", "Pointer handlers on elements that take no focus and no key.", "The accessibility tree of a rendered page, and what can be reached by keyboard in it."]
+checks = ["Run an accessibility linter over the markup and an accessibility engine over the rendered page.", "Complete the product's main tasks by keyboard in an end-to-end test that finds controls by role and name.", "Render output with color removed and fail when two different states read the same."]
+limits = ["A tool sees that a text alternative exists, not that it says what the image says.", "Whether the meaning carried by color or position is also carried elsewhere is often a judgment.", "Whether a person using assistive technology can complete the task is seen only when they try it."]
+
+[[sources]]
+title = "User Agent Accessibility Guidelines (UAAG) 2.0"
+url = "https://www.w3.org/TR/UAAG20/"
+locator = "Note: Modality Independence"
+type = "documentation"
+notes = "Uses the term. A W3C Working Group Note that left the Recommendation track, so it is cited for the idea and not as a requirement: users may use one or more input methods, including keyboard, mouse, speech, touch and gesture, and each should be free to use whatever works best. The note speaks of input; this record applies the same idea to output, which WCAG's Perceivable principle covers."
+
+[[sources]]
+title = "WCAG 2.2, Success Criterion 1.4.1 Use of Color"
+url = "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html"
+locator = "SC 1.4.1"
+type = "standard"
+notes = "Color is not the only visual means of conveying information, indicating an action, prompting a response or distinguishing a visual element."
+
+[[sources]]
+title = "WCAG 2.2, Success Criterion 2.1.1 Keyboard"
+url = "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"
+locator = "SC 2.1.1"
+type = "standard"
+notes = "All functionality is operable through a keyboard interface without specific timings for individual keystrokes, except where the function depends on the path of the user's movement and not just the endpoints; other input methods are not discouraged."
+
+[[sources]]
+title = "WCAG 2.2, Success Criterion 4.1.2 Name, Role, Value"
+url = "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"
+locator = "SC 4.1.2"
+type = "standard"
+notes = "For all user interface components the name and role can be programmatically determined, and changes to states, properties and values are available to user agents, including assistive technologies. Standard HTML controls used to specification already meet it."
+
+[[sources]]
+title = "W3C Web Platform Design Principles, Content should be accessible and widely usable by default"
+url = "https://www.w3.org/TR/design-principles/#accessible-by-default"
+type = "documentation"
+notes = "A W3C Group Note for designers of web features: an inattentive developer should by default produce content that the widest possible set of users can interact with, whether or not they have the devices, software or abilities it was tested against."
+
+[[tools]]
+name = "axe-core"
+url = "https://github.com/dequelabs/axe-core"
+notes = "An accessibility engine that checks rendered HTML, one way to observe missing names, roles and states."
