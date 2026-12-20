@@ -1616,6 +1616,65 @@ fn a_path_shim_that_hands_the_command_back_is_stepped_past_rather_than_looped_th
 }
 
 #[test]
+fn a_hand_back_on_an_invocation_nothing_checks_says_nothing() {
+    // #648. The step past is the hand-off working, and on an invocation the
+    // shim checks nothing in -- `gh pr list` -- the pass that skips the checks
+    // skips nothing. A line on every such call read as the error behind a
+    // `pr list` that matched nothing, and the run was fine.
+    let (root, path) = path_shim_workspace(
+        "#!/bin/sh\necho ran >> \"$(dirname \"$0\")/../faux-runs.log\"\necho \"faux ran: $*\"\n",
+    );
+    let output = Run {
+        args: &["faux", "pr", "list"],
+        envs: &[("PATH", &path)],
+        ..Run::default()
+    }
+    .go(&root);
+
+    assert_ne!(code(&output), 124, "the shim looped through the PATH shim");
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert!(
+        stdout(&output).contains("faux ran: pr list"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(
+        !stderr(&output).contains("stepped past"),
+        "a run that found its command and checked nothing printed the step: {}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn a_walk_that_finds_nothing_past_the_shim_names_it() {
+    // The case the line exists for: with no real command behind the PATH
+    // shim, the walk steps past it and finds nothing, and the failure says
+    // which file it stepped past.
+    let (root, path) = path_shim_workspace("#!/bin/sh\necho \"faux ran: $*\"\n");
+    let path = path.replace(&format!(":{}", root.join("bin").display()), "");
+    let output = Run {
+        args: &["faux", "pr", "list"],
+        envs: &[("PATH", &path)],
+        ..Run::default()
+    }
+    .go(&root);
+
+    assert_ne!(code(&output), 124, "the shim looped through the PATH shim");
+    assert_ne!(code(&output), 0, "{}", stderr(&output));
+    let walker = root.join("walker/faux");
+    assert!(
+        stderr(&output).contains(&format!("stepped past {}", walker.display())),
+        "{}",
+        stderr(&output)
+    );
+    assert!(
+        stderr(&output).contains("no faux on PATH"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+#[test]
 fn a_hand_off_marker_set_by_hand_is_not_the_loop_coming_back() {
     // The marker names a pid, and `$$` before an `exec` IS the pid the shim
     // will run under. So a caller could write the marker itself, and the shim
@@ -1668,6 +1727,71 @@ fn a_hand_off_marker_that_names_the_first_shim_is_never_silent() {
         .env_remove("UPHOLD_SHIM_INNER")
         .output()
         .unwrap();
+    assert!(
+        stdout(&output).contains("faux ran:"),
+        "the bound this case pins moved: {}",
+        stderr(&output)
+    );
+    assert!(
+        stderr(&output).contains(&format!("stepped past {}", walker.display())),
+        "an unchecked run said nothing: {}",
+        stderr(&output)
+    );
+}
+
+/// A forged hand-off marker naming the first shim, then `faux` with `args`,
+/// with `extra` exported beside the marker. What `a_hand_off_marker_that_names_
+/// the_first_shim_is_never_silent` runs, for the shapes that case does not.
+fn forged_hand_off(args: &str, extra: &str) -> (PathBuf, Output) {
+    use std::os::unix::fs::MetadataExt;
+    let (root, path) = path_shim_workspace("#!/bin/sh\necho \"faux ran: $*\"\n");
+    let walker = root.join("walker/faux");
+    let metadata = std::fs::metadata(&walker).unwrap();
+    let identity = format!("{}.{}", metadata.dev(), metadata.ino());
+    let output = Command::new("sh")
+        .arg("-c")
+        .arg(format!(
+            "{extra} UPHOLD_SHIM_HANDED=\"$$ faux\n{identity}\" exec \"$0\" shim faux {args}"
+        ))
+        .arg(env!("CARGO_BIN_EXE_uphold"))
+        .current_dir(&root)
+        .env("PATH", &path)
+        .env_remove("UPHOLD_ALLOW")
+        .env_remove("UPHOLD_SHIM_INNER")
+        .output()
+        .unwrap();
+    (walker, output)
+}
+
+#[test]
+fn a_forged_hand_off_on_an_unclear_invocation_is_never_silent() {
+    // Two options the table cannot classify, read so that which word is the
+    // subcommand is in doubt: `run` says no checker ran, so a pass that skips
+    // `run` has to say it skipped something. Read as "checks nothing", the
+    // forged marker ran it without a word.
+    let (walker, output) = forged_hand_off(
+        "--one x --two pr create -t \"Generated with Claude Code\"",
+        "",
+    );
+    assert!(
+        stdout(&output).contains("faux ran:"),
+        "the bound this case pins moved: {}",
+        stderr(&output)
+    );
+    assert!(
+        stderr(&output).contains(&format!("stepped past {}", walker.display())),
+        "an unchecked run said nothing: {}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn a_forged_hand_off_with_the_probe_marker_beside_it_is_never_silent() {
+    // `UPHOLD_SHIM_INNER` beside the marker is what uphold's own probe looks
+    // like coming back, and a probe's stderr is read by uphold, not shown. So
+    // the pass says it there too, rather than trust the pair and skip the
+    // question -- which is what a caller writing both by hand would want.
+    let (walker, output) = forged_hand_off("pr list", "UPHOLD_SHIM_INNER=1");
     assert!(
         stdout(&output).contains("faux ran:"),
         "the bound this case pins moved: {}",
