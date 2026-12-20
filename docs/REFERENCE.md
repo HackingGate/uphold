@@ -3454,16 +3454,22 @@ that command to. An exec keeps the pid, so the shim, the foreign shim and the
 shim again are one process, and a `gh` that arrives carrying its own pid under
 its own name is the hand-off having come back around: it is not checked a
 second time — the editor variable this process installed would now name itself
-— and the walk it makes steps past every file the marker lists, printing one
-line on stderr with the path it stepped past, so the extra hop is not read as a
-slow gate. The marker is believed only where that walk meets a file it lists
+— and the walk it makes steps past every file the marker lists. Where the
+invocation is one the shim checks (`gh pr create` with a body), that pass prints
+one line on stderr with the path it stepped past, since it runs the command
+without checking it again. Where the shim checks nothing in it (`gh pr list`),
+the step prints nothing: a line on every such call read as the error behind a
+run that printed nothing else. A walk that steps past a file and then finds no
+command prints the path either way, because that line explains the failure.
+The marker is believed only where that walk meets a file it lists
 before any other candidate: `$$` before an `exec` is the pid the shim will run
 under, so a caller can write the marker, and one that lists nothing the walk
 steps past is judged like any other invocation. What the marker proves is
 bounded by who can write an environment: a caller that also lists the identity
 of the file the walk meets first (`stat` gives it) is believed, and the command
-runs unchecked -- but never silently, because stepping past that file prints
-its path on stderr every time. Nothing a PATH shim reads can do better against
+runs unchecked -- but never silently where the shim would have checked it,
+because stepping past that file on such an invocation prints its path on
+stderr every time. Nothing a PATH shim reads can do better against
 a caller running as the same user, which can as well run the real binary by
 its absolute path. A hook that the real command
 runs, which runs `gh` again, is a fork

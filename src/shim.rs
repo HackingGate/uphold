@@ -5872,7 +5872,14 @@ fn identity_of_token(token: &str) -> Option<Identity> {
 /// says this process is further inside itself than any real chain reaches, the
 /// loop is named and nothing runs, because a probe that got that far is not
 /// answering a question.
-pub(crate) fn inner_passthrough(name: &str, argv: &[OsString]) -> Result<Option<Exit>> {
+///
+/// `checked` answers whether the shim would check this invocation at all, and
+/// is asked only of a hand-off that came back. See below for why.
+pub(crate) fn inner_passthrough(
+    name: &str,
+    argv: &[OsString],
+    checked: impl FnOnce(Aliases) -> bool,
+) -> Result<Option<Exit>> {
     // uphold's own probe, or its own hand-off coming back: not the operator's
     // invocation, so it writes no record of its own.
     //
@@ -5881,10 +5888,35 @@ pub(crate) fn inner_passthrough(name: &str, argv: &[OsString]) -> Result<Option<
     // so a caller can write the marker; one that lists nothing the walk meets
     // first was not written by a hand-off, and is judged like any invocation.
     // A caller that lists that file's identity too is believed, and that is
-    // the bound: the step past prints the file's path every time, so the run
-    // is announced rather than silent, and a caller able to write all of this
+    // the bound: where the invocation is one the shim checks, the step past
+    // prints the file's path every time, so a run that publishes unchecked is
+    // announced rather than silent, and a caller able to write all of this
     // could as well run the real binary by its absolute path.
-    if handed_back(name).is_some_and(|tried| steps_past(name, &tried)) {
+    //
+    // Where the shim would check nothing -- `gh pr list` -- this pass skips
+    // nothing, and the line says nothing a reader needs. Printed on every such
+    // call, it read as the error behind a run that printed nothing else, and
+    // the run was fine. A `checked` that cannot tell answers yes.
+    //
+    // Aliases are expanded unless this is uphold's own probe coming back. The
+    // expansion is itself a probe, and a probe walks the same PATH, so one
+    // that came back and expanded again would probe again, each through the
+    // same foreign shim. A probe's argv is uphold's own `alias list`, which
+    // the table reads as typed.
+    if let Some(shim) = handed_back(name).and_then(|tried| steps_past(name, &tried)) {
+        let aliases = if inner_depth().is_some() {
+            Aliases::Unread
+        } else {
+            Aliases::Expanded
+        };
+        if checked(aliases) {
+            eprintln!(
+                "uphold shim: the PATH walk for {name} stepped past {}, a shim that handed \
+                 {name} back to this one. This pass runs {name} without checking it again: the \
+                 pass that handed it off is the one that checked it",
+                shim.display()
+            );
+        }
         return exec_through(name, argv, &mut Record::unrequested()).map(Some);
     }
     let Some(depth) = inner_depth() else {
@@ -6112,20 +6144,48 @@ pub(crate) fn run_without_policy(
     let Some(policy) = without_policy(root, name)? else {
         return exec_through(name, argv, record);
     };
+    if !checks(root, &policy, name, argv, Aliases::Unread)? {
+        return exec_through(name, argv, record);
+    }
+    run(root, &policy, name, argv, Invoked::AsTheCommand, record)
+}
+
+/// Whether [`checks`] reads the aliases the command expands.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Aliases {
+    /// Expanded, as [`run`] expands them: a process where no table entry
+    /// names the verb.
+    Expanded,
+    /// Left as typed, as [`run_without_policy`] leaves them.
+    Unread,
+}
+
+/// Whether `policy` checks this invocation of `name` at all: a `[[shim]]`
+/// for the command whose table names the verb and finds a body in it. The
+/// question [`run`] asks before it collects anything, and the only door to the
+/// checks it runs, so an answer of no is a run that judges nothing.
+pub(crate) fn checks(
+    root: &Path,
+    policy: &Policy,
+    name: &str,
+    argv: &[OsString],
+    aliases: Aliases,
+) -> Result<bool> {
+    // The last, as `run` keys its table: a later `[[shim]]` for one command
+    // replaces an earlier one there.
+    let Some(shim) = policy.shims.iter().rfind(|shim| shim.command == name) else {
+        return Ok(false);
+    };
     let words: Vec<String> = argv
         .iter()
         .map(|argument| argument.to_string_lossy().into_owned())
         .collect();
-    let publishes = policy.shims.iter().any(|shim| {
-        let words = shim.canonical(&words);
-        shim.command == name
-            && matches!(shim.reading(&words), Reading::Named)
-            && shim.carries_a_body(&words)
-    });
-    if !publishes {
-        return exec_through(name, argv, record);
-    }
-    run(root, &policy, name, argv, Invoked::AsTheCommand, record)
+    let words = shim.canonical(&words);
+    let words = match aliases {
+        Aliases::Expanded => shim.expand_aliases(root, words)?,
+        Aliases::Unread => words,
+    };
+    Ok(matches!(shim.reading(&words), Reading::Named) && shim.carries_a_body(&words))
 }
 
 /// The real command, found by walking PATH past ourselves.
@@ -6139,7 +6199,7 @@ pub(crate) fn run_without_policy(
 /// Past ourselves, past any other uphold, and past whatever this process
 /// already handed the command to: a file that took the hand-off and exec'd its
 /// way back here is a shim of somebody else's, and the walk that returned it
-/// once says so and does not return it again. See `HANDED`.
+/// once does not return it again. See `HANDED`.
 fn real_command(name: &str, own: Option<&Path>) -> Option<PathBuf> {
     real_command_in(&std::env::var_os("PATH")?, name, own)
 }
@@ -6147,9 +6207,17 @@ fn real_command(name: &str, own: Option<&Path>) -> Option<PathBuf> {
 /// `real_command` over a given PATH. A file that cannot run is passed over, as
 /// `execvp` and a shell pass it over: taking it would exec nothing and fail
 /// with "Permission denied" where the command a later directory holds works.
+///
+/// A shim stepped past is said on stderr only where the walk then finds
+/// nothing, because that is the run the line explains. Where it goes on to
+/// find the command, the step is the hand-off working as designed, and a line
+/// printed on every `gh` call read as the error behind whatever the call did
+/// not print. The pass that skips the checks says so itself, where it skips
+/// one that matters: see `inner_passthrough`.
 fn real_command_in(path: &OsStr, name: &str, own: Option<&Path>) -> Option<PathBuf> {
     let ourselves = own.and_then(file_identity);
     let tried = handed_back(name).unwrap_or_default();
+    let mut stepped_past: Vec<PathBuf> = Vec::new();
     for directory in std::env::split_paths(path) {
         let candidate = directory.join(name);
         if !crate::probe::executable_file(&candidate) {
@@ -6165,25 +6233,26 @@ fn real_command_in(path: &OsStr, name: &str, own: Option<&Path>) -> Option<PathB
             continue;
         }
         if identity.is_some_and(|identity| tried.contains(&identity)) {
-            eprintln!(
-                "uphold shim: the PATH walk for {name} stepped past {}, a shim that handed \
-                 {name} back to this one",
-                candidate.display()
-            );
+            stepped_past.push(candidate);
             continue;
         }
         return Some(candidate);
     }
+    for candidate in stepped_past {
+        eprintln!(
+            "uphold shim: the PATH walk for {name} stepped past {}, a shim that handed {name} \
+             back to this one",
+            candidate.display()
+        );
+    }
     None
 }
 
-/// Whether the PATH walk for `name` meets a file in `tried` before any other
-/// candidate: what a hand-off that really came back looks like, since the
-/// file it was handed to is what handed it back.
-fn steps_past(name: &str, tried: &[Identity]) -> bool {
-    let Some(path) = std::env::var_os("PATH") else {
-        return false;
-    };
+/// The file in `tried` the PATH walk for `name` meets before any other
+/// candidate, if it meets one first: what a hand-off that really came back
+/// looks like, since the file it was handed to is what handed it back.
+fn steps_past(name: &str, tried: &[Identity]) -> Option<PathBuf> {
+    let path = std::env::var_os("PATH")?;
     let ourselves = std::env::current_exe()
         .ok()
         .as_deref()
@@ -6197,9 +6266,11 @@ fn steps_past(name: &str, tried: &[Identity]) -> bool {
         if (ourselves.is_some() && identity == ourselves) || lands_on_uphold(&candidate) {
             continue;
         }
-        return identity.is_some_and(|identity| tried.contains(&identity));
+        return identity
+            .is_some_and(|identity| tried.contains(&identity))
+            .then_some(candidate);
     }
-    false
+    None
 }
 
 /// A link named for the command that lands on ANOTHER copy of this binary.

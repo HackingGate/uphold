@@ -1616,6 +1616,65 @@ fn a_path_shim_that_hands_the_command_back_is_stepped_past_rather_than_looped_th
 }
 
 #[test]
+fn a_hand_back_on_an_invocation_nothing_checks_says_nothing() {
+    // #648. The step past is the hand-off working, and on an invocation the
+    // shim checks nothing in -- `gh pr list` -- the pass that skips the checks
+    // skips nothing. A line on every such call read as the error behind a
+    // `pr list` that matched nothing, and the run was fine.
+    let (root, path) = path_shim_workspace(
+        "#!/bin/sh\necho ran >> \"$(dirname \"$0\")/../faux-runs.log\"\necho \"faux ran: $*\"\n",
+    );
+    let output = Run {
+        args: &["faux", "pr", "list"],
+        envs: &[("PATH", &path)],
+        ..Run::default()
+    }
+    .go(&root);
+
+    assert_ne!(code(&output), 124, "the shim looped through the PATH shim");
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert!(
+        stdout(&output).contains("faux ran: pr list"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(
+        !stderr(&output).contains("stepped past"),
+        "a run that found its command and checked nothing printed the step: {}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn a_walk_that_finds_nothing_past_the_shim_names_it() {
+    // The case the line exists for: with no real command behind the PATH
+    // shim, the walk steps past it and finds nothing, and the failure says
+    // which file it stepped past.
+    let (root, path) = path_shim_workspace("#!/bin/sh\necho \"faux ran: $*\"\n");
+    let path = path.replace(&format!(":{}", root.join("bin").display()), "");
+    let output = Run {
+        args: &["faux", "pr", "list"],
+        envs: &[("PATH", &path)],
+        ..Run::default()
+    }
+    .go(&root);
+
+    assert_ne!(code(&output), 124, "the shim looped through the PATH shim");
+    assert_ne!(code(&output), 0, "{}", stderr(&output));
+    let walker = root.join("walker/faux");
+    assert!(
+        stderr(&output).contains(&format!("stepped past {}", walker.display())),
+        "{}",
+        stderr(&output)
+    );
+    assert!(
+        stderr(&output).contains("no faux on PATH"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+#[test]
 fn a_hand_off_marker_set_by_hand_is_not_the_loop_coming_back() {
     // The marker names a pid, and `$$` before an `exec` IS the pid the shim
     // will run under. So a caller could write the marker itself, and the shim
