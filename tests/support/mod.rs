@@ -205,9 +205,19 @@ pub fn git_command(root: &Path) -> Command {
 /// machine or a git release adds is one no list of overrides here would know.
 /// A test that needs a global file of its own sets `GIT_CONFIG_GLOBAL` on the
 /// command, before this call or after it, and that file is the one git reads.
+///
+/// `GIT_CONFIG_COUNT` goes too, since git reads the `GIT_CONFIG_KEY_<n>` and
+/// `GIT_CONFIG_VALUE_<n>` pairs only through it: an exported
+/// `tag.gpgSign=true` there reaches a fixture as surely as the global file.
+/// It is not on [`GIT_ENVIRONMENT`], which mirrors what the binary strips: a
+/// user's own settings are the binary's to honour, and only the suite's to
+/// refuse.
 pub fn without_git_environment(command: &mut Command) -> &mut Command {
     for name in GIT_ENVIRONMENT {
         command.env_remove(name);
+    }
+    if !command.get_envs().any(|(set, _)| set == "GIT_CONFIG_COUNT") {
+        command.env_remove("GIT_CONFIG_COUNT");
     }
     for (name, value) in [
         ("GIT_CONFIG_GLOBAL", "/dev/null"),

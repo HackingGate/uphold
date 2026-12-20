@@ -95,6 +95,45 @@ fn the_helper_asks_for_every_name_a_hook_runner_exports_to_be_removed() {
 }
 
 #[test]
+fn the_helper_reads_no_git_config_but_the_suites() {
+    // A machine's `tag.gpgSign = true` turned a fixture's `git tag v1.0.0`
+    // into a signed tag with no message, and every pin test failed. Each place
+    // git reads a configuration from outside the fixture is closed here: the
+    // global file, the system file, and the numbered environment pairs.
+    let command = support::git_command(Path::new("."));
+    let envs: Vec<(&std::ffi::OsStr, Option<&std::ffi::OsStr>)> = command.get_envs().collect();
+    let value = |name: &str| {
+        envs.iter()
+            .find(|(set, _)| *set == std::ffi::OsStr::new(name))
+            .map(|(_, value)| *value)
+    };
+    assert_eq!(
+        value("GIT_CONFIG_GLOBAL"),
+        Some(Some(std::ffi::OsStr::new("/dev/null")))
+    );
+    assert_eq!(
+        value("GIT_CONFIG_NOSYSTEM"),
+        Some(Some(std::ffi::OsStr::new("1")))
+    );
+    assert_eq!(
+        value("GIT_CONFIG_COUNT"),
+        Some(None),
+        "GIT_CONFIG_COUNT is inherited"
+    );
+
+    // A test that brings its own global file keeps it.
+    let mut own = std::process::Command::new(env!("CARGO_BIN_EXE_uphold"));
+    own.env("GIT_CONFIG_GLOBAL", "own.gitconfig");
+    support::without_git_environment(&mut own);
+    assert_eq!(
+        own.get_envs()
+            .find(|(set, _)| *set == std::ffi::OsStr::new("GIT_CONFIG_GLOBAL"))
+            .and_then(|(_, own_value)| own_value),
+        Some(std::ffi::OsStr::new("own.gitconfig"))
+    );
+}
+
+#[test]
 fn a_hook_runners_environment_does_not_reach_a_fixture() {
     let decoy = support::scratch("fixture-env-decoy");
     repository(&decoy, "decoy.txt", "decoy");
