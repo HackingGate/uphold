@@ -1091,8 +1091,7 @@ fn shim_command(name: &str, argv: &[OsString], invoked: shim::Invoked) -> Result
     // subcommand goes, and the editor re-entry is installed by a pass that had
     // no marker on it in the first place.
     if invoked != shim::Invoked::AsEditor
-        && let Some(exit) =
-            shim::inner_passthrough(name, argv, |aliases| shim_checks(name, argv, aliases))?
+        && let Some(exit) = shim::inner_passthrough(name, argv, || shim_checks_nothing(name, argv))?
     {
         return Ok(exit);
     }
@@ -1111,26 +1110,28 @@ fn shim_command(name: &str, argv: &[OsString], invoked: shim::Invoked) -> Result
     record.finish(judged)
 }
 
-/// Whether the shim would check this invocation, read the way [`shim_judged`]
-/// reads it: under the policy in reach of the working directory, or the
-/// no-policy table where there is none. Any question it cannot answer -- no
-/// working directory, a policy that does not load, an alias that cannot be
-/// asked about -- is a yes, because the answer decides whether a pass that
-/// skips the checks says so.
-fn shim_checks(name: &str, argv: &[OsString], aliases: shim::Aliases) -> bool {
-    let answer = || -> Result<bool> {
+/// Whether the shim is sure it would check nothing in this invocation, read
+/// the way [`shim_judged`] reads it: under the policy in reach of the working
+/// directory, or the no-policy table where there is none. A reading that
+/// could not find the subcommand is not sure, and neither is any question
+/// that could not be answered -- no working directory, a policy that does not
+/// load, an alias that cannot be asked about -- because the answer decides
+/// whether a pass that skips the checks says so.
+fn shim_checks_nothing(name: &str, argv: &[OsString]) -> bool {
+    let answer = || -> Result<shim::Checks> {
         let working = std::env::current_dir()?;
         match discover(&working) {
             Some((root, policy_path)) => {
                 let policy = config::load(&root, &policy_path)?;
-                shim::checks(&root, &policy, name, argv, aliases)
+                shim::checks(&root, &policy, name, argv, shim::Aliases::Expanded)
             }
-            None => shim::without_policy(&working, name)?.map_or(Ok(false), |policy| {
-                shim::checks(&working, &policy, name, argv, shim::Aliases::Unread)
-            }),
+            None => shim::without_policy(&working, name)?
+                .map_or(Ok(shim::Checks::Unchecked), |policy| {
+                    shim::checks(&working, &policy, name, argv, shim::Aliases::Unread)
+                }),
         }
     };
-    answer().unwrap_or(true)
+    matches!(answer(), Ok(shim::Checks::Unchecked))
 }
 
 /// [`shim_command`] once the evidence it writes is settled.

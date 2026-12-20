@@ -3454,12 +3454,14 @@ that command to. An exec keeps the pid, so the shim, the foreign shim and the
 shim again are one process, and a `gh` that arrives carrying its own pid under
 its own name is the hand-off having come back around: it is not checked a
 second time — the editor variable this process installed would now name itself
-— and the walk it makes steps past every file the marker lists. Where the
-invocation is one the shim checks (`gh pr create` with a body), that pass prints
-one line on stderr with the path it stepped past, since it runs the command
-without checking it again. Where the shim checks nothing in it (`gh pr list`),
-the step prints nothing: a line on every such call read as the error behind a
-run that printed nothing else. A walk that steps past a file and then finds no
+— and the walk it makes steps past every file the marker lists. That pass
+prints one line on stderr with the path it stepped past, since it runs the
+command without checking it again, unless the shim is sure it would check
+nothing in the invocation (`gh pr list`): a line on every such call read as the
+error behind a run that printed nothing else. A reading that could not find the
+subcommand is not sure, nor is a policy or alias that could not be read, nor a
+pass that also carries `UPHOLD_SHIM_INNER` (uphold reads its own probe's
+stderr, so the line is shown to nobody there). A walk that steps past a file and then finds no
 command prints the path either way, because that line explains the failure.
 The marker is believed only where that walk meets a file it lists
 before any other candidate: `$$` before an `exec` is the pid the shim will run

@@ -5873,12 +5873,13 @@ fn identity_of_token(token: &str) -> Option<Identity> {
 /// loop is named and nothing runs, because a probe that got that far is not
 /// answering a question.
 ///
-/// `checked` answers whether the shim would check this invocation at all, and
-/// is asked only of a hand-off that came back. See below for why.
+/// `unchecked` answers whether the shim is sure it would check nothing in
+/// this invocation, and is asked only of a hand-off that came back. See below
+/// for why.
 pub(crate) fn inner_passthrough(
     name: &str,
     argv: &[OsString],
-    checked: impl FnOnce(Aliases) -> bool,
+    unchecked: impl FnOnce() -> bool,
 ) -> Result<Option<Exit>> {
     // uphold's own probe, or its own hand-off coming back: not the operator's
     // invocation, so it writes no record of its own.
@@ -5896,20 +5897,18 @@ pub(crate) fn inner_passthrough(
     // Where the shim would check nothing -- `gh pr list` -- this pass skips
     // nothing, and the line says nothing a reader needs. Printed on every such
     // call, it read as the error behind a run that printed nothing else, and
-    // the run was fine. A `checked` that cannot tell answers yes.
+    // the run was fine. Anything short of sure is said: a reading that could
+    // not find the subcommand, and a question that could not be answered.
     //
-    // Aliases are expanded unless this is uphold's own probe coming back. The
-    // expansion is itself a probe, and a probe walks the same PATH, so one
-    // that came back and expanded again would probe again, each through the
-    // same foreign shim. A probe's argv is uphold's own `alias list`, which
-    // the table reads as typed.
+    // A pass that also carries `INNER` is always said, and asks nothing. It is
+    // uphold's own probe coming back, and uphold reads a probe's stderr rather
+    // than showing it, so the line costs nobody anything there. Asking would
+    // cost: the answer expands aliases, which is a probe of its own, through
+    // the same foreign shim. And the pair is what a caller writing both
+    // variables by hand looks like, whose alias would read as nothing at all
+    // if the expansion were skipped instead.
     if let Some(shim) = handed_back(name).and_then(|tried| steps_past(name, &tried)) {
-        let aliases = if inner_depth().is_some() {
-            Aliases::Unread
-        } else {
-            Aliases::Expanded
-        };
-        if checked(aliases) {
+        if inner_depth().is_some() || !unchecked() {
             eprintln!(
                 "uphold shim: the PATH walk for {name} stepped past {}, a shim that handed \
                  {name} back to this one. This pass runs {name} without checking it again: the \
@@ -6144,7 +6143,7 @@ pub(crate) fn run_without_policy(
     let Some(policy) = without_policy(root, name)? else {
         return exec_through(name, argv, record);
     };
-    if !checks(root, &policy, name, argv, Aliases::Unread)? {
+    if checks(root, &policy, name, argv, Aliases::Unread)? != Checks::Checked {
         return exec_through(name, argv, record);
     }
     run(root, &policy, name, argv, Invoked::AsTheCommand, record)
@@ -6160,21 +6159,34 @@ pub(crate) enum Aliases {
     Unread,
 }
 
+/// What [`checks`] found the shim would make of one invocation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Checks {
+    /// A table entry names the verb and finds a body in it: the rules read it.
+    Checked,
+    /// The subcommand could not be located, so nothing ran and nothing can
+    /// say no check was due. [`run`] says so out loud and runs it.
+    Unclear,
+    /// Nothing here reads it: no table, a verb no entry names, or one that
+    /// carries no body.
+    Unchecked,
+}
+
 /// Whether `policy` checks this invocation of `name` at all: a `[[shim]]`
 /// for the command whose table names the verb and finds a body in it. The
 /// question [`run`] asks before it collects anything, and the only door to the
-/// checks it runs, so an answer of no is a run that judges nothing.
+/// checks it runs, so `Unchecked` is a run that judges nothing.
 pub(crate) fn checks(
     root: &Path,
     policy: &Policy,
     name: &str,
     argv: &[OsString],
     aliases: Aliases,
-) -> Result<bool> {
+) -> Result<Checks> {
     // The last, as `run` keys its table: a later `[[shim]]` for one command
     // replaces an earlier one there.
     let Some(shim) = policy.shims.iter().rfind(|shim| shim.command == name) else {
-        return Ok(false);
+        return Ok(Checks::Unchecked);
     };
     let words: Vec<String> = argv
         .iter()
@@ -6185,7 +6197,11 @@ pub(crate) fn checks(
         Aliases::Expanded => shim.expand_aliases(root, words)?,
         Aliases::Unread => words,
     };
-    Ok(matches!(shim.reading(&words), Reading::Named) && shim.carries_a_body(&words))
+    Ok(match shim.reading(&words) {
+        Reading::Named if shim.carries_a_body(&words) => Checks::Checked,
+        Reading::Unclear(_) => Checks::Unclear,
+        Reading::Named | Reading::Absent => Checks::Unchecked,
+    })
 }
 
 /// The real command, found by walking PATH past ourselves.

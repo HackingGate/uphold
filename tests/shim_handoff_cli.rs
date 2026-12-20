@@ -1739,6 +1739,71 @@ fn a_hand_off_marker_that_names_the_first_shim_is_never_silent() {
     );
 }
 
+/// A forged hand-off marker naming the first shim, then `faux` with `args`,
+/// with `extra` exported beside the marker. What `a_hand_off_marker_that_names_
+/// the_first_shim_is_never_silent` runs, for the shapes that case does not.
+fn forged_hand_off(args: &str, extra: &str) -> (PathBuf, Output) {
+    use std::os::unix::fs::MetadataExt;
+    let (root, path) = path_shim_workspace("#!/bin/sh\necho \"faux ran: $*\"\n");
+    let walker = root.join("walker/faux");
+    let metadata = std::fs::metadata(&walker).unwrap();
+    let identity = format!("{}.{}", metadata.dev(), metadata.ino());
+    let output = Command::new("sh")
+        .arg("-c")
+        .arg(format!(
+            "{extra} UPHOLD_SHIM_HANDED=\"$$ faux\n{identity}\" exec \"$0\" shim faux {args}"
+        ))
+        .arg(env!("CARGO_BIN_EXE_uphold"))
+        .current_dir(&root)
+        .env("PATH", &path)
+        .env_remove("UPHOLD_ALLOW")
+        .env_remove("UPHOLD_SHIM_INNER")
+        .output()
+        .unwrap();
+    (walker, output)
+}
+
+#[test]
+fn a_forged_hand_off_on_an_unclear_invocation_is_never_silent() {
+    // Two options the table cannot classify, read so that which word is the
+    // subcommand is in doubt: `run` says no checker ran, so a pass that skips
+    // `run` has to say it skipped something. Read as "checks nothing", the
+    // forged marker ran it without a word.
+    let (walker, output) = forged_hand_off(
+        "--one x --two pr create -t \"Generated with Claude Code\"",
+        "",
+    );
+    assert!(
+        stdout(&output).contains("faux ran:"),
+        "the bound this case pins moved: {}",
+        stderr(&output)
+    );
+    assert!(
+        stderr(&output).contains(&format!("stepped past {}", walker.display())),
+        "an unchecked run said nothing: {}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn a_forged_hand_off_with_the_probe_marker_beside_it_is_never_silent() {
+    // `UPHOLD_SHIM_INNER` beside the marker is what uphold's own probe looks
+    // like coming back, and a probe's stderr is read by uphold, not shown. So
+    // the pass says it there too, rather than trust the pair and skip the
+    // question -- which is what a caller writing both by hand would want.
+    let (walker, output) = forged_hand_off("pr list", "UPHOLD_SHIM_INNER=1");
+    assert!(
+        stdout(&output).contains("faux ran:"),
+        "the bound this case pins moved: {}",
+        stderr(&output)
+    );
+    assert!(
+        stderr(&output).contains(&format!("stepped past {}", walker.display())),
+        "an unchecked run said nothing: {}",
+        stderr(&output)
+    );
+}
+
 #[test]
 fn a_nested_use_of_the_command_is_not_mistaken_for_the_loop() {
     // The other shape that arrives carrying the hand-off's environment: the
