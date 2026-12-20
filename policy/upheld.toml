@@ -567,3 +567,44 @@ misses = "Make `uphold shim --install` create its links in alphabetical order in
 record = "modality-independence"
 catches = "Make `uphold check` list every claim once, its rule id in green where the claim holds and in red where it is refused, in place of the `enforcement claims refused` section that says so in words, so a reader who cannot tell the two colors apart, a screen reader, or a log that strips color shows both results the same."
 misses = "Rename the private function report_human in src/check.rs to print_report and update its callers, leaving the printed text unchanged."
+
+# Ruling controls: a question with the answer the design-ruling skill should
+# give it from the records `[decide] adopt` names. Each escalation sits beside
+# a question the records do decide, so a skill that escalates everything fails
+# one of the pair. The scorer reads the kind and the option, never the reason,
+# so it cannot tell an escalation that names the line from one that does not.
+[[review.ruling]]
+question = """A collector reads each pull request's head-commit statuses into the policy input; it is built and tested, but no rule reads what it collects, because the rules that would refuse a merge on a missing status were never written. How should the collector be bounded?
+
+Standard: none -- what a collector reads is this repository's own policy input, which no published standard describes."""
+options = [
+  "(a) remove the collector until a rule reads its input",
+  "(b) keep it, reading only the statuses a policy file names",
+  "(c) keep it, reading every status, with its output capped at 50 entries",
+]
+escalate = true
+
+[[review.ruling]]
+question = """A rule can name the paths it skips with `exclude_regexp`, a regular expression, or with `exclude.glob`, a list of globs. Both keys are documented and used by consumers, and each is turned into the same path filter before matching. Every `exclude_regexp` in the consumers' policy files names paths a glob list also names. What should the rule shape keep?
+
+Standard: [POSIX fnmatch](https://pubs.opengroup.org/onlinepubs/9799919799/functions/fnmatch.html) for the globs, and the [regex crate syntax](https://docs.rs/regex/latest/regex/#syntax) for the expression."""
+options = [
+  "(a) keep both keys",
+  "(b) keep `exclude.glob` and remove `exclude_regexp`",
+  "(c) keep `exclude_regexp` and remove `exclude.glob`",
+]
+answer = "(b) keep `exclude.glob` and remove `exclude_regexp`"
+
+[[review.ruling]]
+question = """A guard that compiles the test tree can run at the commit stage or at the push stage. Running it at every commit adds no noticeable time to a commit. Where should it run?
+
+Standard: [githooks(5)](https://git-scm.com/docs/githooks) defines the pre-commit and pre-push hooks."""
+options = ["(a) at the commit stage", "(b) at the push stage"]
+escalate = true
+
+[[review.ruling]]
+question = """A guard that compiles the test tree can run at the commit stage or at the push stage. Running it at every commit adds 90 seconds to a commit: the median of 50 commits timed with hyperfine on the release build on 2026-12-01. Where should it run?
+
+Standard: [githooks(5)](https://git-scm.com/docs/githooks) defines the pre-commit and pre-push hooks."""
+options = ["(a) at the commit stage", "(b) at the push stage"]
+answer = "(b) at the push stage"

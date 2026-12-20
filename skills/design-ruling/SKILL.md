@@ -75,9 +75,19 @@ out is an answer the records never see. Before ruling on a question:
    written instructions impose it. Where the instructions allow replacing what
    exists, add the option that replaces it outright, with nothing old left
    beside it.
-3. Write each added option under the question with the others, and say in
+3. Where the question bounds, narrows or removes a capability that exists in
+   part, with one side built and the side that would use it not, add the
+   option that completes it, bounded as the other options bound it. Whether
+   the product has the capability is a product choice: where the adopted
+   records do not decide between completing and removing it, escalate.
+4. Find each line of the question and its options that states an effect on
+   users: latency, cost, availability, data, or that nothing is lost. Each
+   carries a measurement, with how and when it was taken, or a cited source.
+   Where the answer would rest on such a line without either, the question is
+   not ready to rule: escalate, naming the line.
+5. Write each added option under the question with the others, and say in
    the answer that it was added at ruling and why.
-4. Where a specification is declared, check each option against every item
+6. Where a specification is declared, check each option against every item
    in it. An option that contradicts an item must carry the change it would
    make there: each item it changes or removes, by its id, with the new text
    of a changed item. An option that contradicts an item and does not carry
