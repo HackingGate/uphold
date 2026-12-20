@@ -5186,6 +5186,19 @@ one, the report says the citations' support is unaudited. The skill's
 closest-precedent step is not scored: the document carries no issue history,
 so a precedent a ruler named could not be checked.
 
+The skill escalates two kinds of question that the records alone would appear
+to answer. One bounds, narrows or removes a capability that exists in part:
+the skill adds the option that completes it, and whether to complete or remove
+it is a product choice no adopted record decides. The other has an answer that
+rests on a line stating an effect on users (latency, cost, availability,
+data, or that nothing is lost) with no measurement and no cited source. A
+control for either expects `escalate = true`, beside a neighbouring control
+the records do decide, so that a ruler which escalates everything fails one
+of the pair. The ruler sees only `question` and `options`, so the facts that
+make the question one of these kinds are written into the question. The
+control scores the kind and not the reason: it cannot tell whether an
+escalation named the unmeasured line.
+
 ```text
 ruler: ./my-ruler --model x
 auditor: ./my-auditor
