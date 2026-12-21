@@ -73,6 +73,21 @@ Authority must be verified on every access to a protected object or effect, on e
 - When a new interface is added, does it inherit the check or does someone have to remember to add it?
 - Is the same rule body reached from every seam, or has it been reimplemented per seam?
 
+## Conform to the Upstream Model
+An interface over objects another party defines, whether an API, a page, a terminal screen, a command or a configuration file, exposes the same objects with the same containment and identifiers as that party's model, and one operation for each upstream operation it supports. An upstream operation it does not support is stated as missing where the object is shown, and is never offered through a different operation whose side effect happens to reach it.
+
+**Applies when**
+- An interface creates, lists, changes or removes objects that a kernel API, protocol, daemon interface, configuration format or neighbouring tool already defines.
+- The interface is built one feature at a time, so no single change compares its objects and operations with the upstream's whole set.
+- Users or agents will act in the upstream's own tools or documentation as well as in this interface.
+- A need is about to be met by an operation whose name denotes something else, because the operation that denotes it does not exist yet.
+
+**Ask**
+- Which party defines the objects this interface exposes, and what objects, containment and operations does that party's model have?
+- Which upstream operations does this interface expose, which does it leave out, and is each one left out stated where the object is shown?
+- Is any need met by an operation whose name denotes something else, because the operation that denotes it is missing?
+- Where the product's model differs from the upstream's, is that a written decision with a translation layer and a reason, or features added in the order they were asked for?
+
 ## Confused Deputy
 A program that holds authority of its own and acts on a resource a less privileged requester designated, checking only its own authority, becomes an instrument through which the requester reaches what it could not reach directly.
 

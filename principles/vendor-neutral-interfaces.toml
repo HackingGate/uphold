@@ -13,7 +13,7 @@ does_not_mean = ["Never integrate with a provider; an adapter that turns a provi
 benefits = ["A second provider feeds the input without a code change.", "The mechanism is tested against the format, with no provider's service in the test.", "No provider's outage, rate limit or API change reaches the mechanism."]
 costs = ["The caller owns an adapter, and each caller writes its own.", "A format carries what its standard defines, so a provider-specific field has no place in it.", "Two steps, an adapter and a mechanism, replace one call."]
 failure_when_overapplied = ["A format is invented for data that a published one covers, only to avoid naming a provider.", "A single provider-specific call, plainly smaller and used by one caller, is replaced by a format and an adapter nobody else uses.", "A provider's name is scrubbed from documentation where an example would have helped the reader."]
-conflicts_with = ["economy-of-mechanism", "you-arent-gonna-need-it"]
+conflicts_with = ["economy-of-mechanism", "you-arent-gonna-need-it", "conform-to-the-upstream-model"]
 related = ["mechanism-policy-separation", "parameterize-do-not-enumerate", "reuse-maintained-components", "unix-composability"]
 review_questions = ["Does any flag, type or test name a vendor?", "Could a second provider feed this input without a code change?", "Which published format does the input follow?"]
 

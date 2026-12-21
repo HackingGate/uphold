@@ -58,6 +58,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/compromise-recording.toml"),
     ),
     (
+        "conform-to-the-upstream-model",
+        include_str!("../principles/conform-to-the-upstream-model.toml"),
+    ),
+    (
         "confused-deputy",
         include_str!("../principles/confused-deputy.toml"),
     ),

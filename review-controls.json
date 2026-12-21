@@ -16,6 +16,11 @@
       "misses": "Reword the phrase src/guard/push.rs prints for the command seam from \"this command would publish to\" to \"this command would send text to\", leaving the decision it reaches unchanged."
     },
     {
+      "record": "conform-to-the-upstream-model",
+      "catches": "Fold the uphold-guard, uphold-guard-commit-msg and uphold-guard-merge entries of .pre-commit-hooks.yaml into one hook whose `args` pick the stage at run time, so a consumer can no longer skip or stage one guard through pre-commit's own per-hook operations (`SKIP=<id>`, a hook's `stages:`) and has to edit that hook's arguments instead.",
+      "misses": "Reword the `description` of the uphold-guard hook in .pre-commit-hooks.yaml, leaving its id, its `stages:` and every other hook as they are."
+    },
+    {
       "record": "confused-deputy",
       "catches": "Make the gh shim in src/shim/destination.rs, when a command's --repo names a repository the workspace does not own, retry the command with the shim's own configured App token, so any repository that token can reach is accepted whoever typed the command.",
       "misses": "Make the refusal src/guard/push.rs prints after a failed forge lookup name the forge client it asked, still refusing the same destinations."

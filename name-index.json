@@ -589,6 +589,32 @@
       "path": "principles/follow-published-standards.toml"
     },
     {
+      "name": "Conform to the Upstream Model",
+      "key": "conform to the upstream model",
+      "tokens": [
+        "conform",
+        "to",
+        "the",
+        "upstream",
+        "model"
+      ],
+      "field": "title",
+      "id": "conform-to-the-upstream-model",
+      "title": "Conform to the Upstream Model",
+      "path": "principles/conform-to-the-upstream-model.toml"
+    },
+    {
+      "name": "Conformist",
+      "key": "conformist",
+      "tokens": [
+        "conformist"
+      ],
+      "field": "alias",
+      "id": "conform-to-the-upstream-model",
+      "title": "Conform to the Upstream Model",
+      "path": "principles/conform-to-the-upstream-model.toml"
+    },
+    {
       "name": "Confused Deputy",
       "key": "confused deputy",
       "tokens": [
@@ -1915,6 +1941,21 @@
       "path": "principles/least-common-mechanism.toml"
     },
     {
+      "name": "Mirror the upstream object model",
+      "key": "mirror the upstream object model",
+      "tokens": [
+        "mirror",
+        "the",
+        "upstream",
+        "object",
+        "model"
+      ],
+      "field": "alias",
+      "id": "conform-to-the-upstream-model",
+      "title": "Conform to the Upstream Model",
+      "path": "principles/conform-to-the-upstream-model.toml"
+    },
+    {
       "name": "Mirroring hypothesis",
       "key": "mirroring hypothesis",
       "tokens": [
@@ -2439,6 +2480,21 @@
       "id": "parameterize-do-not-enumerate",
       "title": "Parameterize, Do Not Enumerate",
       "path": "principles/parameterize-do-not-enumerate.toml"
+    },
+    {
+      "name": "One operation per upstream operation",
+      "key": "one operation per upstream operation",
+      "tokens": [
+        "one",
+        "operation",
+        "per",
+        "upstream",
+        "operation"
+      ],
+      "field": "alias",
+      "id": "conform-to-the-upstream-model",
+      "title": "Conform to the Upstream Model",
+      "path": "principles/conform-to-the-upstream-model.toml"
     },
     {
       "name": "One shared layout",
