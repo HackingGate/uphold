@@ -151,7 +151,7 @@ shell-words = "1"
 # does -- `no-running-os-identity-metadata` refuses a machine name in a file a
 # gate publishes. `junit-report` was the alternative and is not used: it writes
 # `hostname="localhost"` on every suite, with no way to leave it out.
-quick-junit = "0.8"
+quick-junit = "0.9"
 # Already in the tree under quick-junit. Named here only to turn the clock into
 # the suite's `timestamp`, the one piece of run metadata the file keeps;
 # `std` is the feature that converts a `SystemTime`, and the default features,
