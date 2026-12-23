@@ -723,9 +723,16 @@ struct Refs {
     heads: Vec<String>,
 }
 
+/// `repo` is a word a hook configuration wrote, and it goes after `--`: read
+/// as an option, `--upload-pack=<command>` made git ask `origin` instead and
+/// run the command to do it, which on a local-path origin is this machine. No
+/// prompt and no stdin either, since a remote that wants a credential would
+/// otherwise hold the push it runs under until somebody answered.
 fn remote_refs(repo: &str) -> Result<Option<Refs>> {
     let output = crate::shim::inner_tool("git")
-        .args(["ls-remote", "--refs", repo])
+        .args(["ls-remote", "--refs", "--", repo])
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdin(std::process::Stdio::null())
         .output()
         .map_err(|error| Fatal::new(format!("git ls-remote {repo}: {error}")))?;
     if !output.status.success() {
