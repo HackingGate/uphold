@@ -273,10 +273,26 @@ fn tree_blobs(root: &Path, rev: &str) -> Result<Vec<Blob>> {
 /// disappeared without a word. It is not a rare state -- anyone else pushing
 /// since the last fetch produces it, as do a rewritten upstream ref and a
 /// shallow clone. So the sha is RESOLVED first, and a range that cannot be
-/// anchored falls back to subtracting what is already known to be on a remote.
-/// Over-subtracting is the safe direction: those commits are reachable from a
-/// ref that was itself pushed under a hook.
-fn range_of(root: &Path, local_sha: &str, remote_sha: &str) -> Result<Vec<String>> {
+/// anchored falls back to subtracting what is already known to be on THE
+/// REMOTE BEING PUSHED TO, and nothing else.
+///
+/// It used to subtract every remote-tracking ref, on the argument that those
+/// commits were pushed under a hook. They were pushed somewhere, and where is
+/// the whole question: a commit already on a private `origin` left the range
+/// of a first push to a public remote, so its message and the file it added
+/// and later deleted were published unread. A fetched ref was never pushed
+/// from here at all. What the destination already holds is the only thing this
+/// push does not publish to it.
+///
+/// A remote with no name here -- a url typed on the command line, a run driven
+/// without `--remote` -- has no tracking refs to subtract, and the range is the
+/// whole history of the tip. Reading too much is the safe direction.
+fn range_of(
+    root: &Path,
+    local_sha: &str,
+    remote_sha: &str,
+    remote: Option<&str>,
+) -> Result<Vec<String>> {
     let new_branch = remote_sha.chars().all(|character| character == '0') || remote_sha == ZERO;
     let anchored = !new_branch
         && git::try_run(
@@ -289,15 +305,51 @@ fn range_of(root: &Path, local_sha: &str, remote_sha: &str) -> Result<Vec<String
             ],
         )?
         .is_some();
-    Ok(if anchored {
-        vec![local_sha.to_owned(), format!("^{remote_sha}")]
-    } else {
-        vec![
-            local_sha.to_owned(),
-            String::from("--not"),
-            String::from("--remotes"),
-        ]
-    })
+    if anchored {
+        return Ok(vec![local_sha.to_owned(), format!("^{remote_sha}")]);
+    }
+    // `--remotes=<pattern>` is a glob under `refs/remotes/`, with `/*` added
+    // where the pattern has no wildcard of its own. A name that carries one
+    // would select other remotes' refs, so it subtracts nothing instead.
+    let tracked = remote.filter(|name| {
+        !name.is_empty() && !name.starts_with('-') && !name.contains(['*', '?', '[', '\\'])
+    });
+    Ok(tracked.map_or_else(
+        || vec![local_sha.to_owned()],
+        |name| {
+            vec![
+                local_sha.to_owned(),
+                String::from("--not"),
+                format!("--remotes={name}"),
+            ]
+        },
+    ))
+}
+
+/// The message of an annotated tag being pushed, and of any tag it points at.
+///
+/// `git log <tag>` peels the tag and lists commits, so the tag object's own
+/// message was read by nothing, and no `commit-msg` hook runs for `git tag -a`:
+/// pre-push is the one seam that sees it. Empty for a sha that is not a tag
+/// object, which is every branch and every lightweight tag.
+fn tag_messages(root: &Path, sha: &str) -> Result<Vec<(String, String)>> {
+    let mut messages = Vec::new();
+    let mut at = sha.to_owned();
+    // A tag of a tag of a tag is legal; a chain this long is not a release.
+    for _ in 0..16 {
+        let kind = git::try_run(root, &["cat-file", "-t", &at])?;
+        if kind.as_deref().map(str::trim) != Some("tag") {
+            break;
+        }
+        let object = git::run(root, &["cat-file", "tag", &at])?;
+        let (header, body) = object.split_once("\n\n").unwrap_or((object.as_str(), ""));
+        messages.push((at.clone(), body.to_owned()));
+        let Some(next) = header.lines().find_map(|line| line.strip_prefix("object ")) else {
+            break;
+        };
+        next.trim().clone_into(&mut at);
+    }
+    Ok(messages)
 }
 
 /// Every blob the pushed range introduces, including ones later deleted.
@@ -307,7 +359,7 @@ fn range_blobs(
     remote_sha: &str,
     remote: Option<&str>,
 ) -> Result<Vec<Blob>> {
-    let range = range_of(root, local_sha, remote_sha)?;
+    let range = range_of(root, local_sha, remote_sha, remote)?;
     let mut argv: Vec<&str> = vec!["rev-list", "--objects"];
     argv.extend(range.iter().map(String::as_str));
     let listed = match git::try_run(root, &argv)? {
@@ -352,7 +404,8 @@ fn range_blobs(
     keep_blobs(root, candidates)
 }
 
-/// The messages of the commits this push publishes.
+/// The messages this push publishes, each under the label a finding names it
+/// by: every commit in the range, and an annotated tag's own.
 ///
 /// Empty at every other stage, and that is the answer rather than a shrug: an
 /// index is a commit that does not exist yet, and its message is what the
@@ -369,6 +422,7 @@ pub(crate) fn pushed_messages(
     stage: Stage,
     push_refs: &str,
     push_source: crate::runner::Source,
+    remote: Option<&str>,
 ) -> Result<Vec<(String, String)>> {
     if stage != Stage::PrePush {
         return Ok(Vec::new());
@@ -395,7 +449,12 @@ pub(crate) fn pushed_messages(
         if local_sha.chars().all(|character| character == '0') {
             continue;
         }
-        let range = range_of(root, local_sha, remote_sha)?;
+        for (sha, body) in tag_messages(root, local_sha)? {
+            if seen.insert(sha.clone()) {
+                messages.push((labelled("tag", &sha), body));
+            }
+        }
+        let range = range_of(root, local_sha, remote_sha, remote)?;
         // `%B` is the raw body -- subject and body exactly as stored, with
         // nothing stripped, because git has already stripped the `#` comment
         // lines by the time a message is in a commit. The sha travels with it
@@ -413,11 +472,16 @@ pub(crate) fn pushed_messages(
                 continue;
             };
             if seen.insert(sha.to_owned()) {
-                messages.push((sha.to_owned(), body.to_owned()));
+                messages.push((labelled("commit", sha), body.to_owned()));
             }
         }
     }
     Ok(messages)
+}
+
+fn labelled(kind: &str, sha: &str) -> String {
+    let short: String = sha.chars().take(12).collect();
+    format!("{kind} {short} (its MESSAGE)")
 }
 
 fn keep_blobs(root: &Path, candidates: Vec<Blob>) -> Result<Vec<Blob>> {
