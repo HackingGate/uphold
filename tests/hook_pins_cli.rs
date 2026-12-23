@@ -110,6 +110,35 @@ fn a_pin_whose_remote_cannot_be_reached_is_could_not_look_and_not_a_pass() {
     assert!(report.contains("Could not look is not a pass"), "{report}");
 }
 
+/// A `repo:` that begins with a dash is a repository name, not an option.
+///
+/// `git ls-remote --refs <repo>` took `--upload-pack=<command>` as its own
+/// option, fell back to `origin`, and ran the command to reach it. With a
+/// local-path origin that is a command run on this machine by a line in a hook
+/// configuration, and the guard then reported the pin as checked.
+#[test]
+fn a_repo_that_reads_as_an_option_is_not_handed_to_git_as_one() {
+    let root = repository();
+    let url = upstream(&root, &["v1.0.0"]);
+    support::git(&root, &["remote", "add", "origin", &url]);
+    let marker = root.join("ran");
+    write(
+        &root,
+        ".pre-commit-config.yaml",
+        &format!(
+            "repos:\n  - repo: \"--upload-pack=touch {}; git-upload-pack\"\n    \
+             rev: v1.0.0\n    hooks:\n      - id: x\n",
+            marker.display()
+        ),
+    );
+
+    let output = guard(&root);
+    let report = text(&output);
+    assert!(!marker.exists(), "the option ran its command:\n{report}");
+    assert_eq!(output.status.code().unwrap(), 2, "{report}");
+    assert!(report.contains("could not be checked"), "{report}");
+}
+
 /// The documented lefthook-only install path is not a broken repository.
 ///
 /// `read_pins` opened `root/.pre-commit-config.yaml` unconditionally and
