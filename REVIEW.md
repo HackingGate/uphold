@@ -278,7 +278,7 @@ A part whose behavior a published standard specifies should conform to that stan
 When a measure becomes a target, it ceases to be a good measure, because those it measures move the number by means that decouple it from what it was chosen to indicate.
 
 **Applies when**
-- A metric gates, ranks, rewards, or reports on the people or agents who can influence it, as when a coverage count, such as a test coverage percentage or an 'N of M rules carry a principle' figure, is published as progress and could be raised by adding annotations rather than enforcement.
+- A metric gates, ranks, rewards, or reports on the people or agents who can influence it, or a coverage count, such as a test coverage percentage or an 'N of M rules carry a principle' figure, is published as progress and could be raised by adding annotations rather than enforcement.
 - The metric can be moved by actions that leave the underlying goal where it was.
 - An optimizing agent, human or automated, is given the metric as its objective.
 
@@ -338,7 +338,7 @@ With a sufficient number of users of an interface, every observable behavior of 
 
 **Applies when**
 - An interface has many consumers the maintainer does not know individually, or has been stable long enough for implicit reliance to accumulate.
-- Behavior beyond the documented contract is observable: ordering, timing, error text, output formatting, defaults, and the identifiers, names and generated documents that consumers' configuration and tooling read, which makes them a contract whether or not they are declared one.
+- Behavior beyond the documented contract is observable: ordering, timing, error text, output formatting, defaults; or consumers' configuration and tooling read its identifiers, names or generated documents, which makes them a contract whether or not they are declared one.
 - A change is being judged safe on the ground that it alters only undocumented behavior.
 
 **Ask**
@@ -379,7 +379,7 @@ Module boundaries should conceal design decisions likely to change, exposing onl
 **Applies when**
 - A representation, algorithm, policy, or external dependency is likely to change.
 - The hidden decision has a coherent owner.
-- Clients can operate through a smaller stable contract, written against a declared interface rather than a concrete implementation, so the implementation can be replaced behind it.
+- Clients can operate through a smaller stable contract, or be written against a declared interface rather than a concrete implementation, so the implementation can be replaced behind it.
 - Layers can be stacked so that each uses only the operations of the one beneath and never its representation.
 
 **Ask**
@@ -684,7 +684,7 @@ Do not hand-roll a function that a maintained component already provides at adeq
 - A candidate component exists whose maintenance can be judged from evidence: release history, open advisories, and how many projects depend on it.
 
 **Ask**
-- Which maintained library, standard-library module, or tool already does what this code does, and if it was rejected, is the reason written beside the code: poor fit, size against the need, licence, or maintenance?
+- Which maintained library, standard-library module, or tool already does what this code does, why was it not used, and if it was rejected, is the reason written beside the code: poor fit, size against the need, licence, or maintenance?
 - Which inputs and platforms has the hand-rolled form been run on, and which has the maintained component met that this one has not?
 - Is the chosen component maintained, judged by its release history, open advisories, dependents, and its Contributor Absence Factor over the commits on its default branch in the 12 months before the reading, stated with that window, the source of the commit list, and the date it was read, and who updates it here?
 
@@ -888,7 +888,7 @@ A system tells the person using it that their action was received, what it is do
 A feature, option, mode, extension point or configuration key is added when a caller, a user or a filed requirement needs it now. One added because it may be needed later is left out, and the work that keeps the code easy to change, such as refactoring, tests and clear boundaries, is done instead, so the capability is cheap to add on the day it is needed.
 
 **Applies when**
-- A change adds a flag, mode, setting, format, hook point or generality that no current caller, user or filed requirement exercises, or an abstraction with one implementation for others nobody has written.
+- A change adds a flag, mode, setting, format, hook point or generality that no current caller, user or filed requirement exercises, or an abstraction has one implementation and was introduced for implementations nobody has written.
 - A design is justified by a case described as later, eventually, in case or for flexibility.
 - A dependency or service is added for a capability the change does not use yet.
 
