@@ -2519,16 +2519,23 @@ for `git`, whose published text is positional: each refspec is read as git
 resolves it -- `HEAD` and `@` as the current branch, a glob as every ref it
 matches under the destination's name, `:` as every local branch -- and a push
 that types none reads `remote.<name>.push`, then `push.default=matching`, then
-the current branch. Any prefix git accepts of `--all`, `--branches`, `--tags`
-or `--mirror` lists every ref under it. With `target = "git-remote"` the same
+the current branch, and under `push.default=upstream` the branch it merges from
+as well. Any prefix git accepts of `--all`, `--branches`, `--tags`
+or `--mirror` lists every ref under it; `remote.<name>.mirror` is read as
+`--mirror`, and `--follow-tags` or `push.followTags` as every tag. An option of
+`git push` is read as git reads it: by any unambiguous prefix, and `-uf` as
+`-u -f`. With `target = "git-remote"` the same
 collector names the destination: the repository word, else `--repo=`, else
 `branch.<b>.pushRemote`, `remote.pushDefault`, `branch.<b>.remote`, and
-`origin`, read through `git remote get-url --push`. A push whose url names
+`origin`, read through `git remote get-url --push --all`. A push with more than
+one destination -- push urls that are not one repository, or a `remotes.<name>`
+group -- is exit `2`, as is one whose remote differs between the two readings
+of an option nothing here names. A push whose url names
 origin's repository keeps origin as its destination, declared `visibility`
 included; one that goes anywhere else is a named destination and is asked of
-the forge it names. A url with no host -- a path, a `file://` url, or a word
-that names no remote, which git reads as a path -- is no forge and not public,
-so `public-target` does not hold for it; a host no forge client here answers
+the forge it names. A url with no host -- a path or a `file://` url -- is no
+forge and not public, so `public-target` does not hold for it; a word that is
+no remote, no url and no path is exit `2`; a host no forge client here answers
 for is a visibility that could not be established, which `unresolved` decides.
 Both were judged as `origin` before. `collect = "head-status"` keeps
 the `gh` table's argv walk and adds, on a merge, the state of each commit status

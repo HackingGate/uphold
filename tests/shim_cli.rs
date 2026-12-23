@@ -7251,6 +7251,139 @@ fn a_push_is_judged_by_the_remote_it_goes_to_and_not_by_origin() {
 }
 
 #[test]
+fn an_option_value_in_front_of_the_remote_is_not_read_as_the_remote() {
+    // `--recurse-submodules check` and `--push-opt ci.skip` are an option and
+    // its value. Read as an option that takes nothing, the value became the
+    // remote: no remote by that name, so a path on this machine, so not public,
+    // and the push to the public fork ran unread.
+    let root = push_destination_workspace();
+    let branch = "fix/acme-outage";
+    for form in [
+        vec![
+            "git",
+            "push",
+            "--recurse-submodules",
+            "check",
+            "public-fork",
+            branch,
+        ],
+        vec![
+            "git",
+            "push",
+            "--recurse-sub",
+            "check",
+            "public-fork",
+            branch,
+        ],
+        vec![
+            "git",
+            "push",
+            "--push-opt",
+            "ci.skip",
+            "public-fork",
+            branch,
+        ],
+        vec!["git", "push", "-uf", "public-fork", branch],
+        vec!["git", "push", "-fu", "public-fork", branch],
+        vec!["git", "push", "--force-with", "public-fork", branch],
+    ] {
+        let refused = shim(&root, &form);
+        assert_eq!(code(&refused), 1, "{form:?}: {}", stderr(&refused));
+        assert!(!stdout(&refused).contains("git ran:"), "{form:?}");
+    }
+    // The same spellings to the private origin are a push like any other.
+    for form in [
+        vec!["git", "push", "-uf", "origin", branch],
+        vec!["git", "push", "--push-opt", "ci.skip", "origin", branch],
+    ] {
+        let ran = shim(&root, &form);
+        assert_eq!(code(&ran), 0, "{form:?}: {}", stderr(&ran));
+        assert!(stdout(&ran).contains("git ran:"), "{form:?}");
+    }
+
+    // With no refspec both readings publish the current branch, and they
+    // differ only in where: that is a destination nobody established.
+    support::git(&root, &["checkout", "-q", branch]);
+    support::git(&root, &["config", "remote.pushDefault", "public-fork"]);
+    let refused = shim(&root, &["git", "push", "--push-opt", "ci.skip"]);
+    assert_eq!(code(&refused), 1, "{}", stderr(&refused));
+    let unknown = shim(&root, &["git", "push", "--no-such-option", "word"]);
+    assert_eq!(code(&unknown), 2, "{}", stderr(&unknown));
+    assert!(!stdout(&unknown).contains("git ran:"));
+
+    // A word that is no remote, no url and no path is not a local path.
+    let nowhere = shim(&root, &["git", "push", "nowhere", "main"]);
+    assert_eq!(code(&nowhere), 2, "{}", stderr(&nowhere));
+    assert!(!stdout(&nowhere).contains("git ran:"));
+}
+
+#[test]
+fn a_push_with_more_than_one_destination_is_not_judged_by_one_of_them() {
+    let root = push_destination_workspace();
+    let branch = "fix/acme-outage";
+
+    // Two push urls: git sends to both, and the first is the private one.
+    support::git(&root, &["remote", "add", "two", PRIVATE_ORIGIN]);
+    support::git(
+        &root,
+        &["config", "--add", "remote.two.pushurl", PRIVATE_ORIGIN],
+    );
+    support::git(
+        &root,
+        &["config", "--add", "remote.two.pushurl", PUBLIC_FORK],
+    );
+    let both = shim(&root, &["git", "push", "two", branch]);
+    assert_eq!(code(&both), 2, "{}", stderr(&both));
+    assert!(!stdout(&both).contains("git ran:"), "{}", stdout(&both));
+
+    // A group is every remote in it.
+    support::git(
+        &root,
+        &["config", "remotes.everywhere", "origin public-fork"],
+    );
+    let group = shim(&root, &["git", "push", "everywhere", branch]);
+    assert_eq!(code(&group), 2, "{}", stderr(&group));
+    assert!(!stdout(&group).contains("git ran:"), "{}", stdout(&group));
+}
+
+#[test]
+fn names_a_push_publishes_through_configuration_are_read() {
+    let root = push_destination_workspace();
+    support::git(&root, &["remote", "add", "elsewhere", PUBLIC_FORK]);
+
+    // `--follow-tags` sends annotated tags nobody typed.
+    support::git(&root, &["tag", "acme-v1"]);
+    let tags = shim(
+        &root,
+        &["git", "push", "--follow-tags", "public-fork", "main"],
+    );
+    assert_eq!(code(&tags), 1, "{}", stderr(&tags));
+    support::git(&root, &["config", "push.followTags", "true"]);
+    let configured = shim(&root, &["git", "push", "public-fork", "main"]);
+    assert_eq!(code(&configured), 1, "{}", stderr(&configured));
+    support::git(&root, &["config", "--unset", "push.followTags"]);
+    support::git(&root, &["tag", "-d", "acme-v1"]);
+
+    // `remote.<name>.mirror` is `--mirror` in the config.
+    let plain = shim(&root, &["git", "push", "elsewhere"]);
+    assert_eq!(code(&plain), 0, "{}", stderr(&plain));
+    support::git(&root, &["config", "remote.elsewhere.mirror", "true"]);
+    let mirror = shim(&root, &["git", "push", "elsewhere"]);
+    assert_eq!(code(&mirror), 1, "{}", stderr(&mirror));
+    support::git(&root, &["config", "--unset", "remote.elsewhere.mirror"]);
+
+    // Under `push.default=upstream` the name sent is the one merged from.
+    support::git(&root, &["config", "push.default", "upstream"]);
+    support::git(&root, &["config", "branch.main.remote", "public-fork"]);
+    support::git(
+        &root,
+        &["config", "branch.main.merge", "refs/heads/acme-up"],
+    );
+    let upstream = shim(&root, &["git", "push"]);
+    assert_eq!(code(&upstream), 1, "{}", stderr(&upstream));
+}
+
+#[test]
 fn a_push_through_dash_c_is_judged_by_the_other_repository_remote() {
     // `-C other`, whose `origin` is public, from a checkout whose origin is
     // private: the destination is other's, not this checkout's.
