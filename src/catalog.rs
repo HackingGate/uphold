@@ -208,6 +208,10 @@ const RECORDS: &[(&str, &str)] = &[
         include_str!("../principles/namespaced-identifiers.toml"),
     ),
     (
+        "natural-mapping",
+        include_str!("../principles/natural-mapping.toml"),
+    ),
+    (
         "no-placeholder-pages",
         include_str!("../principles/no-placeholder-pages.toml"),
     ),

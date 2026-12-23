@@ -1,0 +1,46 @@
+id = "natural-mapping"
+title = "Natural Mapping"
+aliases = ["Natural mappings", "Control-target correspondence", "Arbitrary control mapping"]
+kind = "principle"
+status = "seed"
+domains = ["interfaces", "socio-technical"]
+summary = "Controls correspond to what they act on through place, order, direction or grouping, so a person can tell which control acts on which target without memorizing the pairs."
+claim = "Where several controls act on several targets, or a control and its effect each have a direction, the arrangement of the controls corresponds to that of the targets and effects: by nearness, by the same spatial layout, order or grouping, by movement in the same direction, or by a convention the people who use it share. Which control acts on which target is read from the arrangement, not memorized or looked up."
+problem = "A gas stove has three burners and three knobs in a row, and the middle and right knobs each work the other's burner. Every knob works, every knob can be labeled correctly, and a person who reaches for the knob that matches the burner still lights the wrong one, or leaves on the one they meant to turn off. The pairs were set by wiring, piping or the order the code was written in, so each person has to memorize an arbitrary table, and under haste, fatigue or a rare emergency they act from the arrangement instead. The error is predictable, and it is blamed on the person who made it."
+rationale = "A person choosing among similar controls uses the cues in front of them first: what is nearest, what holds the same place in its row, what moves the same way. When those cues point at the right target, the pairing is held by the arrangement and nothing has to be recalled; when they point at another, every use is a chance to act on the cue instead of the memory, and practice lowers the rate without removing the cause. Window switches laid out like the car's windows, a seat switch shaped like the seat, a settings page where screens are dragged into the places they hold on the desk, and a Down key that moves the selection down all carry their own pairing."
+applies_when = ["Several similar controls, such as knobs, switches, buttons, keys, gestures or ports, act on several similar targets.", "A control has a direction or a sequence, and so does its effect: up and down, more and less, next and previous, open and close.", "A person picks a target by position or number, as with a numbered choice, a row of shortcut keys or the order of a command's arguments."]
+does_not_mean = ["Cover effects beyond what an operation's name denotes, which is the subject of least-astonishment; a crossed knob does exactly what its label says, and only its place misleads.", "Prevent or contain every error; an interlock, a refused state (make-illegal-states-unrepresentable) or an undo (easy-reversal) limits what a wrong choice does, while correspondence lowers how often the choice is wrong, and a dangerous control may need both.", "Be satisfied by one independent control per target, as axiomatic-design is, or by the same layout on every page, as consistent-frame is; a crossed row of knobs can meet both.", "Drop labels, or let position be the only cue; each control still carries the name and state modality-independence asks for. A label is the fallback where no arrangement corresponds, not the repair for one that contradicts it.", "Put every control on or beside its target; where that is unsafe, as beside a flame, or covers the work, controls placed elsewhere keep the targets' arrangement.", "Hold for everyone alike; which way is next, more or forward differs with culture, reading direction and point of view."]
+benefits = ["A first-time user picks the right control without instructions, and an occasional user does not have to relearn it.", "Wrong-target errors become rarer, including under haste, stress or poor visibility, when a memorized table is least reliable.", "Fewer labels, legends and diagrams are needed to explain which control does what."]
+costs = ["The arrangement people can read may need longer wiring, more panel space or a layout the component library does not offer.", "A control placed on its target covers part of it, so correspondence competes with an unobstructed work area.", "When targets are added, moved or mirrored, the controls have to follow, and an arrangement that corresponded stops doing so without any control changing.", "Whether people read the correspondence as intended has to be tested with them."]
+failure_when_overapplied = ["An established convention is broken for an arrangement that corresponds better on paper, and people trained on the convention make the errors the change was meant to remove.", "Controls imitate the physical layout of targets that people know by name, so a list that could be searched becomes a floor plan that has to be scanned.", "A metaphor is stretched to give every action a gesture or a direction, and people memorize the metaphor instead.", "Controls that follow their targets move under a person's hand as the targets change, and a learned position is lost."]
+conflicts_with = ["unobstructed-work-area"]
+related = ["least-astonishment", "make-illegal-states-unrepresentable", "easy-reversal", "modality-independence", "consistent-frame", "axiomatic-design", "observe-the-rendered-interface"]
+review_questions = ["Before reading any label, which target would the people who use this expect each control to act on, what in its place, order, direction or grouping tells them so, and is that the target it acts on?", "Does the correspondence still hold when targets are added, reordered, hidden or mirrored for another reading direction, or seen from the other side?", "Where no arrangement can correspond, how does each control identify its target at the moment of use, and what does picking the wrong one cost?"]
+
+[enforcement]
+level = "review"
+automatable = "partially"
+rung = ["syntax"]
+observable = ["The declared order of a set of controls and of the targets they act on, where both are written as lists.", "The rendered positions of controls and targets, as bounding boxes in a behavior test.", "The sign of a change in value or position after a directional input, in a behavior test."]
+checks = ["Keep a repository-owned table pairing each control with its target, and fail a rendered test when the order of the controls along an axis differs from the order of their targets along it, in each supported reading direction.", "In a behavior test, operate each directional control and fail when the effect moves against the direction the table declares for it.", "Require numbered choices and the items they select to be produced from one ordered list, and flag a second list or a hand-written index table."]
+limits = ["Which target a person expects a control to act on is seen only by watching people use it; a test compares arrangements with a table someone wrote.", "Whether a direction, a color or a metaphor reads as natural depends on the culture and training of the people who use it.", "In a physical product, the wiring or piping behind a control is not in the repository, so the pairing is checked on the assembled unit.", "Whether two sets are similar enough to be confused, and what the confusion costs, is a judgment."]
+
+[[sources]]
+title = "The Design of Everyday Things, Revised and Expanded Edition"
+url = "https://jnd.org/books/the-design-of-everyday-things-revised-and-expanded-edition/"
+locator = "Chapter 1, Mapping, p. 22; Chapter 3, Natural Mapping, pp. 113–118"
+type = "book"
+notes = "Norman, 2013. Natural mappings are those where the relationship between the controls and the object to be controlled is obvious. Ranks three levels as memory aids: controls mounted on the item, controls as close as possible to it, and controls in the same spatial configuration as the items. Uses stove knobs as the failing example, notes that knobs beside the burners would be dangerous, that a standard arrangement could be learned once even if unnatural, and that mappings vary with culture."
+
+[[sources]]
+title = "Nielsen Norman Group, Natural Mappings and Stimulus-Response Compatibility in User Interface Design"
+url = "https://www.nngroup.com/articles/natural-mappings/"
+locator = "Natural Mappings"
+type = "essay"
+notes = "Defines natural mapping as a design in which the system's controls represent or correspond to the desired outcome, and extends it past spatial similarity to conceptual and behavioral similarity, with arranged monitors and a brightness slider as examples. Stimulus-response compatibility, the older and narrower term, covers the physical arrangement."
+
+[[sources]]
+title = "A Reaction Time Study of Four Control-Display Linkages"
+url = "https://doi.org/10.1177/001872085900100401"
+type = "paper"
+notes = "Chapanis and Lindenbaum, Human Factors 1(4), 1959, pp. 1–7. Cited from its abstract: fifteen subjects matched controls to burners on four model stoves for 80 trials each, measured by reaction time and errors, and after practice one arrangement remained better than all the others."

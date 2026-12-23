@@ -145,6 +145,19 @@
       "path": "principles/compromise-recording.toml"
     },
     {
+      "name": "Arbitrary control mapping",
+      "key": "arbitrary control mapping",
+      "tokens": [
+        "arbitrary",
+        "control",
+        "mapping"
+      ],
+      "field": "alias",
+      "id": "natural-mapping",
+      "title": "Natural Mapping",
+      "path": "principles/natural-mapping.toml"
+    },
+    {
       "name": "At-least-once delivery",
       "key": "at least once delivery",
       "tokens": [
@@ -675,6 +688,19 @@
       "id": "consistent-frame",
       "title": "Consistent Frame",
       "path": "principles/consistent-frame.toml"
+    },
+    {
+      "name": "Control-target correspondence",
+      "key": "control target correspondence",
+      "tokens": [
+        "control",
+        "target",
+        "correspondence"
+      ],
+      "field": "alias",
+      "id": "natural-mapping",
+      "title": "Natural Mapping",
+      "path": "principles/natural-mapping.toml"
     },
     {
       "name": "Control the clock in tests",
@@ -2060,6 +2086,30 @@
       "id": "namespaced-identifiers",
       "title": "Namespaced Identifiers",
       "path": "principles/namespaced-identifiers.toml"
+    },
+    {
+      "name": "Natural Mapping",
+      "key": "natural mapping",
+      "tokens": [
+        "natural",
+        "mapping"
+      ],
+      "field": "title",
+      "id": "natural-mapping",
+      "title": "Natural Mapping",
+      "path": "principles/natural-mapping.toml"
+    },
+    {
+      "name": "Natural mappings",
+      "key": "natural mappings",
+      "tokens": [
+        "natural",
+        "mappings"
+      ],
+      "field": "alias",
+      "id": "natural-mapping",
+      "title": "Natural Mapping",
+      "path": "principles/natural-mapping.toml"
     },
     {
       "name": "Never move a tag",

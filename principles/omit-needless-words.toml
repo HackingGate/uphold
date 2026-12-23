@@ -15,7 +15,7 @@ costs = ["Cutting takes a second pass that writing the draft did not.", "A text 
 failure_when_overapplied = ["A real uncertainty is deleted with the empty hedges, and the text claims more than its author knows.", "Sentences are compressed into fragments and symbols that the reader must expand before using.", "The reason behind an instruction is cut as surplus, and the reader follows it where it does not apply.", "A list of refused phrases grows to cover ordinary connectives, so correct sentences are refused and the rule gets waived."]
 conflicts_with = ["use-the-full-term"]
 related = ["fact-once-per-screen", "explicit-unknown", "single-authoritative-source", "use-the-upstream-term", "least-astonishment"]
-review_questions = ["What does this sentence tell the reader that the text before it and the code beside it do not?", "If this sentence were deleted, which fact, reason or constraint would the reader lose?", "Does each hedge name what is uncertain, or could the claim be stated plainly?", "Does this comment say why, under what constraint or with what consequence, or does it repeat the line under it?", "Did cutting remove a reason or an uncertainty along with the filler?"]
+review_questions = ["If this sentence were deleted, which fact, reason or constraint would the reader lose that the text before it and the code beside it do not give?", "Does each hedge name what is uncertain, or could the claim be stated plainly?", "Does this comment say why, under what constraint or with what consequence, or does it repeat the line under it?", "Did cutting remove a reason or an uncertainty along with the filler?"]
 
 [enforcement]
 level = "lint"
