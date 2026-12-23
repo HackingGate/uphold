@@ -192,7 +192,7 @@ fn selector_is_earned(selector: char, base: Option<char>) -> bool {
     }
 }
 
-const fn is_variation_selector(character: char) -> bool {
+pub(crate) const fn is_variation_selector(character: char) -> bool {
     matches!(
         character as u32,
         0xFE00..=0xFE0F | 0x180B..=0x180D | 0x180F | 0xE0100..=0xE01EF

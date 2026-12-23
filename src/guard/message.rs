@@ -276,8 +276,16 @@ fn unusual_findings(label: &str, text: &str, allowed: &[char], headlines: &[usiz
                 .checked_sub(1)
                 .and_then(|previous| characters.get(previous).copied());
             let next = characters.get(column + 1).copied();
-            if !crate::guard::unicode::draws_nothing(character, base, next)
-                || admitted_by_allowance(character, allowed)
+            if !crate::guard::unicode::draws_nothing(character, base, next) {
+                continue;
+            }
+            // A selector reaches here only where it selects nothing, which is
+            // decided by what it follows and so is not a fact a list of
+            // codepoints can hold: `is_invisible` leaves selectors out because
+            // an earned one is drawn, and listing U+FE0F would otherwise admit
+            // a run of them after one emoji.
+            if admitted_by_allowance(character, allowed)
+                && !crate::guard::unicode::is_variation_selector(character)
             {
                 continue;
             }
@@ -544,6 +552,23 @@ mod tests {
         // somehow carries one admits nothing.
         assert_eq!(
             unusual_findings("m", "a\u{200B}b\n", &['\u{200B}'], &[]).len(),
+            1
+        );
+    }
+
+    #[test]
+    fn an_allowance_does_not_admit_a_selector_that_selects_nothing() {
+        let allowed = ['\u{FE0F}'];
+        assert_eq!(
+            unusual_findings("m", "\u{2764}\u{FE0F}\n", &allowed, &[]).len(),
+            0
+        );
+        assert_eq!(
+            unusual_findings("m", "\u{2764}\u{FE0F}\u{FE0F}\u{FE0F}\n", &allowed, &[]).len(),
+            2
+        );
+        assert_eq!(
+            unusual_findings("m", "80\u{FE0F}80\n", &allowed, &[]).len(),
             1
         );
     }
