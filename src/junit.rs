@@ -57,7 +57,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use quick_junit::{NonSuccessKind, Property, Report, TestCase, TestCaseStatus, TestSuite};
+use quick_junit::{
+    NonSuccessKind, Property, Report, Rfc3339Timestamp, TestCase, TestCaseStatus, TestSuite,
+};
 
 use crate::error::{Exit, Fatal, Result};
 use crate::guard::Allowed;
@@ -371,9 +373,7 @@ impl<'a> Suite<'a> {
         // them. It reads no `<properties>`, which is why the grouping cannot
         // ride on one.
         suite.extra.insert("package".into(), "uphold".into());
-        suite.set_timestamp(chrono::DateTime::<chrono::Utc>::from(
-            std::time::SystemTime::now(),
-        ));
+        suite.set_timestamp(Rfc3339Timestamp::now_utc());
         Self {
             sink,
             run,

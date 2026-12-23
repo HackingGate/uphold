@@ -152,11 +152,6 @@ shell-words = "1"
 # gate publishes. `junit-report` was the alternative and is not used: it writes
 # `hostname="localhost"` on every suite, with no way to leave it out.
 quick-junit = "0.9"
-# Already in the tree under quick-junit. Named here only to turn the clock into
-# the suite's `timestamp`, the one piece of run metadata the file keeps;
-# `std` is the feature that converts a `SystemTime`, and the default features,
-# the local time zone among them, stay off.
-chrono = { version = "0.4", default-features = false, features = ["std"] }
 # Already in the tree under quick-junit. Names the one file each invocation
 # writes into a directory `UPHOLD_JUNIT` names, so two `gh` calls in one act
 # never pick the same name. `v8` and not `v4` or `v7`: those draw on a random
