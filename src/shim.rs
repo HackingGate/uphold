@@ -1538,15 +1538,57 @@ fn push_remote(argv: &[String], globals: &[String], positional: &[&str]) -> Resu
 }
 
 /// The url a push to `remote` goes to: its push url where it names a remote,
-/// `pushurl` and `pushInsteadOf` included, and the word itself where it does
-/// not, since git then reads it as a url or a path.
+/// `pushurl` and `pushInsteadOf` included, and the word itself where it is a
+/// url or a path, since that is how git then reads it.
+///
+/// ONE url, and a push that has more than one destination is refused here
+/// rather than judged by the first. A remote with two `pushurl`s sends to both,
+/// and a `remotes.<name>` group to every remote in it; the private half was the
+/// one read and the public half went out under its verdict. A word that is no
+/// remote, no group, and neither url- nor path-shaped is an option's value this
+/// grammar misplaced -- it used to be read as a path on this machine, which is
+/// no forge and so never public.
 fn push_url(globals: &[String], remote: &str) -> Result<String> {
-    Ok(
-        git::try_run_as_typed(globals, &["remote", "get-url", "--push", remote])?
-            .map(|url| url.trim().to_owned())
-            .filter(|url| !url.is_empty())
-            .unwrap_or_else(|| remote.to_owned()),
-    )
+    let urls = git::try_run_as_typed(globals, &["remote", "get-url", "--push", "--all", remote])?
+        .map(|listed| {
+            listed
+                .lines()
+                .map(str::trim)
+                .filter(|url| !url.is_empty())
+                .map(str::to_owned)
+                .collect::<Vec<String>>()
+        })
+        .unwrap_or_default();
+    if let Some((first, rest)) = urls.split_first() {
+        if rest.iter().any(|url| !same_repository(first, url)) {
+            return Err(Fatal::new(format!(
+                "git: a push to {remote} goes to {} urls that are not one repository, and a \
+                 destination is judged one at a time. Nothing was published; push to each \
+                 by its url",
+                urls.len()
+            )));
+        }
+        return Ok(first.clone());
+    }
+    let group = git::try_run_as_typed(globals, &["config", "--get", &format!("remotes.{remote}")])?
+        .unwrap_or_default();
+    if !group.trim().is_empty() {
+        return Err(Fatal::new(format!(
+            "git: {remote} is a remote group ({}), and a destination is judged one at a \
+             time. Nothing was published; push to each remote by name",
+            group.trim()
+        )));
+    }
+    if remote.contains(['/', ':']) || remote == "." || remote == ".." || Path::new(remote).exists()
+    {
+        return Ok(remote.to_owned());
+    }
+    Err(Fatal::new(format!(
+        "git: {remote:?} is where this push was read as going, and it is no remote here, no \
+         url and no path -- most likely the value of an option in front of it. Where the \
+         push goes could not be established, so nothing was published; spell the option \
+         as `--option=value`"
+    )))
 }
 
 /// Whether two remote urls name the same repository on the same host.
@@ -1621,6 +1663,10 @@ const VALUE_OPTIONS: &[(&str, &[&str])] = &[
             "--push-option",
             "--receive-pack",
             "--exec",
+            // `--recurse-submodules check <remote>` is how git reads it: the
+            // next word is the mode. Listed as taking nothing, the mode was
+            // read as the remote and the remote as a refspec.
+            "--recurse-submodules",
         ],
     ),
     ("gh", &["-R", "--repo"]),
@@ -1698,7 +1744,7 @@ const BARE_OPTIONS: &[(&str, &[&str])] = &[
             "--no-signed",
             "--verify",
             "--no-verify",
-            "--recurse-submodules",
+            "--no-recurse-submodules",
             "--progress",
             "--no-progress",
             "-q",
@@ -1795,6 +1841,38 @@ impl Shim {
 
     /// What this option does to the word after it.
     fn arity(&self, flag: &str) -> Arity {
+        let spelt = self.arity_as_spelt(flag);
+        if spelt != Arity::Unknown || self.command != "git" {
+            return spelt;
+        }
+        // git's own two shorthands, which `git push -uf` and `git push
+        // --push-opt x` are everyday uses of. Read as options nobody knows,
+        // the first was refused and the second had its value read as the
+        // remote.
+        if flag.starts_with("--") {
+            return self.arity_of_prefix(flag);
+        }
+        // `-uf` is `-u -f`. Every letter but the last takes nothing or the
+        // cluster is not one; the last decides what happens to the next word.
+        let letters: Vec<String> = flag
+            .chars()
+            .skip(1)
+            .map(|letter| format!("-{letter}"))
+            .collect();
+        let Some((last, front)) = letters.split_last() else {
+            return Arity::Unknown;
+        };
+        if front.is_empty()
+            || !front
+                .iter()
+                .all(|letter| self.arity_as_spelt(letter) == Arity::Bare)
+        {
+            return Arity::Unknown;
+        }
+        self.arity_as_spelt(last)
+    }
+
+    fn arity_as_spelt(&self, flag: &str) -> Arity {
         if self.takes_value(flag) || listed(VALUE_OPTIONS, &self.command, flag) {
             Arity::Value
         } else if in_list(&self.skip_flags, flag)
@@ -1804,6 +1882,24 @@ impl Shim {
             Arity::Bare
         } else {
             Arity::Unknown
+        }
+    }
+
+    /// A long option git accepts by an unambiguous prefix. Where the options it
+    /// could be agree about the next word, that is the answer; where they do
+    /// not, or it is a prefix of none, nothing here can say.
+    fn arity_of_prefix(&self, flag: &str) -> Arity {
+        let candidates = |table: &[(&str, &[&str])]| {
+            table
+                .iter()
+                .filter(|(name, _)| *name == self.command)
+                .flat_map(|(_, flags)| flags.iter())
+                .any(|known| known.starts_with("--") && known.starts_with(flag))
+        };
+        match (candidates(VALUE_OPTIONS), candidates(BARE_OPTIONS)) {
+            (true, false) => Arity::Value,
+            (false, true) => Arity::Bare,
+            _ => Arity::Unknown,
         }
     }
 
@@ -3090,12 +3186,34 @@ impl Shim {
             names.extend(self.refs_matching(globals, pattern, flag)?);
             typed = true;
         }
+        // `--follow-tags`, typed or configured, adds the annotated tags that
+        // point into what is pushed. Which ones is a reachability question;
+        // every tag is a superset of the answer, and reads more, never fewer.
+        let follows = argv
+            .iter()
+            .any(|argument| abbreviates(argument, &["--follow-tags"]).is_some())
+            || git::try_run_as_typed(globals, &["config", "--get", "push.followTags"])?
+                .is_some_and(|value| value.trim() == "true");
+        if follows {
+            names.extend(self.refs_matching(globals, "refs/tags", "--follow-tags")?);
+        }
+        let remote = push_remote(argv, globals, &bare.positional)?;
+        // `remote.<name>.mirror` is `--mirror` written in the config, which
+        // `git clone --mirror` does by itself, and it holds whatever is typed.
+        let mirrors = git::try_run_as_typed(
+            globals,
+            &["config", "--get", &format!("remote.{remote}.mirror")],
+        )?
+        .is_some_and(|value| value.trim() == "true");
+        if mirrors {
+            names.extend(self.refs_matching(globals, "refs/", "remote.<name>.mirror")?);
+            typed = true;
+        }
         if !typed {
             // With no refspec, what goes out is the remote's configured
             // refspecs, every branch under `push.default=matching`, and
             // otherwise the current branch -- a name that appears nowhere in
             // argv.
-            let remote = push_remote(argv, globals, &bare.positional)?;
             let configured = git::try_run_as_typed(
                 globals,
                 &["config", "--get-all", &format!("remote.{remote}.push")],
@@ -3110,7 +3228,22 @@ impl Shim {
             } else if default.trim() == "matching" {
                 names.extend(self.refs_matching(globals, "refs/heads", "push.default=matching")?);
             } else {
-                names.extend(current_branch(globals)?);
+                let branch = current_branch(globals)?;
+                // Under `upstream` (and its old name `tracking`) the name
+                // published is the one the branch merges from, which need not
+                // be its own.
+                if let Some(branch) = branch
+                    .as_deref()
+                    .filter(|_| matches!(default.trim(), "upstream" | "tracking"))
+                {
+                    let merges = git::try_run_as_typed(
+                        globals,
+                        &["config", "--get", &format!("branch.{branch}.merge")],
+                    )?
+                    .unwrap_or_default();
+                    names.extend(shortened(merges.trim()).map(str::to_owned));
+                }
+                names.extend(branch);
             }
         }
         Ok(names
@@ -3139,7 +3272,21 @@ impl Shim {
             .and_then(|index| argv.get(..index))
             .unwrap_or_default();
         let bare = self.scan(argv, false, usize::MAX);
+        let valued = self.scan(argv, true, usize::MAX);
         let remote = push_remote(argv, globals, &bare.positional)?;
+        // The question `collect_git_refs` asks about the refspecs, asked about
+        // the word before them. The two readings can agree on the names and
+        // disagree on the remote: with no refspec typed, both publish the
+        // current branch, to two different places.
+        if remote != push_remote(argv, globals, &valued.positional)? {
+            let flag = bare.unclear.as_deref().unwrap_or("an option");
+            return Err(Fatal::new(format!(
+                "{}: {flag} sits in front of the remote and nothing here says whether it \
+                 takes the word after it, so where this push goes could not be established. \
+                 Nothing was published; spell the option as `--option=value`",
+                self.command
+            )));
+        }
         let url = push_url(globals, &remote)?;
         // Compared with the origin the destination falls back to, which is
         // read at the policy root: `git -C ../other push` to a url that is not
@@ -7788,7 +7935,11 @@ mod tests {
         // `user.name=x` as the remote and `push` as the branch. The name being
         // published was checked nowhere, and the fallback that reads it off
         // HEAD was skipped by the word the misreading had collected.
-        let push = git_push();
+        //
+        // No destination here: the question is which word is the branch, and
+        // `elsewhere` is no repository whose `origin` git could resolve.
+        let mut push = git_push();
+        push.target = Target::None;
         let names = |line: &str| -> Vec<String> {
             push.collect(Path::new("."), &argv(line))
                 .unwrap()
