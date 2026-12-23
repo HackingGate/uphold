@@ -1393,7 +1393,7 @@ dependencies = [
 
 [[package]]
 name = "uphold"
-version = "1.74.0"
+version = "1.75.0"
 dependencies = [
  "clap",
  "encoding_rs",
