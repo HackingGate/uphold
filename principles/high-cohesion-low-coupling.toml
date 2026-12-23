@@ -15,7 +15,7 @@ costs = ["Boundary discovery takes domain knowledge.", "Some duplication may be 
 failure_when_overapplied = ["A god object is justified as cohesive because everything touches one entity.", "Excessive fragmentation turns local calls into distributed coordination.", "Shared abstractions are created around accidental similarity."]
 conflicts_with = ["unix-composability", "separation-of-concerns"]
 related = ["information-hiding", "mechanism-policy-separation", "parameterize-do-not-enumerate"]
-review_questions = ["Which responsibility unifies this component?", "Which dependencies are essential rather than convenient?", "Do recent changes repeatedly cross this boundary?", "Does a caller reach through one object to a second one's internals, or depend on an interface wider than the part it uses?", "Do the things that change together live together, and do the things reused together ship together?", "Does a stable package depend on a volatile one, and are the packages most depended on also the most abstract?"]
+review_questions = ["Which responsibility unifies this component?", "Which dependencies are essential rather than convenient?", "Does a caller reach through one object to a second one's internals, or depend on an interface wider than the part it uses?", "Do the things that change together live together, or do recent changes repeatedly cross this boundary, and do the things reused together ship together?", "Does a stable package depend on a volatile one, and are the packages most depended on also the most abstract?"]
 
 [enforcement]
 level = "review"

@@ -15,7 +15,7 @@ costs = ["Each action waits on two parties or systems and stops when either cann
 failure_when_overapplied = ["Approvers approve reflexively because every trivial action needs a second key.", "A standing override is issued because the second holder is often unavailable, which reduces the control to one key.", "The two keys drift into one store or one team, and the control survives in form after its independence is gone."]
 conflicts_with = ["psychological-acceptability"]
 related = ["least-privilege", "complete-mediation", "defense-in-depth", "fail-safe-defaults", "informed-consent", "compromise-recording"]
-review_questions = ["Which independent conditions does this action require, and who holds each?", "Could one edit, one credential, or one person satisfy all of them?", "When the second authority cannot be asked, does the action refuse or proceed?", "Is there an override, and does its use leave a record of who used it?"]
+review_questions = ["Which independent conditions does this action require, who holds each, and could one edit, one credential, or one person satisfy all of them?", "When the second authority cannot be asked, does the action refuse or proceed?", "Is there an override, and does its use leave a record of who used it?"]
 
 [enforcement]
 level = "governance"

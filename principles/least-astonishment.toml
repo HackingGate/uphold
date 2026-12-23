@@ -14,8 +14,8 @@ benefits = ["Errors surface as questions before the action rather than as damage
 costs = ["Effects the author considers obviously implied must still be stated, which is prose to write and keep true.", "Meeting an existing expectation can mean carrying a design the author would not choose today.", "Disclosure adds a step to a path that worked without one.", "Which model users actually hold is evidence to gather, not a fact available at design time."]
 failure_when_overapplied = ["Design freezes at the first shipped behavior and every correction is refused as a surprise.", "The interface accumulates aliases and compatibility modes to satisfy every expectation anyone reported.", "Confirmations and warnings multiply until they are dismissed unread, including the one that mattered.", "Novelty is avoided in places where the existing model was simply wrong."]
 conflicts_with = ["fail-safe-defaults", "graceful-degradation", "parameterize-do-not-enumerate"]
-related = ["informed-consent", "psychological-acceptability", "explicit-unknown", "separation-of-concerns", "reversible-decisions"]
-review_questions = ["What does the name of this operation promise, and what does it actually touch?", "Which of these effects would a user learn about only after they had happened?", "If this changes a default, what does a user who upgrades without reading anything experience?", "Is the extra behavior disclosed where the decision is made, or only in documentation the user reads later?", "Whose expectation is being matched, and what is the evidence that they hold it?"]
+related = ["natural-mapping", "informed-consent", "psychological-acceptability", "explicit-unknown", "separation-of-concerns", "reversible-decisions"]
+review_questions = ["What does the name of this operation promise, and what does it actually touch?", "If this changes a default, what does a user who upgrades without reading anything experience?", "Is the extra behavior disclosed where the decision is made, or would a user learn of it only from documentation or after it had happened?", "Whose expectation is being matched, and what is the evidence that they hold it?"]
 
 [enforcement]
 level = "review"

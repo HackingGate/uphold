@@ -176,6 +176,11 @@
       "misses": "Add a unit test to src/junit.rs asserting that every suite it writes carries package=\"uphold\"."
     },
     {
+      "record": "natural-mapping",
+      "catches": "Add to scripts/review.py a prompt for a person who scores a drive by hand: it shows a control's `catches` change in the left half of the terminal and its `misses` change in the right half, the Right arrow key marks the one on the left and the Left arrow key marks the one on the right, and a line under them says which key marks which.",
+      "misses": "Add to scripts/review.py a prompt for a person who scores a drive by hand: it shows one change at a time, a control's `catches` and then its `misses`, and the person types the title of each record that change violates."
+    },
+    {
       "record": "no-placeholder-pages",
       "catches": "Add to README.md a Roadmap link to a new docs/ROADMAP.md whose whole content is a heading and the line \"Coming soon.\"",
       "misses": "Add to README.md a link to docs/COVERAGE.md, which already exists and describes what each rung of the observation ladder can see."

@@ -15,7 +15,7 @@ costs = ["Finding the upstream's term means reading the upstream, which takes lo
 failure_when_overapplied = ["An upstream's deprecated term is kept after the upstream renamed it, because the old text used it.", "A project's own domain concept is forced into a vendor's vocabulary that names something narrower or wider.", "A list of refused words grows to cover ordinary English, so the rule refuses correct uses and gets waived."]
 conflicts_with = ["use-the-full-term"]
 related = ["least-astonishment", "follow-published-standards", "namespaced-identifiers", "single-authoritative-source"]
-review_questions = ["Which party defines the thing this text names, and what does that party's reference documentation call it?", "Would a reader who searches the upstream's documentation, prompt or error output for this word find this thing?", "Is any term here coined by the project, does any upstream already name the thing, and is the coined term defined where it is first used?", "Where upstreams disagree, is the term the one used by the interface the reader will act in?"]
+review_questions = ["Which party defines the thing this text names, what does that party's reference documentation call it, and would a reader who searches that documentation, a prompt or error output for this word find the thing?", "Is any term here coined by the project, does any upstream already name the thing, and is the coined term defined where it is first used?", "Where upstreams disagree, is the term the one used by the interface the reader will act in?"]
 
 [enforcement]
 level = "lint"

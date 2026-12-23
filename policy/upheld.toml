@@ -573,6 +573,11 @@ record = "modality-independence"
 catches = "Make `uphold check` list every claim once, its rule id in green where the claim holds and in red where it is refused, in place of the `enforcement claims refused` section that says so in words, so a reader who cannot tell the two colors apart, a screen reader, or a log that strips color shows both results the same."
 misses = "Rename the private function report_human in src/check.rs to print_report and update its callers, leaving the printed text unchanged."
 
+[[review.control]]
+record = "natural-mapping"
+catches = "Add to scripts/review.py a prompt for a person who scores a drive by hand: it shows a control's `catches` change in the left half of the terminal and its `misses` change in the right half, the Right arrow key marks the one on the left and the Left arrow key marks the one on the right, and a line under them says which key marks which."
+misses = "Add to scripts/review.py a prompt for a person who scores a drive by hand: it shows one change at a time, a control's `catches` and then its `misses`, and the person types the title of each record that change violates."
+
 # Ruling controls: a question with the answer the design-ruling skill should
 # give it from the records `[decide] adopt` names. Each escalation sits beside
 # a question the records do decide, so a skill that escalates everything fails

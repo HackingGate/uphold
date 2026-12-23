@@ -31,8 +31,7 @@ what to ask of a change.
 Each functional requirement should be satisfiable by adjusting its design parameter without affecting the other requirements, directly or in a stated order, and among alternative designs that meet this condition the one with the highest probability of satisfying its requirements is the better.
 
 **Applies when**
-- Two or more requirements of a component are met by settings, fields, keys or code paths a change can adjust.
-- A change makes one parameter serve two requirements, so meeting one moves the other.
+- Two or more requirements of a component are met by settings, fields, keys or code paths a change can adjust, including a change that makes one of them serve two requirements.
 - Alternative designs are being compared and each can be stated as which parameter meets which requirement.
 - Some parameters can be set only after others, and that order is not written down.
 
@@ -279,8 +278,7 @@ A part whose behavior a published standard specifies should conform to that stan
 When a measure becomes a target, it ceases to be a good measure, because those it measures move the number by means that decouple it from what it was chosen to indicate.
 
 **Applies when**
-- A metric gates, ranks, rewards, or reports on the people or agents who can influence it.
-- A coverage count, such as a test coverage percentage or an 'N of M rules carry a principle' figure, is published as progress and could be raised by adding annotations rather than enforcement.
+- A metric gates, ranks, rewards, or reports on the people or agents who can influence it, or a coverage count, such as a test coverage percentage or an 'N of M rules carry a principle' figure, is published as progress and could be raised by adding annotations rather than enforcement.
 - The metric can be moved by actions that leave the underlying goal where it was.
 - An optimizing agent, human or automated, is given the metric as its objective.
 
@@ -317,9 +315,8 @@ Components should contain behavior that belongs to one coherent responsibility a
 **Ask**
 - Which responsibility unifies this component?
 - Which dependencies are essential rather than convenient?
-- Do recent changes repeatedly cross this boundary?
 - Does a caller reach through one object to a second one's internals, or depend on an interface wider than the part it uses?
-- Do the things that change together live together, and do the things reused together ship together?
+- Do the things that change together live together, or do recent changes repeatedly cross this boundary, and do the things reused together ship together?
 - Does a stable package depend on a volatile one, and are the packages most depended on also the most abstract?
 
 ## Host-Owned Logs
@@ -341,8 +338,7 @@ With a sufficient number of users of an interface, every observable behavior of 
 
 **Applies when**
 - An interface has many consumers the maintainer does not know individually, or has been stable long enough for implicit reliance to accumulate.
-- Behavior beyond the documented contract is observable: ordering, timing, error text, output formatting, defaults, identifiers.
-- Identifiers, names, and generated documents are read by consumers' configuration and tooling, which makes them a contract whether or not they are declared one.
+- Behavior beyond the documented contract is observable: ordering, timing, error text, output formatting, defaults; or consumers' configuration and tooling read its identifiers, names or generated documents, which makes them a contract whether or not they are declared one.
 - A change is being judged safe on the ground that it alters only undocumented behavior.
 
 **Ask**
@@ -382,9 +378,8 @@ Module boundaries should conceal design decisions likely to change, exposing onl
 
 **Applies when**
 - A representation, algorithm, policy, or external dependency is likely to change.
-- Clients can operate through a smaller stable contract.
 - The hidden decision has a coherent owner.
-- Clients can be written against a declared interface rather than a concrete implementation, so the implementation can be replaced behind it.
+- Clients can operate through a smaller stable contract, or be written against a declared interface rather than a concrete implementation, so the implementation can be replaced behind it.
 - Layers can be stacked so that each uses only the operations of the one beneath and never its representation.
 
 **Ask**
@@ -449,9 +444,8 @@ An operation should confine its effects to what its name and context already den
 
 **Ask**
 - What does the name of this operation promise, and what does it actually touch?
-- Which of these effects would a user learn about only after they had happened?
 - If this changes a default, what does a user who upgrades without reading anything experience?
-- Is the extra behavior disclosed where the decision is made, or only in documentation the user reads later?
+- Is the extra behavior disclosed where the decision is made, or would a user learn of it only from documentation or after it had happened?
 - Whose expectation is being matched, and what is the evidence that they hold it?
 
 ## Least Common Mechanism
@@ -539,6 +533,19 @@ Give a name that external tooling filters, routes, or subscribes on, such as a l
 - Could another publisher on the same host or registry choose the same name?
 - If this name has changed, where is the deprecation announced, and how long is the old name emitted beside the new?
 
+## Natural Mapping
+Where several controls act on several targets, or a control and its effect each have a direction, the arrangement of the controls corresponds to that of the targets and effects: by nearness, by the same spatial layout, order or grouping, by movement in the same direction, or by a convention the people who use it share. Which control acts on which target is read from the arrangement, not memorized or looked up.
+
+**Applies when**
+- Several similar controls, such as knobs, switches, buttons, keys, gestures or ports, act on several similar targets.
+- A control has a direction or a sequence, and so does its effect: up and down, more and less, next and previous, open and close.
+- A person picks a target by position or number, as with a numbered choice, a row of shortcut keys or the order of a command's arguments.
+
+**Ask**
+- Before reading any label, which target would the people who use this expect each control to act on, what in its place, order, direction or grouping tells them so, and is that the target it acts on?
+- Does the correspondence still hold when targets are added, reordered, hidden or mirrored for another reading direction, or seen from the other side?
+- Where no arrangement can correspond, how does each control identify its target at the moment of use, and what does picking the wrong one cost?
+
 ## No Placeholder Pages
 An address that navigation, a link or a document lets a person reach renders a page that does what its link promised, or redirects to one that does. A page that is not ready is not linked and not deployed, and an address with nothing behind it answers not found, never a placeholder that says coming soon, under construction or nothing at all.
 
@@ -589,8 +596,7 @@ A sentence or a comment earns its place by telling the reader something the surr
 - A comment uses only words the code beneath it already contains.
 
 **Ask**
-- What does this sentence tell the reader that the text before it and the code beside it do not?
-- If this sentence were deleted, which fact, reason or constraint would the reader lose?
+- If this sentence were deleted, which fact, reason or constraint would the reader lose that the text before it and the code beside it do not give?
 - Does each hedge name what is uncertain, or could the claim be stated plainly?
 - Does this comment say why, under what constraint or with what consequence, or does it repeat the line under it?
 - Did cutting remove a reason or an uncertainty along with the filler?
@@ -678,8 +684,7 @@ Do not hand-roll a function that a maintained component already provides at adeq
 - A candidate component exists whose maintenance can be judged from evidence: release history, open advisories, and how many projects depend on it.
 
 **Ask**
-- Which maintained library, standard-library module, or tool already does what this code does, and why was it not used?
-- If one was rejected, is the reason written beside the code: poor fit, size against the need, licence, or maintenance?
+- Which maintained library, standard-library module, or tool already does what this code does, why was it not used, and if it was rejected, is the reason written beside the code: poor fit, size against the need, licence, or maintenance?
 - Which inputs and platforms has the hand-rolled form been run on, and which has the maintained component met that this one has not?
 - Is the chosen component maintained, judged by its release history, open advisories, dependents, and its Contributor Absence Factor over the commits on its default branch in the 12 months before the reading, stated with that window, the source of the commit list, and the date it was read, and who updates it here?
 
@@ -716,10 +721,9 @@ An implementation should be conservative in what it emits and liberal in what it
 Defer extracting a shared abstraction until the third occurrence of similar code, because two instances rarely reveal which differences are incidental and which are the parameter.
 
 **Applies when**
-- The similar units are young and it is not yet clear which of their differences are essential.
+- The similar units are young, or differ in more than one place, so it is not yet clear which of their differences are essential or what the axis of variation is.
 - Removing the duplication later is cheap: the copies are few, local, and owned by one team.
 - The shared form would generalize over cases nobody has written yet.
-- The units differ in more than one place, so the axis of variation is itself in question.
 
 **Ask**
 - Is the difference between these copies a single value, or is the axis of variation still unknown?
@@ -751,8 +755,7 @@ Where an action is consequential enough, the mechanism should require two or mor
 - One of the authorizations can be answered by a party outside the repository or process being guarded.
 
 **Ask**
-- Which independent conditions does this action require, and who holds each?
-- Could one edit, one credential, or one person satisfy all of them?
+- Which independent conditions does this action require, who holds each, and could one edit, one credential, or one person satisfy all of them?
 - When the second authority cannot be asked, does the action refuse or proceed?
 - Is there an override, and does its use leave a record of who used it?
 
@@ -839,8 +842,7 @@ Text that names a thing another party defines, such as a vendor's product or cre
 - Several authors or agent sessions write about the same things, so coined terms would diverge.
 
 **Ask**
-- Which party defines the thing this text names, and what does that party's reference documentation call it?
-- Would a reader who searches the upstream's documentation, prompt or error output for this word find this thing?
+- Which party defines the thing this text names, what does that party's reference documentation call it, and would a reader who searches that documentation, a prompt or error output for this word find the thing?
 - Is any term here coined by the project, does any upstream already name the thing, and is the coined term defined where it is first used?
 - Where upstreams disagree, is the term the one used by the interface the reader will act in?
 
@@ -886,9 +888,8 @@ A system tells the person using it that their action was received, what it is do
 A feature, option, mode, extension point or configuration key is added when a caller, a user or a filed requirement needs it now. One added because it may be needed later is left out, and the work that keeps the code easy to change, such as refactoring, tests and clear boundaries, is done instead, so the capability is cheap to add on the day it is needed.
 
 **Applies when**
-- A change adds a flag, mode, setting, format, hook point or generality that no current caller, user or filed requirement exercises.
+- A change adds a flag, mode, setting, format, hook point or generality that no current caller, user or filed requirement exercises, or an abstraction has one implementation and was introduced for implementations nobody has written.
 - A design is justified by a case described as later, eventually, in case or for flexibility.
-- An abstraction has one implementation and was introduced for implementations nobody has written.
 - A dependency or service is added for a capability the change does not use yet.
 
 **Ask**
