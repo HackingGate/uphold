@@ -4284,6 +4284,12 @@ fall-through available here is the working tree, which at pre-push is quite
 likely a different branch, and a green tick about the wrong tree is the failure
 the push guard refuses for the same reason.
 
+The scanners open files in the working tree, so each changed file a scanner
+would read is compared with the copy the range ends at. One that differs on
+disk, or is missing from it — another branch checked out, an uncommitted edit —
+is exit `2`, naming the file: check out the commit being scanned, or put the
+edit aside.
+
 The changed set is filtered to `Cargo.toml`, `Cargo.lock`, `uv.lock`,
 `pyproject.toml`, `package.json`, `package-lock.json`, `.github/workflows/**`
 and the unscanned CI configuration below — that last group is in the set

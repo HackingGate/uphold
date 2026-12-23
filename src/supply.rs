@@ -713,6 +713,61 @@ fn is_zero(sha: &str) -> bool {
     !sha.is_empty() && sha.chars().all(|character| character == '0')
 }
 
+/// Refuse a changed file whose copy on disk is not the one the range ends at.
+///
+/// The range names WHICH files a scanner reads, and every scanner then opens
+/// them in the working tree. `git push origin other-branch` typed on `main`
+/// handed the scanners `main`'s manifests under the other branch's file names,
+/// and an uncommitted edit did the same on the branch itself: a clean verdict
+/// about bytes the push does not carry. A file missing from disk was worse, an
+/// empty manifest counted as checked.
+///
+/// Compared by blob id, as git would store the file on disk, so a line-ending
+/// or clean filter that the checkout applied does not read as a difference. A
+/// path that is not a regular file at the end of the range -- a symlink, a
+/// gitlink -- has no bytes a scanner opens by this name and is not compared.
+fn on_disk_as_pushed(
+    directory: &Path,
+    path: &str,
+    to: &str,
+    ask: &impl Fn(&[&str]) -> Result<String>,
+) -> Result<()> {
+    let entry = ask(&["ls-tree", to, "--", path])?;
+    let Some((meta, _)) = entry.split_once('\t') else {
+        return Ok(());
+    };
+    let fields: Vec<&str> = meta.split_whitespace().collect();
+    let [mode, "blob", pushed] = fields[..] else {
+        return Ok(());
+    };
+    if mode == "120000" {
+        return Ok(());
+    }
+    let here = directory.join(path);
+    let on_disk = if here.is_file() {
+        Some(ask(&["hash-object", "--", path])?)
+    } else {
+        None
+    };
+    if on_disk.as_deref().map(str::trim) == Some(pushed) {
+        return Ok(());
+    }
+    let short: String = to.chars().take(12).collect();
+    Err(Fatal::new(format!(
+        "{} is in the range being scanned, and the copy on disk is {} the one {short} \
+         carries. The scanners read the working tree, so a verdict here would be about \
+         a file this range does not publish.\n\n\
+         Check out {short}, or put the uncommitted change to that file aside, and run \
+         this again.",
+        here.display(),
+        if on_disk.is_some() {
+            "not"
+        } else {
+            "missing, so not"
+        },
+    )))
+}
+
 /// What one range changed under `prefix`, recursing through submodule pointers.
 fn collect_range(
     root: &Path,
@@ -737,6 +792,7 @@ fn collect_range(
     for line in ask(&["diff", "--name-only", "--diff-filter=ACMRT", &range])?.lines() {
         let path = prefix.join(line);
         if interesting(&path) && !pruned(&path) {
+            on_disk_as_pushed(&directory, line, to, &ask)?;
             out.insert(path);
         }
     }
