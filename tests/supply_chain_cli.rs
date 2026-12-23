@@ -1020,6 +1020,45 @@ fn a_range_touching_no_manifest_runs_no_scanner_and_says_so_in_one_line() {
     assert!(journal(&root).is_empty(), "{}", journal(&root));
 }
 
+/// A range is read from the tree it ends at, or it is not read.
+///
+/// The range supplied the file names and the working tree supplied the bytes,
+/// so `git push origin feature` typed on `main` scanned `main`'s manifest under
+/// the pushed branch's name and reported it clean. Neither a different file on
+/// disk nor a missing one is a verdict about the push.
+#[test]
+fn a_changed_manifest_that_is_not_the_one_on_disk_is_could_not_look() {
+    let root = tracked();
+    write(&root, "web/package.json", "{\"name\": \"web\"}\n");
+    let before = commit(&root, "a manifest");
+    support::git(&root, &["checkout", "-q", "-b", "feature"]);
+    write(
+        &root,
+        "web/package.json",
+        "{\"name\": \"web\", \"dependencies\": {\"cookie\": \"^1.1.1\"}}\n",
+    );
+    let after = commit(&root, "a dependency");
+    let tools = stubs(&[("osv-scanner", "exit 0")]);
+
+    // On the branch being pushed, the bytes on disk are the pushed ones.
+    let there = pushed(&root, &tools, &before, &after);
+    assert_eq!(code(&there), 0, "{}", text(&there));
+
+    support::git(&root, &["checkout", "-q", "-"]);
+    let elsewhere = pushed(&root, &tools, &before, &after);
+    assert_eq!(code(&elsewhere), 2, "{}", text(&elsewhere));
+    assert!(
+        text(&elsewhere).contains("the copy on disk is not the one"),
+        "{}",
+        text(&elsewhere)
+    );
+
+    std::fs::remove_file(root.join("web/package.json")).unwrap();
+    let absent = pushed(&root, &tools, &before, &after);
+    assert_eq!(code(&absent), 2, "{}", text(&absent));
+    assert!(text(&absent).contains("missing"), "{}", text(&absent));
+}
+
 /// `--all` over the same tree still scans every manifest.
 ///
 /// The scoped mode narrows what a push pays for; it does not decide what the
