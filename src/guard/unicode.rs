@@ -160,10 +160,19 @@ const fn is_private_use(character: char) -> bool {
 /// Each family selects a presentation for a real character, which is why it is
 /// admitted at all: the reader sees the choice. Following something that has no
 /// such presentation, it is an invisible codepoint with a licence.
+///
+/// A selector is never a base. Every family's own codepoints pass the test
+/// written for the character before them -- U+FE0F is above U+0080, and a
+/// Mongolian selector is in the Mongolian script -- so one earned selector
+/// would license the next without end, and a run of them is sixteen values a
+/// position that draws nothing: a payload behind one emoji.
 fn selector_is_earned(selector: char, base: Option<char>) -> bool {
     let Some(base) = base else {
         return false;
     };
+    if is_variation_selector(base) {
+        return false;
+    }
     match selector as u32 {
         // U+FE0E and U+FE0F choose between the text and the emoji presentation.
         // Below U+0080 the answer is no, with one exception: the keycap
@@ -811,6 +820,26 @@ mod tests {
             "{:?}",
             findings("\u{26A0}\u{FE0F}\n")
         );
+    }
+
+    #[test]
+    fn a_variation_selector_after_a_selector_is_not() {
+        // One selector after the heart is the emoji presentation; the second
+        // selects nothing, whichever family either is from.
+        assert!(!draws_nothing(
+            '\u{FE0F}',
+            Some('\u{2764}'),
+            Some('\u{FE01}')
+        ));
+        assert!(draws_nothing('\u{FE01}', Some('\u{FE0F}'), None));
+        assert!(draws_nothing('\u{FE0F}', Some('\u{FE0F}'), None));
+        assert!(!draws_nothing(
+            '\u{180B}',
+            Some('\u{1820}'),
+            Some('\u{180C}')
+        ));
+        assert!(draws_nothing('\u{180C}', Some('\u{180B}'), None));
+        assert!(draws_nothing('\u{E0100}', Some('\u{E0101}'), None));
     }
 
     #[test]
