@@ -192,6 +192,9 @@ fn selector_is_earned(selector: char, base: Option<char>) -> bool {
     }
 }
 
+/// Whether a character is a variation selector of any family: the
+/// standardized ones, Mongolian's, and the ideographic supplement. Whether one
+/// is earned where it stands is [`draws_nothing`]'s question, not this one's.
 pub(crate) const fn is_variation_selector(character: char) -> bool {
     matches!(
         character as u32,
