@@ -1683,15 +1683,13 @@ pub(crate) fn in_tracked(request: &Request<'_>) -> Result<Option<Refusal>> {
     // everything else at pre-push reads the TREE, so a subject line naming a
     // private repository reached a remote with every hook green. It costs no
     // network beyond the name lookups this guard already makes.
-    for (sha, body) in scope::pushed_messages(
+    sources.extend(scope::pushed_messages(
         request.root,
         request.stage,
         request.push_refs,
         request.push_source,
-    )? {
-        let short: String = sha.chars().take(12).collect();
-        sources.push((format!("commit {short} (its MESSAGE)"), body));
-    }
+        request.remote_name,
+    )?);
 
     decide(request, None, &sources, &unread)
 }

@@ -1353,6 +1353,113 @@ fn a_remote_sha_this_clone_does_not_have_is_not_an_empty_push() {
     assert!(stderr(&output).contains("bad.txt"), "{}", stderr(&output));
 }
 
+fn pre_push(root: &Path, remote: &str, line: &str) -> Output {
+    use std::io::Write;
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_uphold"))
+        .args(["guard", "--stage", "pre-push", "--remote", remote])
+        .current_dir(root)
+        .env_remove("UPHOLD_ALLOW")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(line.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+/// What another remote already holds is still new to the one being pushed to.
+///
+/// A new branch has no remote sha to anchor on, and the range used to be
+/// `<tip> --not --remotes`: every remote's tracking refs subtracted. History
+/// already on a private `origin` then left the range of a first push to a
+/// public remote, and a file one commit added and the next deleted -- in no tip
+/// tree, so the range is its only reader -- was published with the guard green.
+#[test]
+fn history_on_another_remote_is_still_read_for_the_remote_being_pushed_to() {
+    let root = repository(IN_FILES);
+    write(&root, "a.txt", "clean\n");
+    support::git(&root, &["add", "-A"]);
+    support::git(&root, &["commit", "-qm", "base", "--no-verify"]);
+    write(&root, "bad.txt", "zero\u{200b}width\n");
+    support::git(&root, &["add", "-A"]);
+    support::git(&root, &["commit", "-qm", "add", "--no-verify"]);
+    support::git(&root, &["rm", "-q", "bad.txt"]);
+    support::git(&root, &["commit", "-qm", "remove", "--no-verify"]);
+    let local = head(&root);
+    support::git(&root, &["update-ref", "refs/remotes/origin/main", &local]);
+    let line = format!("refs/heads/main {local} refs/heads/feature {ZERO}\n");
+
+    let elsewhere = pre_push(&root, "public", &line);
+    assert_eq!(code(&elsewhere), 1, "{}", stderr(&elsewhere));
+    assert!(
+        stderr(&elsewhere).contains("bad.txt"),
+        "{}",
+        stderr(&elsewhere)
+    );
+
+    // The remote that holds it is not being sent it again.
+    let same = pre_push(&root, "origin", &line);
+    assert_eq!(code(&same), 0, "{}", stderr(&same));
+}
+
+const AI_AUTHOR_AT_PUSH: &str = r#"
+[rule.prevent-ai-author]
+builtin = "prevent-ai-author"
+
+[rule.prevent-ai-author.git]
+hooks = ["commit-msg", "pre-push"]
+"#;
+
+/// An annotated tag's message is published by the push and written under no
+/// hook: `git tag -a` runs none, and `git log <tag>` lists the commits the tag
+/// peels to, so the tag object's own text was read by nothing.
+#[test]
+fn an_annotated_tags_own_message_is_read_at_pre_push() {
+    let root = repository(AI_AUTHOR_AT_PUSH);
+    write(&root, "a.txt", "one\n");
+    support::git(&root, &["add", "-A"]);
+    support::git(&root, &["commit", "-qm", "a clean subject", "--no-verify"]);
+    support::git(
+        &root,
+        &[
+            "tag",
+            "-a",
+            "v1",
+            "-m",
+            "Release\n\nCo-Authored-By: A <noreply@example.test>",
+        ],
+    );
+    let output = support::git_command(&root)
+        .args(["rev-parse", "refs/tags/v1"])
+        .output()
+        .unwrap();
+    let tag = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+
+    let pushed = pre_push(
+        &root,
+        "origin",
+        &format!("refs/tags/v1 {tag} refs/tags/v1 {ZERO}\n"),
+    );
+    assert_eq!(code(&pushed), 1, "{}", stderr(&pushed));
+    assert!(stderr(&pushed).contains("tag "), "{}", stderr(&pushed));
+
+    // A lightweight tag has no message of its own, and the commit's is clean.
+    let commit = head(&root);
+    let light = pre_push(
+        &root,
+        "origin",
+        &format!("refs/tags/v2 {commit} refs/tags/v2 {ZERO}\n"),
+    );
+    assert_eq!(code(&light), 0, "{}", stderr(&light));
+}
+
 /// A named message file that is not there is not "nothing was forwarded".
 ///
 /// The fallback reads `.git/COMMIT_EDITMSG` -- the PREVIOUS commit's message,

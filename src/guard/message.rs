@@ -75,18 +75,13 @@ pub(crate) fn message_text(request: &Request<'_>) -> Result<(PathBuf, String)> {
 /// reason; these two guards were the ones left asking the wrong file.
 fn message_subjects(request: &Request<'_>) -> Result<Vec<(String, String)>> {
     if request.stage == super::Stage::PrePush {
-        return Ok(super::scope::pushed_messages(
+        return super::scope::pushed_messages(
             request.root,
             request.stage,
             request.push_refs,
             request.push_source,
-        )?
-        .into_iter()
-        .map(|(sha, body)| {
-            let short: String = sha.chars().take(12).collect();
-            (format!("commit {short} (its MESSAGE)"), body)
-        })
-        .collect());
+            request.remote_name,
+        );
     }
     let (path, text) = message_text(request)?;
     Ok(vec![(path.display().to_string(), text)])
