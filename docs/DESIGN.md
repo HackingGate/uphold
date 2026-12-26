@@ -4,6 +4,30 @@ Why the pieces in [the README](../README.md) are shaped the way they are. None
 of this is needed to use the tool; [REFERENCE.md](REFERENCE.md) says what each
 piece does.
 
+## Out of scope
+
+uphold decides whether an act or a tree meets a repository's policy. These
+three are not that, and a proposal for one is refused:
+
+- **Toolchain wrappers.** Running a compiler, a formatter or a test suite is the
+  consumer's own hook. The go and cargo ids in
+  [`.pre-commit-hooks.yaml`](../.pre-commit-hooks.yaml) are the exception and a
+  closed set, kept because repositories already pin them.
+  `uphold supply-chain` is not one of these: it reads several scanners into one
+  verdict, and a scanner that could not look is exit 2.
+- **New report formats.** uphold writes text, its own JSON, JUnit XML and OSCAL.
+  Any other format is a converter outside this repository, reading the JSON or
+  the JUnit.
+- **General linting.** A rule about one language's code belongs to that
+  language's linter, or to an `ast-grep` rule in the consumer's tree;
+  [COVERAGE.md](COVERAGE.md#rules-a-stock-linter-already-carries) names where
+  the common ones already are. A rule belongs here when it reads what a linter
+  does not: a commit message, a command line, a pushed range, or text across
+  file types.
+
+A change that needs one of these edits this list in the same pull request, so
+the scope is widened by a decision and not by an addition.
+
 ## Principles are defeasible constraints
 
 Principles are not commandments. A principle earns a place in the catalog only
