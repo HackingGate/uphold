@@ -155,6 +155,7 @@ Absent means where the kind runs today:
 |---|---|---|
 | `prose_regexp` | `shim`, `hook`, `text` | any of the three |
 | `regexp`, `require_regexp` | `shim` | `shim`, `hook`, `text` |
+| any of the three, with `argv` in `subjects` | the above, and `hook` for the commands of a shell call | any of the three |
 
 The field needs `command.before`, which is what makes a rule a published-text
 rule, and it is refused on any other kind: a guard and an `exec` checker run
@@ -181,7 +182,8 @@ nearest thing to a command line, and a rule that refuses a call by what it *is*
 names `tool` in `subjects` so a body that only mentions the command is not
 refused. Which tool names correspond to which command is written in the rule's
 own pattern: a table of MCP tool names per shim verb would be missing the tool a
-server added last week.
+server added last week. A rule naming `argv` is handed the commands of a
+shell call besides: see [`argv_subject`](#judging-the-command-line-itself-argv_subject).
 
 `text-guards` and `text-literals` are the same dispatches `uphold guard
 --text` and `uphold scan --text` run, as built-ins: every text-capable guard
@@ -296,12 +298,12 @@ command's own name, joined by single spaces (`release create v1.2.0 --notes x`
 for `gh release create v1.2.0 --notes x`). It is added beside the flag values,
 not instead of them.
 
-The `argv` subject exists at the shim seam only. `uphold hook` receives a tool
-call, not a command line, and hands the tool's name as a subject of kind `tool`
-instead (see [`seams`](#seams--which-published-text-seams-run-a-rule));
-`--text`, the git hooks and the scan receive text and have no `argv` to hand a
-rule. A rule meant for it names the kind so
-the flag values are not asked the same question:
+Two seams hand a rule an `argv` subject: the shim, and `uphold hook` for each
+command a harness's `Bash` call would run. Any other tool call is not a command
+line, and hands the tool's name as a subject of kind `tool` instead (see
+[`seams`](#seams--which-published-text-seams-run-a-rule)); `--text`, the git
+hooks and the scan receive text and have no `argv` to hand a rule. A rule meant
+for it names the kind so the flag values are not asked the same question:
 
 ```toml
 [rule.no-release-by-hand]
@@ -324,6 +326,35 @@ text_flags = ["-b", "--body"]
 
 A `gh api` or `glab api` call is read with that verb's own grammar and hands no
 `argv` subject, whatever the table says.
+
+**One rule covers the shim and an agent's shell call.** A `regexp`,
+`require_regexp` or `prose_regexp` rule with `argv` in `subjects` is asked at
+`uphold hook` as well, without `seams` naming it. The hook parses the command
+with the [bash grammar](https://github.com/tree-sitter/tree-sitter-bash) and
+asks the rule about each command in it, so what the shim sees only when its
+link is reached first on PATH is refused before the shell starts:
+
+* `/usr/bin/git push --force`, `cd x && git -C . push -f | tail`;
+* a command in a subshell, a loop, a function or `$( )`;
+* one started by `sudo`, `env`, `xargs`, `mise exec`, `timeout` and their like;
+* one inside `bash -c '…'`, `eval '…'` or a here-document fed to a shell.
+
+A command only mentioned, in a commit message, a search pattern or a file being
+written, is not one the call runs. The table's `match` and the command's
+built-in verb aliases read the line as they do at the shim.
+
+What the hook leaves to the shim:
+
+* a rule whose scope, its own `command.scope` or its table's `scope`, is not
+  `always`: the destination is read when the command runs;
+* a command inside a script, a user's own alias, a shell variable or another
+  program: `./release.sh`, `$GIT push`, `python3 -c '…'`;
+* the part of a line that does not parse, which stderr reports.
+
+`UPHOLD_ALLOW=<rule>` typed in front of the command is read by the shim, not by
+the hook, whose environment is the harness's. `seams = ["shim"]` keeps a rule
+from the hook. `uphold check` credits the hook for such a rule only where a
+tracked harness settings file sends `Bash` to it.
 
 ### A baseline entry may be asked to say who excused it and why
 
@@ -3610,7 +3641,9 @@ publishes = false
 ```
 
 So they are judged by the rules that mean the same against any text: the
-literal rules, and the pattern rules a policy writes for `seams = ["hook"]`.
+literal rules, and the pattern rules a policy writes for `seams = ["hook"]`. The
+commands of a `Bash` call are also asked the rules about a command line: see
+[`argv_subject`](#judging-the-command-line-itself-argv_subject).
 The guards and the prose rules are about a publication and are recorded as out
 of scope, so a private repository's name in a `cd` and an authorship marker in
 a drafted commit message are not refused here. They are refused when the text
@@ -3660,8 +3693,8 @@ The check reads the arguments the harness supplies. It cannot see headers an
 HTTP client adds after the hook, shell concatenation, the contents of a script
 or an uploaded file, environment variables, or tools that never call a local
 hook. A pass is not an attestation about the request that is eventually sent.
-The Codex plugin's matcher is `mcp__.*`, so it does not send its shell tool
-here.
+The Codex plugin's matcher is `^(Bash|mcp__.*)$`, so its shell tool is sent here
+too.
 
 ### Installing the Codex plugin
 
@@ -3680,8 +3713,9 @@ current definitions with `/hooks`, and trust the project too. See
 [plugin distribution](https://developers.openai.com/plugins/build/plugins).
 
 The plugin runs `uphold hook codex` at `PreToolUse`, `SessionStart` (asynchronous,
-900 seconds), and `Stop` (900 seconds). Its pre-tool matcher is `mcp__.*`, so
-plugin-prefixed and differently named MCP servers also reach the policy. The
+900 seconds), and `Stop` (900 seconds). Its pre-tool matcher is
+`^(Bash|mcp__.*)$`, so its shell tool and plugin-prefixed and differently named
+MCP servers also reach the policy. The
 policy's hook table still distinguishes known reads and destinations; an
 unknown tool is checked with an unknown destination. Each command preserves
 stdin and stdout and converts a nonzero binary exit, including a missing

@@ -455,6 +455,15 @@ pub(super) fn effective_scope<'a>(rule: &'a Rule, shim: &'a Shim) -> &'a Scope {
     own_scope(rule).unwrap_or(&shim.scope)
 }
 
+/// Whether a rule is asked wherever its command goes, so that no destination
+/// has to be read before asking it. A command no table names has the default
+/// scope, which is that one.
+pub(crate) fn applies_everywhere(rule: &Rule, shim: Option<&Shim>) -> bool {
+    own_scope(rule)
+        .or_else(|| shim.map(|shim| &shim.scope))
+        .is_none_or(|scope| *scope == Scope::Always)
+}
+
 /// The `command.scope` a rule wrote, which wins over any table's at every
 /// seam that judges it under one: the `[[shim]]`'s here, the `[[hook]]`'s at
 /// `uphold hook`.

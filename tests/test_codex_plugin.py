@@ -29,7 +29,7 @@ class CodexPlugin(unittest.TestCase):
 
     def test_lifecycle_and_mcp_coverage(self):
         self.assertEqual(set(self.hooks), {"PreToolUse", "SessionStart", "Stop"})
-        self.assertEqual(self.hooks["PreToolUse"][0]["matcher"], "mcp__.*")
+        self.assertEqual(self.hooks["PreToolUse"][0]["matcher"], "^(Bash|mcp__.*)$")
         self.assertTrue(self.hooks["SessionStart"][0]["hooks"][0]["async"])
         self.assertEqual(self.hooks["Stop"][0]["hooks"][0]["timeout"], 900)
 

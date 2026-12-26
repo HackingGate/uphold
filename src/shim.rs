@@ -56,7 +56,8 @@ pub(crate) use checker::pattern_finding;
 use checker::{consult, pattern_refusal};
 use destination::{CommandContext, effective_scope};
 pub(crate) use destination::{
-    command_standing, name_segment, named_standing, own_scope, ran_unchecked, runs,
+    applies_everywhere, command_standing, name_segment, named_standing, own_scope, ran_unchecked,
+    runs,
 };
 
 /// Where an invocation is going, when that is a meaningful question at all.
@@ -559,6 +560,9 @@ impl Subject {
     /// `gh pr merge --subject` is that subject outright, so a text guard
     /// judges it as a subject and not as prose.
     pub(crate) const HEADLINE: &'static str = "title";
+
+    /// The kind of subject that is the command line itself.
+    pub(crate) const ARGV: &'static str = "argv";
 
     /// This subject as a text guard is handed it.
     pub(crate) fn published(&self) -> crate::guard::Published<'_> {
@@ -2008,6 +2012,17 @@ impl Shim {
             unclear,
             unclear_count,
         }
+    }
+
+    /// This command line as a checker behind this table is asked about it, its
+    /// built-in verb aliases resolved, or `None` where `match` names nothing in
+    /// it. For `uphold hook`, which reads the line and does not run it.
+    ///
+    /// An alias of the user's own is not expanded: that is a process for each
+    /// command that names no verb here, and the shim expands it when it runs.
+    pub(crate) fn as_read(&self, argv: &[String]) -> Option<Vec<String>> {
+        let words = self.canonical(argv);
+        (!matches!(self.reading(&words), Reading::Absent)).then_some(words)
     }
 
     /// Whether a `match` entry names the pair one reading found.
@@ -3937,7 +3952,7 @@ impl Shim {
         }
         if effective.argv_subject {
             collected.subjects.push(Subject {
-                kind: "argv",
+                kind: Subject::ARGV,
                 value: argv.join(" "),
                 added: None,
             });

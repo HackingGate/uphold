@@ -169,7 +169,7 @@ pub(crate) struct Installed {
     /// declaration that names no stage, which runs at the runner's default.
     pub local: LocalHooks,
     /// Whether a harness configuration tracked here runs `uphold hook`.
-    pub hook: bool,
+    pub hook: Harness,
     /// Whether a hook here runs the rules over a commit message (`scan --text`
     /// or `guard --text`), which is the `text` seam.
     pub text: bool,
@@ -641,11 +641,12 @@ pub(crate) fn installed(root: &Path) -> Result<Installed> {
 
     for name in HARNESS_SETTINGS {
         match harness_hook(root, name) {
-            Ok(true) => {
-                found.hook = true;
+            Ok(Harness { any: false, .. }) => {}
+            Ok(harness) => {
+                found.hook.any = true;
+                found.hook.shell |= harness.shell;
                 found.how.push(format!("{name} runs `uphold hook`"));
             }
-            Ok(false) => {}
             Err(error) => found.unreadable.push(error.to_string()),
         }
     }
@@ -670,14 +671,45 @@ const HARNESS_SETTINGS: &[&str] = &[
     ".codex/config.toml",
 ];
 
-/// Whether a repository's harness settings file runs `uphold hook`.
+/// What harness settings run `uphold hook` on.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Harness {
+    /// On some call.
+    pub any: bool,
+    /// On the harness's shell calls, which a matcher for one server's tools
+    /// does not reach.
+    pub shell: bool,
+}
+
+/// Whether a harness's matcher sends its shell tool, `Bash`, to the hook.
+///
+/// None, empty and `*` match every tool. One made of name characters and `|`
+/// is a list of exact names, and any other is a regular expression: the
+/// reading Claude Code documents, which is why `mcp__github` matches nothing.
+fn matches_the_shell(matcher: Option<&str>) -> bool {
+    const SHELL: &str = "Bash";
+    match matcher {
+        None | Some("" | "*") => true,
+        Some(names)
+            if names
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '|')) =>
+        {
+            names.split('|').any(|name| name == SHELL)
+        }
+        Some(pattern) => regex::Regex::new(pattern).is_ok_and(|regex| regex.is_match(SHELL)),
+    }
+}
+
+/// Whether a repository's harness settings file runs `uphold hook`, and
+/// whether on its shell calls.
 ///
 /// Every string under `hooks` is looked at rather than one path into it:
 /// the harness nests a command under an event, a matcher and a list. JSON and
 /// TOML are decoded into the same value so both use one command matcher.
 /// The caller reads every source even after finding a hook, because one valid
 /// source must not hide an unreadable later source.
-fn harness_hook(root: &Path, name: &str) -> Result<bool> {
+fn harness_hook(root: &Path, name: &str) -> Result<Harness> {
     fn runs_hook(value: &serde_json::Value) -> bool {
         match value {
             serde_json::Value::String(text) => text.split([';', '&', '|']).any(|command| {
@@ -695,7 +727,9 @@ fn harness_hook(root: &Path, name: &str) -> Result<bool> {
     let path = root.join(name);
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(Harness::default());
+        }
         Err(error) => return Err(Fatal::at(&path, error)),
     };
     let document: serde_json::Value = if path.extension().is_some_and(|ext| ext == "toml") {
@@ -703,7 +737,18 @@ fn harness_hook(root: &Path, name: &str) -> Result<bool> {
     } else {
         serde_json::from_str(&text).map_err(|error| Fatal::at(&path, error))?
     };
-    Ok(document.get("hooks").is_some_and(runs_hook))
+    Ok(Harness {
+        any: document.get("hooks").is_some_and(runs_hook),
+        shell: document
+            .pointer("/hooks/PreToolUse")
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(|groups| {
+                groups.iter().any(|group| {
+                    matches_the_shell(group.get("matcher").and_then(serde_json::Value::as_str))
+                        && runs_hook(group)
+                })
+            }),
+    })
 }
 
 /// Which seams supply each resolved rule, and what could not be established.
@@ -773,8 +818,18 @@ pub(crate) fn suppliers(policy: &Policy, installed: &Installed) -> Supply {
                 }
                 "text" if installed.text => by.push(String::from("uphold scan --text")),
                 "text" => unestablished.push(format!("{} (--text over a commit message)", rule.id)),
-                "hook" if installed.hook => by.push(String::from("uphold hook")),
-                "hook" => unestablished.push(format!("{} (harness hook)", rule.id)),
+                "hook" => {
+                    let shell = rule.judges_shell_commands() && asked_about_shell(policy, rule);
+                    if (installed.hook.any && rule.judges_tool_calls())
+                        || (installed.hook.shell && shell)
+                    {
+                        by.push(String::from("uphold hook"));
+                    } else if rule.judges_tool_calls() {
+                        unestablished.push(format!("{} (harness hook)", rule.id));
+                    } else if shell {
+                        unestablished.push(format!("{} (harness hook on `Bash`)", rule.id));
+                    }
+                }
                 // `guard-text` among them: `Installed::text` is one answer for
                 // both `--text` commands, so crediting it would say `guard
                 // --text` runs where only `scan --text` does.
@@ -789,6 +844,19 @@ pub(crate) fn suppliers(policy: &Policy, installed: &Installed) -> Supply {
         supplied,
         unestablished,
     }
+}
+
+/// Whether the hook asks `rule` about some command it names. It asks only where
+/// no destination has to be read first: see `shim::applies_everywhere`.
+fn asked_about_shell(policy: &Policy, rule: &crate::config::Rule) -> bool {
+    rule.command
+        .iter()
+        .flat_map(|where_| where_.before.iter())
+        .filter_map(|line| line.split_whitespace().next())
+        .any(|name| {
+            let shim = policy.shims.iter().find(|shim| shim.command == name);
+            crate::shim::applies_everywhere(rule, shim)
+        })
 }
 
 pub(crate) struct Supply {

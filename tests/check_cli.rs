@@ -514,6 +514,56 @@ fn a_claim_is_not_credited_to_a_shim_that_hands_the_rule_nothing() {
     );
 }
 
+/// The hook is credited for a command ban only where a harness sends it shell
+/// calls: a matcher for one server's tools hands it no command line.
+#[test]
+fn a_command_ban_is_credited_to_the_hook_only_where_it_receives_shell_calls() {
+    let root = workspace();
+    write(
+        &root,
+        "policy/principles.toml",
+        "[[shim]]\ncommand = \"git\"\nmatch = [\"push:*\"]\nargv_subject = true\n\n\
+         [rule.no-force-push]\nmessage = \"push without rewriting\"\n\
+         regexp = '(^| )--force'\nsubjects = [\"argv\"]\ncommand.before = [\"git push\"]\n",
+    );
+    write(
+        &root,
+        "policy/upheld.toml",
+        "[[enforce]]\nprinciple = \"complete-mediation\"\nrule = \"no-force-push\"\n",
+    );
+    for (matcher, reaches) in [
+        ("", true),
+        ("*", true),
+        ("Bash", true),
+        ("Edit|Bash", true),
+        ("^(Bash|WebFetch)$", true),
+        ("mcp__github__.*", false),
+        ("Bas", false),
+        ("mcp__github", false),
+    ] {
+        write(
+            &root,
+            ".claude/settings.json",
+            &format!(
+                r#"{{"hooks": {{"PreToolUse": [{{"matcher": "{matcher}",
+                "hooks": [{{"type": "command", "command": "uphold hook claude-code"}}]}}]}}}}"#
+            ),
+        );
+        let output = check(&root, &[]);
+        assert_eq!(code(&output), 0, "{}{}", stdout(&output), stderr(&output));
+        let credited = if reaches {
+            "no-force-push  enforced by the `git` shim, uphold hook\n"
+        } else {
+            "no-force-push  enforced by the `git` shim\n"
+        };
+        assert!(
+            stdout(&output).contains(credited),
+            "{matcher}: {}",
+            stdout(&output)
+        );
+    }
+}
+
 /// A rule scoped to the hook alone, the shape a rule takes when it must not
 /// fire at `--text`.
 const HOOK_ONLY_POLICY: &str = "\

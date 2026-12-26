@@ -136,6 +136,10 @@ tree-sitter-python = "0.25"
 # Go joined `comment_regexp`, `trivial_comments` and `prose_regexp` at the cost
 # of three lines, because the dependency was already here.
 tree-sitter-go = "0.25"
+# The shell grammar, for the commands a harness's shell call would run: a rule
+# about `git push` has to tell the command from a commit message naming it, and
+# splitting on `&&` and quotes by hand is a second shell parser.
+tree-sitter-bash = "0.25"
 # The word splitter for an alias's expansion. git splits `alias.cm = commit -m
 # "a b"` the way a shell would, quotes and backslashes included, so a reader
 # that splits on whitespace hands the push scan `"a` and `b"` and shifts every

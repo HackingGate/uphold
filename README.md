@@ -45,6 +45,9 @@ subjects = ["argv"]
 command.before = ["git push"]
 ```
 
+A `git push --force` is then refused at the shim, and in an agent's shell call
+before the shell starts, where the [agent hook](#the-four-seams) is installed.
+
 - [`docs/REFERENCE.md`](docs/REFERENCE.md) — every config field, seam by seam
 - [`docs/DESIGN.md`](docs/DESIGN.md) — why it is shaped this way
 - [`docs/workflow.md`](docs/workflow.md) — how an action reaches uphold, and which bundled rules fire there (generated)
@@ -351,12 +354,13 @@ its name.
 
 The Claude Code plugin also sends `Bash`, `WebFetch` and `WebSearch` through
 the same hook. Those calls publish nothing to a forge, so a compiled-in
-`[[hook]]` table judges them only by the rules about this machine and its user:
-host identity, and the running user's own email address as git and the
+`[[hook]]` table judges their text only by the rules about this machine and its
+user: host identity, and the running user's own email address as git and the
 environment configure it, read through URL encoding and withheld from the
 refusal and the evidence. `git@github.com` and `react@18` are nobody's address
 and pass. This checks the arguments the harness hands over, not the request a
-client eventually sends. See
+client eventually sends. Each command a `Bash` call would run is also asked the
+rules about a command line, the same ones the shim asks. See
 [the shell and web tools](docs/REFERENCE.md#shell-and-web-tools).
 
 For Claude Code, enable the `uphold` plugin this repository ships, at the tag
