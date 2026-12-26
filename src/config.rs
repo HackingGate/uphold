@@ -3442,7 +3442,7 @@ fn validate_shims(policy_path: &Path, rules: &[Rule], shims: &[crate::shim::Shim
 /// refuse ran with exit 0.
 ///
 /// Two rules load all the same, and `uphold check` credits the shim for
-/// neither. One is a rule another seam also runs. The other reads commit
+/// neither. One is a rule its policy also puts at another seam. The other reads commit
 /// statuses alone, which `published-text` carries inert until a table names
 /// `contexts`: naming none is a documented choice, not a rule left unfed.
 fn validate_shim_subjects(
@@ -3456,7 +3456,16 @@ fn validate_shim_subjects(
                 .iter()
                 .all(|kind| kind == crate::shim::head_status::KIND)
         });
-        if rule.seams() != ["shim"] || only_statuses || shims.iter().any(|shim| shim.feeds(rule)) {
+        // The hook asks a rule about a command line without `seams` naming it,
+        // which is the other half of one ban and not another place the rule
+        // was put: the shim half is still read by nothing.
+        let by_default = !rule.judged_at(crate::text::Seam::Hook);
+        let only_the_shim = rule.consulted_by_a_shim()
+            && rule
+                .seams()
+                .iter()
+                .all(|seam| *seam == "shim" || (*seam == "hook" && by_default));
+        if !only_the_shim || only_statuses || shims.iter().any(|shim| shim.feeds(rule)) {
             continue;
         }
         let before = rule

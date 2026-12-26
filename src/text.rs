@@ -289,7 +289,9 @@ impl Seam {
     /// `seams` existed ran at the shim alone. Running it over every tool call
     /// the hook sees, or every message piped to `--text`, would be a refusal
     /// nobody asked for on an upgrade, so every seam but the shim runs a
-    /// pattern rule only where the rule names it.
+    /// pattern rule only where the rule names it. A rule whose `subjects` names
+    /// `argv` is also asked at the hook, about the commands of a shell call and
+    /// nothing else: see `Rule::judges_shell_commands`.
     pub(crate) fn runs_by_default(self, judged: Judged) -> bool {
         self.consults(judged) && (self == Self::Command || judged != Judged::Patterns)
     }

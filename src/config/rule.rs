@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{CommandWhere, Files, Git, Origin, Reach};
 use crate::error::{Fatal, Result};
+use crate::shim::Subject;
 use crate::text::{Judged, Seam};
 
 /// What a rule checks. NOT a field -- there is nothing in the file to read it
@@ -1437,7 +1438,7 @@ impl Rule {
         // with no `command.before` reaches it too -- the literal rules do --
         // but those already name the seam that reads the tree, and the
         // question this list answers is where a rule runs at all.
-        if self.command.is_some() && self.judged_at(Seam::Hook) {
+        if self.command.is_some() && (self.judged_at(Seam::Hook) || self.judges_shell_commands()) {
             seams.push("hook");
         }
         // `scan --text` over a commit message, which a prose rule standing in
@@ -1479,6 +1480,36 @@ impl Rule {
             || seam.runs_by_default(kind),
             |named| named.iter().any(|name| name == seam.name()),
         )
+    }
+
+    /// Whether `uphold hook` asks this rule about the commands of a shell call.
+    ///
+    /// A rule that names `argv` in `subjects` is about a command line, and is
+    /// asked wherever one is read: at the shim, and here without a `seams`
+    /// saying so. A rule that names no kinds is not, although the shim hands it
+    /// an `argv` subject too: it was written about whatever a table collects.
+    pub(crate) fn judges_shell_commands(&self) -> bool {
+        self.command.is_some()
+            && matches!(Judged::of(self), Some(Judged::Prose | Judged::Patterns))
+            && self
+                .subjects
+                .as_ref()
+                .is_some_and(|kinds| kinds.iter().any(|kind| kind == Subject::ARGV))
+            && self
+                .at_seams
+                .as_ref()
+                .is_none_or(|seams| seams.iter().any(|seam| seam == Seam::Hook.name()))
+    }
+
+    /// Whether the hook asks this rule about a call itself, its text or its
+    /// tool name, and not only about the commands a shell call would run.
+    pub(crate) fn judges_tool_calls(&self) -> bool {
+        self.judged_at(Seam::Hook)
+            && (Judged::of(self) != Some(Judged::Patterns)
+                || self
+                    .subjects
+                    .as_ref()
+                    .is_none_or(|kinds| kinds.iter().any(|kind| kind != Subject::ARGV)))
     }
 
     /// Whether this rule stands in front of `command` invoked as `argv`.

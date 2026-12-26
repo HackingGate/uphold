@@ -2379,3 +2379,176 @@ fn an_enterprise_servers_own_table_refuses_rather_than_ask_github_com() {
     );
     assert!(!root.join("gh.asked").exists());
 }
+
+// -- the commands of a shell call --------------------------------------------
+
+/// One ban, written once: no `seams`, and the table the shim needs.
+const BAN: &str = r#"
+[rule.no-force-push]
+message = "Push without rewriting the remote."
+regexp = '(^| )(--force|-f)( |$)'
+subjects = ["argv"]
+command.before = ["git push"]
+
+[[shim]]
+command = "git"
+match = ["push:*"]
+argv_subject = true
+"#;
+
+fn shell_call(root: &Path, command: &str) -> Output {
+    hook(
+        root,
+        "claude-code",
+        &call("Bash", &serde_json::json!({"command": command})),
+    )
+}
+
+/// The rule a policy writes for the shim refuses the agent's shell call too,
+/// however the command is reached.
+#[test]
+fn one_command_ban_covers_the_shim_and_a_shell_call() {
+    let root = workspace("hook-ban", Some(BAN));
+    for command in [
+        "git push --force",
+        "/usr/bin/git push --force origin main",
+        "cd sub && git -C . push -f 2>&1 | tail -3",
+        "bash -c 'git push --force'",
+    ] {
+        for harness in ["claude-code", "codex"] {
+            let event = call("Bash", &serde_json::json!({"command": command}));
+            let output = hook(&root, harness, &event);
+            assert_eq!(code(&output), 0, "{command}: {}", stderr(&output));
+            assert!(denied(&output), "{command}: {}", stdout(&output));
+            let reason = reason(&output);
+            assert!(reason.contains("no-force-push"), "{reason}");
+            assert!(
+                reason.contains("Push without rewriting the remote."),
+                "{reason}"
+            );
+            assert!(reason.contains("Nothing in the call was run"), "{reason}");
+        }
+    }
+
+    // The same rule, at the other seam.
+    let link = root.join("git");
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_uphold"), &link).unwrap();
+    let shim = Command::new(&link)
+        .args(["push", "--force"])
+        .current_dir(&root)
+        .env_remove("UPHOLD_ALLOW")
+        .output()
+        .unwrap();
+    assert_eq!(code(&shim), 1, "{}", stderr(&shim));
+    assert!(stderr(&shim).contains("no-force-push"), "{}", stderr(&shim));
+}
+
+/// What only mentions the command, and the command without the banned flag,
+/// run. A tool call that is not a shell's has no command line, whatever its
+/// text says.
+#[test]
+fn a_command_ban_does_not_refuse_text_that_mentions_the_command() {
+    let root = workspace("hook-ban-text", Some(BAN));
+    for command in [
+        "git push origin main",
+        "git commit -m 'never git push --force'",
+        "grep -rn 'git push --force' docs",
+        "cat > notes.md <<'EOF'\ngit push --force\nEOF",
+        "git commit --force -m push",
+        "rm -f push",
+    ] {
+        let output = shell_call(&root, command);
+        assert_eq!(code(&output), 0, "{command}: {}", stderr(&output));
+        assert_eq!(stdout(&output), "", "{command}");
+        assert_eq!(stderr(&output), "", "{command}");
+    }
+    for (tool, input) in [
+        (
+            "WebSearch",
+            serde_json::json!({"query": "git push --force"}),
+        ),
+        (
+            "mcp__docs__run",
+            serde_json::json!({"command": "git push --force"}),
+        ),
+    ] {
+        let output = hook(&root, "claude-code", &call(tool, &input));
+        assert!(!denied(&output), "{tool}: {}", stdout(&output));
+    }
+}
+
+/// `seams` still narrows, and a rule scoped by where its command goes is left
+/// to the shim, which reads the destination.
+#[test]
+fn a_ban_kept_from_the_hook_or_scoped_by_destination_is_not_asked_there() {
+    for (name, field) in [
+        ("hook-ban-shim-only", "seams = [\"shim\"]"),
+        ("hook-ban-scoped", "command.scope = \"public-target\""),
+    ] {
+        let policy = BAN.replace("subjects =", &format!("{field}\nsubjects ="));
+        let root = workspace(name, Some(&policy));
+        let output = shell_call(&root, "git push --force");
+        assert_eq!(code(&output), 0, "{}", stderr(&output));
+        assert_eq!(stdout(&output), "", "{name}");
+    }
+}
+
+/// A `prose_regexp` rule about a command line is read here as it is at the
+/// shim: the spelling a policy used to reach the hook before a `regexp` could.
+#[test]
+fn a_prose_rule_about_a_command_line_is_asked_about_a_shell_call() {
+    let policy = BAN.replace("regexp =", "prose_regexp =");
+    let root = workspace("hook-ban-prose", Some(&policy));
+    let output = shell_call(&root, "git push --force");
+    assert!(denied(&output), "{}{}", stdout(&output), stderr(&output));
+}
+
+/// A line the grammar cannot read whole is said to be, and what was read of it
+/// is still judged. Without a rule about a command line nothing is said.
+#[test]
+fn a_shell_command_that_does_not_parse_is_said_to_be_partial() {
+    let root = workspace("hook-ban-partial", Some(BAN));
+    let output = shell_call(&root, "echo 'unclosed");
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert!(!denied(&output), "{}", stdout(&output));
+    assert!(
+        stderr(&output).contains("partial coverage, not a pass"),
+        "{}",
+        stderr(&output)
+    );
+    let other = workspace("hook-no-ban-partial", Some(POLICY));
+    assert_eq!(stderr(&shell_call(&other, "echo 'unclosed")), "");
+}
+
+/// `redact_matches` withholds the command line, and the record names the rule
+/// and the kind of subject and never what was typed.
+#[test]
+fn a_refused_command_line_is_withheld_where_the_policy_redacts() {
+    let root = workspace(
+        "hook-ban-redacted",
+        Some(&format!("redact_matches = true\n{BAN}")),
+    );
+    let evidence = root.join("evidence");
+    std::fs::create_dir(&evidence).unwrap();
+    let output = hook_as(
+        &root,
+        "claude-code",
+        &call(
+            "Bash",
+            &serde_json::json!({"command": "git push --force private-place"}),
+        ),
+        &["--junit", evidence.to_str().unwrap()],
+        &[],
+    );
+    assert!(denied(&output), "{}{}", stdout(&output), stderr(&output));
+    let mut documents = vec![stdout(&output), stderr(&output)];
+    for entry in std::fs::read_dir(&evidence).unwrap() {
+        let record = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+        assert!(record.contains("no-force-push"), "{record}");
+        documents.push(record);
+    }
+    assert_eq!(documents.len(), 3);
+    for document in documents {
+        assert!(!document.contains("private-place"), "{document}");
+    }
+}

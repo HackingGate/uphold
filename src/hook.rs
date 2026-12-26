@@ -53,6 +53,7 @@
 //! the end-of-turn gate in [`stop`]; every other event, and an event naming
 //! none, is the pre-call judgment below, as it was before the gate existed.
 
+mod commands;
 mod stop;
 pub(crate) mod table;
 
@@ -409,8 +410,28 @@ pub(crate) fn run(
         Ok(verdicts) => verdicts,
         Err(error) => return record.finish(Err(error)),
     };
+    // The commands of a shell call, beside its text: what the call would run
+    // is asked the rules about a command line, as the shim asks them.
+    let banned = match commands::line(label, subject).map_or_else(
+        || Ok(Vec::new()),
+        |line| commands::judge(&policy, line, &mut record.ledger),
+    ) {
+        Ok(banned) => banned,
+        Err(error) => return record.finish(Err(error)),
+    };
     record.write(false)?;
-    for verdict in verdicts {
+    let closing = if banned.is_empty() {
+        "Nothing was sent. Fix the text and make the call again."
+    } else {
+        "Nothing in the call was run. Rewording the command does not change what it does; do what \
+         the rule says instead."
+    };
+    let opening = if banned.is_empty() {
+        format!("uphold refused what {label} was about to publish.")
+    } else {
+        format!("uphold refused a command {label} was about to run.")
+    };
+    for verdict in verdicts.into_iter().chain(banned) {
         match verdict {
             // The message as well as the finding. At the shim and at `--text`
             // the message is what tells the author what to do instead; here the
@@ -449,10 +470,7 @@ pub(crate) fn run(
         return Ok(Exit::Clean);
     }
 
-    let report = format!(
-        "uphold refused what {label} was about to publish.\n\n{report}Nothing was sent. Fix the \
-         text and make the call again."
-    );
+    let report = format!("{opening}\n\n{report}{closing}");
     eprintln!("{report}");
     println!("{}", refusal_document(shape, &report)?);
     Ok(shape.refused)

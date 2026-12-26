@@ -104,6 +104,7 @@ mod runner;
 mod scan;
 mod schema;
 mod selection;
+mod shell;
 mod shim;
 mod sources;
 mod supply;
