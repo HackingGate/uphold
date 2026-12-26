@@ -1133,6 +1133,10 @@ fn user_config(root: &Path, owners: Option<&str>) -> PathBuf {
     config
 }
 
+/// The home `run_gh` runs under. A generic account, as a CI runner's is, names
+/// nobody and is not refused, so the machine's own home is no fixture.
+const EXAMPLE_HOME: &str = "/home/example-user";
+
 fn run_gh(root: &Path, config: &Path, args: &[&str]) -> Output {
     let (elsewhere, path) = gh_without_policy(root);
     Command::new(root.join("front/gh"))
@@ -1140,6 +1144,7 @@ fn run_gh(root: &Path, config: &Path, args: &[&str]) -> Output {
         .current_dir(&elsewhere)
         .env("PATH", path)
         .env("XDG_CONFIG_HOME", config)
+        .env("HOME", EXAMPLE_HOME)
         .env_remove("UPHOLD_ALLOW")
         .env_remove("UPHOLD_SHIM_INNER")
         .env_remove("GH_EDITOR")
@@ -1201,7 +1206,6 @@ fn with_no_policy_in_reach_a_private_name_bound_for_a_public_repository_is_refus
 fn with_no_policy_in_reach_host_identity_bound_for_a_public_repository_is_refused() {
     let root = workspace(POLICY);
     let config = user_config(&root, Some("acme-private\n"));
-    let home = std::env::var("HOME").unwrap();
     let comment = |repository: &str| {
         run_gh(
             &root,
@@ -1213,7 +1217,7 @@ fn with_no_policy_in_reach_host_identity_bound_for_a_public_repository_is_refuse
                 "--repo",
                 repository,
                 "--body",
-                &format!("it failed in {home}/project"),
+                &format!("it failed in {EXAMPLE_HOME}/project"),
             ],
         )
     };
