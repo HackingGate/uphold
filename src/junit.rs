@@ -31,8 +31,8 @@
 //! | bypass       | `<skipped>`, property `allowed`   |
 //! | out of scope | `<skipped>`, property `scope`     |
 //!
-//! The fifth is the seams' alone: a rule whose own scope did not hold at this
-//! destination neither ran nor was bypassed. It is a skipped testcase rather
+//! The fifth is the seams' alone: a rule not asked about this invocation, its
+//! scope not holding or the call not one it is about, neither ran nor was bypassed. It is a skipped testcase rather
 //! than an absence because it is a decision made about THIS invocation, and a
 //! reader of a bypass log asking whether the private-name check ran on that
 //! body should get the answer from the file and not from a second source.
@@ -273,8 +273,9 @@ pub(crate) enum Outcome {
     Unknown,
     /// Did not run, because `UPHOLD_ALLOW` named it or said `all`.
     Bypass(Allowed),
-    /// Did not run, because its own scope did not hold at this destination.
-    /// Only a seam with a destination answers this; a stage never does.
+    /// Did not run, because it is not asked about this invocation: its scope
+    /// did not hold at the destination, or the call is one the rule is not
+    /// about. Only a seam with an invocation answers this; a stage never does.
     OutOfScope,
 }
 
@@ -395,7 +396,7 @@ impl<'a> Suite<'a> {
             Outcome::Refuse => non_success(NonSuccessKind::Failure, case.id, "refused"),
             Outcome::Unknown => non_success(NonSuccessKind::Error, case.id, "could not look"),
             Outcome::Bypass(_) => skipped("bypassed by UPHOLD_ALLOW"),
-            Outcome::OutOfScope => skipped("out of scope at this destination"),
+            Outcome::OutOfScope => skipped("out of scope for this invocation"),
         };
         let mut testcase = TestCase::new(case.id, status);
         // `local` rather than no classname: Allure files a testcase by its
@@ -426,7 +427,7 @@ impl<'a> Suite<'a> {
             ));
         }
         if outcome == Outcome::OutOfScope {
-            testcase.add_property(Property::new("scope", "destination"));
+            testcase.add_property(Property::new("scope", "invocation"));
         }
         self.built.add_test_case(testcase);
     }
@@ -766,9 +767,9 @@ mod tests {
         assert!(matches!(
             &case.status,
             TestCaseStatus::Skipped { message: Some(message), .. }
-                if message.as_str() == "out of scope at this destination"
+                if message.as_str() == "out of scope for this invocation"
         ));
-        assert_eq!(property(case, "scope"), Some("destination"));
+        assert_eq!(property(case, "scope"), Some("invocation"));
         assert_eq!(property(case, "allowed"), None);
     }
 

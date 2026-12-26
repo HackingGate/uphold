@@ -6270,6 +6270,9 @@ pub(crate) fn without_policy(root: &Path, name: &str) -> Result<Option<Policy>> 
          [rule.no-published-private-repo-names]\n\
          builtin = \"no-private-repo-names\"\n\
          visibility = \"public\"\n\
+         command.before = [\"gh\"]\n\n\
+         [rule.no-published-host-identity]\n\
+         builtin = \"text-literals\"\n\
          command.before = [\"gh\"]\n",
         crate::init::GH_SHIM
     );

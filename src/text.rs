@@ -344,7 +344,7 @@ pub(crate) enum Answer {
     Unknown,
     /// Did not run, by `UPHOLD_ALLOW`.
     Bypass(Allowed),
-    /// Did not run, because its own scope did not hold here.
+    /// Did not run, because it is not asked about this invocation.
     OutOfScope,
 }
 

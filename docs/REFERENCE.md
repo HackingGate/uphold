@@ -2228,10 +2228,11 @@ consumes the file unchanged.
 | refuse | `<failure>` | `1` |
 | could not look | `<error>` | `2` |
 | bypass | `<skipped message="bypassed by UPHOLD_ALLOW">` | `0` |
-| out of scope at this destination | `<skipped message="out of scope at this destination">` with property `scope=destination` | `0` |
+| out of scope for this invocation | `<skipped message="out of scope for this invocation">` with property `scope=invocation` | `0` |
 
-The fifth outcome is a rule that has a scope of its own, such as a private
-destination, and whose scope did not hold for this invocation. It neither ran
+The fifth outcome is a rule that is not asked about this invocation: its scope,
+such as a public destination, did not hold, or the call is one it is not about,
+such as a read, or a shell command that publishes nothing. It neither ran
 nor was bypassed. It is written rather than left out: a rule a stage never
 declared is absent because the policy never aimed it there, a fact a reader can
 look up, but a rule stood down here was set aside at run time for this
@@ -2264,9 +2265,9 @@ second source.
       <property name="set" value="local"/>
       <property name="stage" value="pre-push"/>
       <property name="uphold" value="1.32.0"/>
-      <property name="scope" value="destination"/>
+      <property name="scope" value="invocation"/>
     </properties>
-    <skipped message="out of scope at this destination"/>
+    <skipped message="out of scope for this invocation"/>
   </testcase>
 </testsuite>
 </testsuites>
@@ -2322,7 +2323,7 @@ A bypass also carries `allowed`: `id` when the rule's id was named in
   absence. Allure reads no suite properties; the machine reader does.
 - **`uphold guard --text` writes a document**, the same one a stage does, with
   one testcase per rule consulted. Given `--repo OWNER/NAME`, a rule whose
-  scope does not hold there is the `scope=destination` skip, as at the shim.
+  scope does not hold there is the `scope=invocation` skip, as at the shim.
 
 ### Text bound for a named repository
 
@@ -2411,7 +2412,8 @@ comes from `--repo`/`-R`, the `repos/<owner>/<repo>` path of `gh api`, or
 checked by `no-private-repo-names` against the user-level owner list,
 `$XDG_CONFIG_HOME/principles/private-owners` (else
 `$HOME/.config/principles/private-owners`) — the file the `private-names` set
-reads by default — and a name it finds is refused with exit `1`. Where that file
+reads by default — and by `text-literals` for the running host's identity, and
+what either finds is refused with exit `1`. Where that file
 is missing the invocation exits `2`, naming it: with no policy in reach, the
 list is the only policy there is. Everything else runs exactly as before, with
 nothing printed — a `gh` call that publishes nothing (`gh issue view`, a
@@ -3647,10 +3649,10 @@ commands of a `Bash` call are also asked the rules about a command line: see
 A shell command runs on this machine, so the rules reading `running-os-identity`,
 `running-os-metadata` or `running-default-route` are recorded as out of scope
 for a `Bash` call: a `cd` into the home directory is not a disclosure. They
-judge `WebFetch` and `WebSearch`, whose text goes to another host. What a
-command publishes is judged at the shim; a `curl` that posts the home path is
-not refused by them here. A repository that wants every `Bash` call judged as a
-publication writes its own `[[hook]]` table with `tools = '^Bash$'`.
+judge `WebFetch` and `WebSearch`, whose text goes to another host. Text a `gh`
+command publishes is judged at its shim, with or without a policy in reach; a
+`curl` that posts the home path is not refused. A repository that wants every
+`Bash` call judged as a publication writes its own `[[hook]]` table with `tools = '^Bash$'`.
 The guards and the prose rules are about a publication and are recorded as out
 of scope, so a private repository's name in a `cd` and an authorship marker in
 a drafted commit message are not refused here. They are refused when the text
@@ -3891,7 +3893,8 @@ means is load-bearing:
 - passing silently reports an unknown as a pass, which `explicit-unknown` refuses
 
 So the halves are split by what each needs. The **host-identity rules run
-anyway**, carrying the fallback `scan --text` documents for this case, because a
+anyway**, except on a [shell command](#shell-and-web-tools), carrying the
+fallback `scan --text` documents for this case, because a
 seam that stood down here would be absent in exactly the places nobody thought
 to configure it. The **guards and the prose rules do not run** — both are
 declarations, and there is no file declaring them — and their absence is printed

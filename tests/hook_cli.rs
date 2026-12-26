@@ -1911,7 +1911,7 @@ fn guard_text_to_a_named_private_repository_stands_the_private_name_check_down()
     assert_eq!(code(&output), 0, "{}", stderr(&output));
     let case = testcase(&document, "no-published-private-repo-names");
     assert!(case.contains("<skipped"), "{document}");
-    assert!(case.contains("destination"), "{case}");
+    assert!(case.contains("out of scope for this invocation"), "{case}");
     let asked = std::fs::read_to_string(root.join("gh.asked")).unwrap();
     assert!(
         asked.contains("api repos/example-org/private-repo --jq .visibility --hostname github.com"),

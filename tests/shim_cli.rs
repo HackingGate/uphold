@@ -1195,6 +1195,41 @@ fn with_no_policy_in_reach_a_private_name_bound_for_a_public_repository_is_refus
     assert_eq!(stderr(&private), "", "{}", stderr(&private));
 }
 
+/// The hook lets a shell command name this machine because the text `gh`
+/// publishes is judged here, so it is judged here with no policy either.
+#[test]
+fn with_no_policy_in_reach_host_identity_bound_for_a_public_repository_is_refused() {
+    let root = workspace(POLICY);
+    let config = user_config(&root, Some("acme-private\n"));
+    let home = std::env::var("HOME").unwrap();
+    let comment = |repository: &str| {
+        run_gh(
+            &root,
+            &config,
+            &[
+                "issue",
+                "comment",
+                "1",
+                "--repo",
+                repository,
+                "--body",
+                &format!("it failed in {home}/project"),
+            ],
+        )
+    };
+    let public = comment("example-user/public-widget");
+    assert_eq!(code(&public), 1, "{}", stderr(&public));
+    assert!(!stdout(&public).contains("gh ran:"), "{}", stdout(&public));
+    assert!(
+        stderr(&public).contains("no-running-os-identity-metadata"),
+        "{}",
+        stderr(&public)
+    );
+    let private = comment("example-user/private-widget");
+    assert_eq!(code(&private), 0, "{}", stderr(&private));
+    assert!(stdout(&private).contains("gh ran:"), "{}", stdout(&private));
+}
+
 #[test]
 fn with_no_policy_a_gist_description_cannot_publish_a_declared_private_name() {
     let root = workspace(POLICY);
@@ -8956,9 +8991,9 @@ fn a_rule_stood_down_at_this_destination_is_skipped_with_its_scope() {
     let case = support::junit::case(&suite, "no-published-markers");
     assert_eq!(
         support::junit::state(case),
-        ("skipped", Some("out of scope at this destination"))
+        ("skipped", Some("out of scope for this invocation"))
     );
-    assert_eq!(support::junit::property(case, "scope"), Some("destination"));
+    assert_eq!(support::junit::property(case, "scope"), Some("invocation"));
     assert_eq!(support::junit::property(case, "allowed"), None);
 }
 

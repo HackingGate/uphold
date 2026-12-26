@@ -397,8 +397,8 @@ pub(crate) fn run(
         // one place: a rule naming this machine, at a shell command that
         // publishes nothing. The command runs here, so a home path in it is
         // where the work is, not a disclosure, and refusing it refuses most
-        // of what a shell is for. What such a command goes on to publish is
-        // judged at the shim.
+        // of what a shell is for. The text a `gh` it starts publishes is judged
+        // at that shim, policy or none.
         //
         // On a call that publishes nothing, only the pattern rules a policy
         // wrote for this seam are asked beside those: a guard or a prose rule
