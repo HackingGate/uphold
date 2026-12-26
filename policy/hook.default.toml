@@ -108,7 +108,8 @@ shim = "gh"
 # `publishes = false`: the literal rules judge them, which read this machine's
 # identity and the running user's own addresses and mean the same against any
 # text, as do the pattern rules a policy writes with `seams = ["hook"]`. A
-# rule about a command line is asked about each command a `Bash` call runs. The
+# rule about a command line is asked about each command a `Bash` call runs, and
+# the rules naming this machine are not asked about one: it runs here. The
 # guards and prose rules are about a publication and are recorded as out of
 # scope. A private repository's name in a `cd` is not that name published.
 [[hook]]

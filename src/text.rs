@@ -499,8 +499,8 @@ pub(crate) struct Headline {
 /// `destination` and `in_scope` are where the text is going and which rules
 /// stand there. The hook knows both where a `[[hook]]` table says; the text
 /// seams are handed text and no destination, so every rule is in scope there
-/// and the guards judge against `origin`. A literal rule is never asked: see
-/// the `text-literals` arm of [`crate::guard::text_refusal`].
+/// and the guards judge against `origin`. A literal rule has no destination to
+/// be scoped by, and only the hook stands one down: for a shell command.
 pub(crate) fn judged(
     invocation: &Invocation<'_>,
     root: &std::path::Path,
@@ -540,7 +540,9 @@ pub(crate) fn judged(
             return Ok(());
         }
         match kind {
-            Judged::Literals => failures_in(seam, root, policy, whole, Some(&subject), ledger),
+            Judged::Literals => {
+                failures_in(seam, root, policy, whole, Some(&subject), in_scope, ledger)
+            }
             // Each guard asked under the caller's scope: every one at `scan
             // --text` and `guard --text`, and at the hook the ones its table
             // stands down. The shim passes its own memo through `Judged::of`.
@@ -929,11 +931,16 @@ pub(crate) fn failures_in(
     policy: &Policy,
     text: &str,
     recorded: Option<&str>,
+    in_scope: crate::guard::ScopeAsk<'_>,
     ledger: &mut Vec<Judgment>,
 ) -> Result<()> {
     let owned = literal_rules(policy, seam);
 
     for rule in &owned {
+        if !asked(ledger, rule, recorded, in_scope(rule))? {
+            ledger.push(Judgment::of(rule, recorded, Answer::OutOfScope));
+            continue;
+        }
         let needles = asked(
             ledger,
             rule,

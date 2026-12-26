@@ -3644,13 +3644,20 @@ So they are judged by the rules that mean the same against any text: the
 literal rules, and the pattern rules a policy writes for `seams = ["hook"]`. The
 commands of a `Bash` call are also asked the rules about a command line: see
 [`argv_subject`](#judging-the-command-line-itself-argv_subject).
+A shell command runs on this machine, so the rules reading `running-os-identity`,
+`running-os-metadata` or `running-default-route` are recorded as out of scope
+for a `Bash` call: a `cd` into the home directory is not a disclosure. They
+judge `WebFetch` and `WebSearch`, whose text goes to another host. What a
+command publishes is judged at the shim; a `curl` that posts the home path is
+not refused by them here. A repository that wants every `Bash` call judged as a
+publication writes its own `[[hook]]` table with `tools = '^Bash$'`.
 The guards and the prose rules are about a publication and are recorded as out
 of scope, so a private repository's name in a `cd` and an authorship marker in
 a drafted commit message are not refused here. They are refused when the text
 is published, at the shim or the forge's hook.
 
 Two literal rules run wherever the call is made, policy or none:
-`no-running-os-identity-metadata`, and at this seam only `no-running-user-email`,
+`no-running-os-identity-metadata`, except on a `Bash` call, and at this seam only `no-running-user-email`,
 which reads `running-user-email`. The second refuses the running user's own
 address. It does not refuse every email-shaped string: an SSH remote, a package
 pin and an image digest look like addresses and identify nobody. A refusal and

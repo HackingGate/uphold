@@ -337,6 +337,7 @@ pub(crate) fn run(
     // session and reaches no forge. The rules about this machine and its user
     // read it; the rules about a publication stand down, recorded as such.
     let unpublished = named.is_some_and(|table| !table.publishes());
+    let shell = commands::line(label, subject);
     let mut scoping = table::Scoping::new(named, &policy.shims, label, subject, &root);
     let destination = if read {
         None
@@ -392,13 +393,25 @@ pub(crate) fn run(
         // text rules were set aside above, and a pattern rule about text has
         // none to read, so it is recorded as set aside rather than as a pass.
         //
+        // A literal rule has no destination to ask about, and stands down in
+        // one place: a rule naming this machine, at a shell command that
+        // publishes nothing. The command runs here, so a home path in it is
+        // where the work is, not a disclosure, and refusing it refuses most
+        // of what a shell is for. What such a command goes on to publish is
+        // judged at the shim.
+        //
         // On a call that publishes nothing, only the pattern rules a policy
-        // wrote for this seam are asked beside the literal rules, which are
-        // never asked for their scope: a guard or a prose rule is about a
-        // publication, and there is none.
+        // wrote for this seam are asked beside those: a guard or a prose rule
+        // is about a publication, and there is none.
         &mut |rule| {
             if read {
                 Ok(rule.selects_subject("tool"))
+            } else if text::Judged::of(rule) == Some(text::Judged::Literals) {
+                Ok(!(unpublished
+                    && shell.is_some()
+                    && rule
+                        .forbidden_literals()
+                        .is_some_and(crate::sources::names_this_machine)))
             } else if unpublished && text::Judged::of(rule) != Some(text::Judged::Patterns) {
                 Ok(false)
             } else {
@@ -412,7 +425,7 @@ pub(crate) fn run(
     };
     // The commands of a shell call, beside its text: what the call would run
     // is asked the rules about a command line, as the shim asks them.
-    let banned = match commands::line(label, subject).map_or_else(
+    let banned = match shell.map_or_else(
         || Ok(Vec::new()),
         |line| commands::judge(&policy, line, &mut record.ledger),
     ) {
