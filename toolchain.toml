@@ -111,7 +111,7 @@ hint = "one of pre-commit/prek/lefthook is needed to install the hooks; pipx ins
 name = "prek"
 check = "prek --version"
 optional = true
-hint = "the Rust runner for .pre-commit-config.yaml; pipx install prek"
+hint = "the Rust runner for .pre-commit-config.yaml, and lefthook's toml-format runs it; pipx install prek"
 
 [[tool]]
 name = "lefthook"
