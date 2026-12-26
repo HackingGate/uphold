@@ -341,7 +341,10 @@ link is reached first on PATH is refused before the shell starts:
 
 A command only mentioned, in a commit message, a search pattern or a file being
 written, is not one the call runs. The table's `match` and the command's
-built-in verb aliases read the line as they do at the shim.
+built-in verb aliases read the line as they do at the shim. A rule with
+`seams = ["hook"]` is not behind the table: `match` does not limit it, and it
+needs no table at all. That is the rule for a command a script may run and an
+agent may not type.
 
 What the hook leaves to the shim:
 

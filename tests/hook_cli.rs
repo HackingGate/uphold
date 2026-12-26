@@ -2594,3 +2594,25 @@ fn a_shell_command_may_name_this_machine_and_a_web_call_may_not() {
     let own = workspace("hook-home-own", Some("[[hook]]\ntools = '^Bash$'\n"));
     assert!(denied(&hook(&own, "claude-code", &bash)));
 }
+
+/// A rule kept from the shim is not behind the shim's table: a `match` written
+/// for another verb does not switch it off. A rule the shim consults is asked
+/// about what `match` names, here as there.
+#[test]
+fn a_hook_only_ban_is_not_limited_by_the_shims_match() {
+    let hook_only = r#"
+[rule.no-typed-tag]
+message = "m"
+regexp = '^tag [^-]'
+subjects = ["argv"]
+seams = ["hook"]
+command.before = ["git tag"]
+"#;
+    let root = workspace("hook-ban-unmatched", Some(&format!("{hook_only}{BAN}")));
+    assert!(denied(&shell_call(&root, "git tag v1.2.3")));
+    assert!(!denied(&shell_call(&root, "git tag --list")));
+
+    let shimmed = hook_only.replace("seams = [\"hook\"]\n", "");
+    let behind_the_table = workspace("hook-ban-matched", Some(&format!("{shimmed}{BAN}")));
+    assert!(!denied(&shell_call(&behind_the_table, "git tag v1.2.3")));
+}
