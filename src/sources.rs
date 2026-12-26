@@ -578,6 +578,16 @@ fn ask(question: &Question, root: &Path) -> Answer {
         .clone()
 }
 
+/// Whether a source reads the machine: its user's name, home, hostname and
+/// routes. The user's addresses are not among them, and neither is a command a
+/// policy names.
+pub(crate) fn names_this_machine(source: &str) -> bool {
+    matches!(
+        source,
+        "running-os-identity" | "running-os-metadata" | "running-default-route"
+    )
+}
+
 /// Resolve a source name to its needles.
 ///
 /// `ignore` is the rule's `ignore_literals`: literals never searched for,

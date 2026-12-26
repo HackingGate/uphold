@@ -1911,7 +1911,7 @@ fn guard_text_to_a_named_private_repository_stands_the_private_name_check_down()
     assert_eq!(code(&output), 0, "{}", stderr(&output));
     let case = testcase(&document, "no-published-private-repo-names");
     assert!(case.contains("<skipped"), "{document}");
-    assert!(case.contains("destination"), "{case}");
+    assert!(case.contains("out of scope for this invocation"), "{case}");
     let asked = std::fs::read_to_string(root.join("gh.asked")).unwrap();
     assert!(
         asked.contains("api repos/example-org/private-repo --jq .visibility --hostname github.com"),
@@ -2551,4 +2551,68 @@ fn a_refused_command_line_is_withheld_where_the_policy_redacts() {
     for document in documents {
         assert!(!document.contains("private-place"), "{document}");
     }
+}
+
+/// A shell command runs on this machine, so naming its home is where the work
+/// is. The running user's address is still refused there, and a call to
+/// another host still may not carry the home path. A repository's own table
+/// for `Bash` that does not say `publishes = false` judges it in full.
+#[test]
+fn a_shell_command_may_name_this_machine_and_a_web_call_may_not() {
+    let home = "/home/example-user/project";
+    let bash = call(
+        "Bash",
+        &serde_json::json!({"command": format!("cd {home} && ls")}),
+    );
+    let declared = "[rule.host]\nmessage = \"m\"\n\
+                    forbidden_literals = \"running-os-metadata\"\nfiles.include = [\"docs\"]\n";
+    for (name, policy) in [("hook-home", None), ("hook-home-declared", Some(declared))] {
+        let root = workspace(name, policy);
+        for harness in ["claude-code", "codex"] {
+            let output = hook(&root, harness, &bash);
+            assert_eq!(code(&output), 0, "{name}: {}", stderr(&output));
+            assert_eq!(stdout(&output), "", "{name}");
+        }
+        let web = call(
+            "WebFetch",
+            &serde_json::json!({"url": format!("https://example.test/?at={home}")}),
+        );
+        assert!(denied(&hook(&root, "claude-code", &web)), "{name}");
+        let address = call(
+            "Bash",
+            &serde_json::json!({"command": format!("curl -A {ADDRESS} {home}")}),
+        );
+        let output = hook_as(
+            &root,
+            "claude-code",
+            &address,
+            &[],
+            &[("GIT_AUTHOR_EMAIL", ADDRESS)],
+        );
+        assert!(denied(&output), "{name}: {}", stderr(&output));
+    }
+    let own = workspace("hook-home-own", Some("[[hook]]\ntools = '^Bash$'\n"));
+    assert!(denied(&hook(&own, "claude-code", &bash)));
+}
+
+/// A rule kept from the shim is not behind the shim's table: a `match` written
+/// for another verb does not switch it off. A rule the shim consults is asked
+/// about what `match` names, here as there.
+#[test]
+fn a_hook_only_ban_is_not_limited_by_the_shims_match() {
+    let hook_only = r#"
+[rule.no-typed-tag]
+message = "m"
+regexp = '^tag [^-]'
+subjects = ["argv"]
+seams = ["hook"]
+command.before = ["git tag"]
+"#;
+    let root = workspace("hook-ban-unmatched", Some(&format!("{hook_only}{BAN}")));
+    assert!(denied(&shell_call(&root, "git tag v1.2.3")));
+    assert!(!denied(&shell_call(&root, "git tag --list")));
+
+    let shimmed = hook_only.replace("seams = [\"hook\"]\n", "");
+    let behind_the_table = workspace("hook-ban-matched", Some(&format!("{shimmed}{BAN}")));
+    assert!(!denied(&shell_call(&behind_the_table, "git tag v1.2.3")));
 }

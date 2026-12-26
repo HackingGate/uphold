@@ -2014,15 +2014,16 @@ impl Shim {
         }
     }
 
-    /// This command line as a checker behind this table is asked about it, its
-    /// built-in verb aliases resolved, or `None` where `match` names nothing in
-    /// it. For `uphold hook`, which reads the line and does not run it.
+    /// This command line with its built-in verb aliases resolved, and whether
+    /// `match` names it, so that a checker behind this table is asked about it.
+    /// For `uphold hook`, which reads the line and does not run it.
     ///
     /// An alias of the user's own is not expanded: that is a process for each
     /// command that names no verb here, and the shim expands it when it runs.
-    pub(crate) fn as_read(&self, argv: &[String]) -> Option<Vec<String>> {
+    pub(crate) fn as_read(&self, argv: &[String]) -> (Vec<String>, bool) {
         let words = self.canonical(argv);
-        (!matches!(self.reading(&words), Reading::Absent)).then_some(words)
+        let named = !matches!(self.reading(&words), Reading::Absent);
+        (words, named)
     }
 
     /// Whether a `match` entry names the pair one reading found.
@@ -6270,6 +6271,9 @@ pub(crate) fn without_policy(root: &Path, name: &str) -> Result<Option<Policy>> 
          [rule.no-published-private-repo-names]\n\
          builtin = \"no-private-repo-names\"\n\
          visibility = \"public\"\n\
+         command.before = [\"gh\"]\n\n\
+         [rule.no-published-host-identity]\n\
+         builtin = \"text-literals\"\n\
          command.before = [\"gh\"]\n",
         crate::init::GH_SHIM
     );
@@ -9521,7 +9525,13 @@ mod tests {
         assert!(named(shim, "issue comment 1 --body x"));
         assert!(!named(shim, "issue view 1"));
         let ids: Vec<&str> = policy.rules.iter().map(|rule| rule.id.as_str()).collect();
-        assert_eq!(ids, ["no-published-private-repo-names"]);
+        assert_eq!(
+            ids,
+            [
+                "no-published-host-identity",
+                "no-published-private-repo-names"
+            ]
+        );
         assert!(policy.owners_unreadable.is_some());
 
         assert!(without_policy(Path::new("/"), "git").unwrap().is_none());

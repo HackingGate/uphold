@@ -50,19 +50,21 @@ pub(super) fn judge(
              was asked no rule here. That is partial coverage, not a pass."
         );
     }
-    // Each command as its shim reads it, where the policy declares one. A
-    // command line the shim's `match` does not name is one the shim runs
-    // without asking anything, and the answer here is the same.
-    let lines: Vec<(&str, Option<&Shim>, Vec<String>)> = read
+    // Each command as its shim reads it, where the policy declares one, and
+    // whether the shim asks its checkers about it. A command line the table's
+    // `match` does not name is one the shim runs without asking anything, and
+    // a rule the shim consults has the same answer here. A rule kept from the
+    // shim is not behind the table, and `match` says nothing about it.
+    let lines: Vec<(&str, Option<&Shim>, Vec<String>, bool)> = read
         .lines
         .iter()
-        .filter_map(|line| {
+        .map(|line| {
             let shim = policy.shims.iter().find(|shim| shim.command == line.name);
-            let argv = match shim {
-                Some(shim) => shim.as_read(&line.argv)?,
-                None => line.argv.clone(),
-            };
-            Some((line.name.as_str(), shim, argv))
+            let (argv, named) = shim.map_or_else(
+                || (line.argv.clone(), true),
+                |shim| shim.as_read(&line.argv),
+            );
+            (line.name.as_str(), shim, argv, named)
         })
         .collect();
     let mut verdicts = Vec::new();
@@ -75,8 +77,12 @@ pub(super) fn judge(
         }
         let mut consulted = false;
         let mut found: Vec<String> = Vec::new();
-        for (name, shim, argv) in &lines {
-            if !rule.stands_before(name, argv) || !crate::shim::applies_everywhere(rule, *shim) {
+        let shimmed = rule.consulted_by_a_shim();
+        for (name, shim, argv, named) in &lines {
+            if (shimmed && !named)
+                || !rule.stands_before(name, argv)
+                || !crate::shim::applies_everywhere(rule, *shim)
+            {
                 continue;
             }
             consulted = true;

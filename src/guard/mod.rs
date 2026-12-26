@@ -684,6 +684,7 @@ pub(crate) fn text_refusal(
             policy,
             text,
             Some(kind),
+            &mut |_| Ok(true),
             ledger,
         ),
         _ => Ok(()),

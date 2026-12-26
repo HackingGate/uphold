@@ -355,7 +355,8 @@ its name.
 The Claude Code plugin also sends `Bash`, `WebFetch` and `WebSearch` through
 the same hook. Those calls publish nothing to a forge, so a compiled-in
 `[[hook]]` table judges their text only by the rules about this machine and its
-user: host identity, and the running user's own email address as git and the
+user: host identity (not for `Bash`, which runs on this machine), and the
+running user's own email address as git and the
 environment configure it, read through URL encoding and withheld from the
 refusal and the evidence. `git@github.com` and `react@18` are nobody's address
 and pass. This checks the arguments the harness hands over, not the request a
