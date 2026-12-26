@@ -59,10 +59,10 @@ prose_regexp = '(?i)\bused to be\b|\b(?:it|this|that|these|those|they|which|ther
 files.include = ["."]
 files.glob = ["*.md"]
 files.exclude = [
-    "**/adr/**",
-    "**/tests/**",
-    "**/test/**",
-    "**/testdata/**",
-    "**/fixtures/**",
-    "CHANGELOG*",
+  "**/adr/**",
+  "**/tests/**",
+  "**/test/**",
+  "**/testdata/**",
+  "**/fixtures/**",
+  "CHANGELOG*",
 ]

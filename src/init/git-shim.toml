@@ -1,0 +1,6 @@
+[[shim]]
+command = "git"
+match = ["push:*", "send-pack:*"]
+collect = "git-refs"
+target = "git-remote"
+scope = "public-target"

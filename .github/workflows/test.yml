@@ -395,6 +395,8 @@ jobs:
           sudo apt-get install -y shellcheck
           pipx install bashate
           pipx install ruff
+          # `toml-format` runs the hook .pre-commit-config.yaml pins.
+          pipx install prek
 
       # Without the staged secret scan, which needs a gitleaks this runner does
       # not install. The other two legs run the manual stage, where that hook

@@ -56,67 +56,67 @@ visibility = "public"
 # another repository. `uphold rules --set process-residue` prints its
 # rules.
 sets = [
-    "process-residue",
-    # The tracker rule over source, scripts and policy files, which
-    # `process-residue` keeps to documentation. Taken here because this tree's
-    # comments already cite the durable thing -- a spec, a test, a named
-    # constant -- and the tree was clean under the every-file scope on the day
-    # the split shipped it as a set of its own.
-    "code-residue",
-    "host-identity",
-    "broken-links",
-    "doc-claims",
-    # The other half of `doc-claims`: that one checks a fact somebody anchored,
-    # this one refuses a measurement of this tree's own data stated in a source
-    # comment, where no anchor can ever check it. Taken here one release after
-    # it shipped, because the released shim fails closed on a set it cannot
-    # load, and the tree was already clean under it when the set landed.
-    "comment-facts",
-    # Not residue in what is committed but how CI is configured, which is why it
-    # is a name of its own. Promoted out of this file: the declaration that
-    # stood here was byte-identical to nine others across the fleet, which is
-    # the whole argument for a set.
-    "default-token-grant",
-    # The guard sets. Each installs git hooks, and each is named separately
-    # because taking one is a separate decision -- `stale-pins` reaches the
-    # network, `invisible-characters` reads the whole tree at four stages, and
-    # `unowned-push` refuses to guess who this repository is.
-    "commit-message-residue",
-    "unreviewed-history",
-    "invisible-characters",
-    "stale-pins",
-    "unowned-push",
-    # The three private-name guards, at the three seams that publish text and
-    # have a git hook in their path. It refuses to run until `visibility` above
-    # says whether this tree is published, which is the same shape
-    # `unowned-push` uses for `owner`. The fourth seam -- `gh` and `git push`,
-    # where text reaches a forge API with no hook at all -- is the `[[shim]]`
-    # further down, because no set may put a program in front of a real command.
-    "private-names",
-    # A function this change removes must be named in the message that
-    # records the removal. The one guard here that reads no artifact itself:
-    # it judges what the parser, the diff and the message reported, and a
-    # file the parser could not read is exit 2 unless the diff saw the
-    # removal anyway. Inherited by the repository that ships it for the reason
-    # every other set is: a rule that cannot survive its own tree is one
-    # nobody should be asked to adopt.
-    "unnamed-removal",
-    # The checkers for that fourth seam. The set supplies checkers and never
-    # shims, so the `[[shim]]` tables further down stay this repository's own
-    # declaration -- and three of its four rules are shadowed below, because
-    # this repository stands in front of `glab` and `npm` as well and a rule
-    # arriving from a set cannot be handed a wider command list.
-    "published-text",
-    # The tool-provisioning pair: a tool fetched and unpacked by hand, and a
-    # version typed where no manifest holds it. Two overrides at the end of
-    # this file say where each does not read, and why.
-    "hand-rolled-toolchain",
-    "unmanaged-pins",
-    # The committed-file half of the secret check; the content half is
-    # gitleaks, run through `uphold supply-chain` from the hook files.
-    "credentials",
-    # A commit whose author is not the identity the repository commits as.
-    "mismatched-author",
+  "process-residue",
+  # The tracker rule over source, scripts and policy files, which
+  # `process-residue` keeps to documentation. Taken here because this tree's
+  # comments already cite the durable thing -- a spec, a test, a named
+  # constant -- and the tree was clean under the every-file scope on the day
+  # the split shipped it as a set of its own.
+  "code-residue",
+  "host-identity",
+  "broken-links",
+  "doc-claims",
+  # The other half of `doc-claims`: that one checks a fact somebody anchored,
+  # this one refuses a measurement of this tree's own data stated in a source
+  # comment, where no anchor can ever check it. Taken here one release after
+  # it shipped, because the released shim fails closed on a set it cannot
+  # load, and the tree was already clean under it when the set landed.
+  "comment-facts",
+  # Not residue in what is committed but how CI is configured, which is why it
+  # is a name of its own. Promoted out of this file: the declaration that
+  # stood here was byte-identical to nine others across the fleet, which is
+  # the whole argument for a set.
+  "default-token-grant",
+  # The guard sets. Each installs git hooks, and each is named separately
+  # because taking one is a separate decision -- `stale-pins` reaches the
+  # network, `invisible-characters` reads the whole tree at four stages, and
+  # `unowned-push` refuses to guess who this repository is.
+  "commit-message-residue",
+  "unreviewed-history",
+  "invisible-characters",
+  "stale-pins",
+  "unowned-push",
+  # The three private-name guards, at the three seams that publish text and
+  # have a git hook in their path. It refuses to run until `visibility` above
+  # says whether this tree is published, which is the same shape
+  # `unowned-push` uses for `owner`. The fourth seam -- `gh` and `git push`,
+  # where text reaches a forge API with no hook at all -- is the `[[shim]]`
+  # further down, because no set may put a program in front of a real command.
+  "private-names",
+  # A function this change removes must be named in the message that
+  # records the removal. The one guard here that reads no artifact itself:
+  # it judges what the parser, the diff and the message reported, and a
+  # file the parser could not read is exit 2 unless the diff saw the
+  # removal anyway. Inherited by the repository that ships it for the reason
+  # every other set is: a rule that cannot survive its own tree is one
+  # nobody should be asked to adopt.
+  "unnamed-removal",
+  # The checkers for that fourth seam. The set supplies checkers and never
+  # shims, so the `[[shim]]` tables further down stay this repository's own
+  # declaration -- and three of its four rules are shadowed below, because
+  # this repository stands in front of `glab` and `npm` as well and a rule
+  # arriving from a set cannot be handed a wider command list.
+  "published-text",
+  # The tool-provisioning pair: a tool fetched and unpacked by hand, and a
+  # version typed where no manifest holds it. Two overrides at the end of
+  # this file say where each does not read, and why.
+  "hand-rolled-toolchain",
+  "unmanaged-pins",
+  # The committed-file half of the secret check; the content half is
+  # gitleaks, run through `uphold supply-chain` from the hook files.
+  "credentials",
+  # A commit whose author is not the identity the repository commits as.
+  "mismatched-author",
 ]
 
 # The engine's own tests write Japanese, because the two rules they exercise --
@@ -456,16 +456,26 @@ command.scope = "always"
 [[shim]]
 command = "gh"
 match = [
-  "pr:create", "pr:edit", "pr:comment", "pr:review",
-  "issue:create", "issue:edit", "issue:comment",
-  "release:create", "release:edit", "release:upload",
+  "pr:create",
+  "pr:edit",
+  "pr:comment",
+  "pr:review",
+  "issue:create",
+  "issue:edit",
+  "issue:comment",
+  "release:create",
+  "release:edit",
+  "release:upload",
   "gist:create",
   # Five that carry text and stood behind nothing until 1.8.0. `pr:merge`
   # publishes the merge commit message through `--body` and `--subject`, and
   # the four close/reopen verbs through `--comment`, which this table cannot
   # name here -- see the `[[shim.verbs]]` below.
   "pr:merge",
-  "issue:close", "pr:close", "issue:reopen", "pr:reopen",
+  "issue:close",
+  "pr:close",
+  "issue:reopen",
+  "pr:reopen",
   # The verb that is every other verb. `gh pr edit` was unavailable to an agent
   # whose token lacked `read:org`, so it ran `gh api -X PATCH
   # repos/OWNER/REPO/pulls/N -F body=@file` -- the same body, the same account,
@@ -497,46 +507,46 @@ editor_env = "GH_EDITOR"
 target = "forge-repo"
 scope = "public-target"
 
-  # `-c` is not one flag. On `gh pr review` it is a BOOLEAN -- "Comment on a
-  # pull request" -- and on `gh issue close` it TAKES A VALUE -- "Leave a
-  # closing comment". Naming it above would make `gh pr review -c -b "body"`
-  # read `-c` as consuming `-b`, so the body being published would go unread:
-  # a false negative introduced into the seam that exists to prevent one.
-  #
-  # The list REPLACES the table's for these four verbs rather than adding to
-  # it, which is why `--title` and `--body` are absent -- neither is a flag
-  # these commands accept, and reading a flag a command will not take is this
-  # shim claiming to have checked a subject that was never published.
-  [[shim.verbs]]
-  match = ["release:upload"]
-  editor = "never"
+# `-c` is not one flag. On `gh pr review` it is a BOOLEAN -- "Comment on a
+# pull request" -- and on `gh issue close` it TAKES A VALUE -- "Leave a
+# closing comment". Naming it above would make `gh pr review -c -b "body"`
+# read `-c` as consuming `-b`, so the body being published would go unread:
+# a false negative introduced into the seam that exists to prevent one.
+#
+# The list REPLACES the table's for these four verbs rather than adding to
+# it, which is why `--title` and `--body` are absent -- neither is a flag
+# these commands accept, and reading a flag a command will not take is this
+# shim claiming to have checked a subject that was never published.
+[[shim.verbs]]
+match = ["release:upload"]
+editor = "never"
 
-  [[shim.verbs]]
-  match = ["issue:close", "pr:close", "issue:reopen", "pr:reopen"]
-  text_flags = ["-c", "--comment"]
-  editor = "never"
+[[shim.verbs]]
+match = ["issue:close", "pr:close", "issue:reopen", "pr:reopen"]
+text_flags = ["-c", "--comment"]
+editor = "never"
 
-  # `gh gist create -d` is `--desc`, the gist's description, and on no other
-  # verb is `-d` text. No editor opens on this verb: its content is files.
-  [[shim.verbs]]
-  match = ["gist:create"]
-  text_flags = ["-d", "--desc"]
-  web_flags = ["-w", "--web"]
-  editor = "never"
+# `gh gist create -d` is `--desc`, the gist's description, and on no other
+# verb is `-d` text. No editor opens on this verb: its content is files.
+[[shim.verbs]]
+match = ["gist:create"]
+text_flags = ["-d", "--desc"]
+web_flags = ["-w", "--web"]
+editor = "never"
 
-  # `--subject` is `-t`'s long form here and on no other verb, and it was read
-  # by nothing: the merge commit's subject went into the base branch unread.
-  # The list replaces the table's, so `-d` is not read here: on this verb it
-  # is `--delete-branch`, a switch, and reading it as a body would take the
-  # next word for one.
-  [[shim.verbs]]
-  match = ["pr:merge"]
-  text_flags = ["-b", "--body"]
-  title_flags = ["-t", "--subject"]
-  file_flags = ["-F", "--body-file"]
-  editor = "interactive"
-  editor_unless = ["-m", "--merge", "-r", "--rebase", "-s", "--squash", "--auto"]
-  inert_flags = ["-h", "--help", "--disable-auto"]
+# `--subject` is `-t`'s long form here and on no other verb, and it was read
+# by nothing: the merge commit's subject went into the base branch unread.
+# The list replaces the table's, so `-d` is not read here: on this verb it
+# is `--delete-branch`, a switch, and reading it as a body would take the
+# next word for one.
+[[shim.verbs]]
+match = ["pr:merge"]
+text_flags = ["-b", "--body"]
+title_flags = ["-t", "--subject"]
+file_flags = ["-F", "--body-file"]
+editor = "interactive"
+editor_unless = ["-m", "--merge", "-r", "--rebase", "-s", "--squash", "--auto"]
+inert_flags = ["-h", "--help", "--disable-auto"]
 
 [[shim]]
 command = "glab"
@@ -544,8 +554,15 @@ command = "glab"
 # project is addressed as `projects/OWNER%2FREPO`, which is the same two names
 # with the separator escaped, and the destination predicate reads it as one.
 match = [
-  "mr:create", "mr:update", "mr:note", "issue:create", "issue:update", "issue:note",
-  "mr:merge", "work-items:create", "work-items:update",
+  "mr:create",
+  "mr:update",
+  "mr:note",
+  "issue:create",
+  "issue:update",
+  "issue:note",
+  "mr:merge",
+  "work-items:create",
+  "work-items:update",
   "api:*",
 ]
 text_flags = ["-d", "--description", "-m", "--message"]
@@ -556,27 +573,27 @@ editor_env = "GLAB_EDITOR"
 target = "forge-repo"
 scope = "public-target"
 
-  # Work items open an editor only for `--description -`, which the shim
-  # refuses explicitly. `-m` on update is a milestone rather than a message.
-  [[shim.verbs]]
-  match = ["work-items:create", "work-items:update"]
-  text_flags = ["-d", "--description"]
-  title_flags = ["-t", "--title"]
-  file_flags = ["--description-file"]
-  editor = "never"
+# Work items open an editor only for `--description -`, which the shim
+# refuses explicitly. `-m` on update is a milestone rather than a message.
+[[shim.verbs]]
+match = ["work-items:create", "work-items:update"]
+text_flags = ["-d", "--description"]
+title_flags = ["-t", "--title"]
+file_flags = ["--description-file"]
+editor = "never"
 
-  # `glab mr merge` writes the merge commit into the target branch, and its
-  # message reached no text guard: the verb was not matched. Each flag carries
-  # a whole commit message, so its first line is judged as a title -- the
-  # commit subject -- and the rest as a body. The list replaces the table's,
-  # so `-d` is not read here: on this verb it is `--remove-source-branch`, a
-  # switch, and reading it as a body would take the next word for one. No
-  # editor opens; with no message GitLab composes one from its own template,
-  # and `editor = "forge"` says that it was not checked.
-  [[shim.verbs]]
-  match = ["mr:merge"]
-  message_flags = ["-m", "--message", "--squash-message"]
-  editor = "forge"
+# `glab mr merge` writes the merge commit into the target branch, and its
+# message reached no text guard: the verb was not matched. Each flag carries
+# a whole commit message, so its first line is judged as a title -- the
+# commit subject -- and the rest as a body. The list replaces the table's,
+# so `-d` is not read here: on this verb it is `--remove-source-branch`, a
+# switch, and reading it as a body would take the next word for one. No
+# editor opens; with no message GitLab composes one from its own template,
+# and `editor = "forge"` says that it was not checked.
+[[shim.verbs]]
+match = ["mr:merge"]
+message_flags = ["-m", "--message", "--squash-message"]
+editor = "forge"
 
 # The case that proves a shim is not just a flag table. git publishes text no
 # git hook is in a position to read: a branch name goes onto a public forge in
@@ -631,10 +648,10 @@ collect = "npm-package"
 # acquire one.
 [override.no-stale-anchored-fact]
 files.exclude = [
-    "docs/REFERENCE.md",
-    "policy/base/doc-claims.toml",
-    "src/anchors.rs",
-    "tests/scan_cli.rs",
+  "docs/REFERENCE.md",
+  "policy/base/doc-claims.toml",
+  "src/anchors.rs",
+  "tests/scan_cli.rs",
 ]
 
 # The reference table describes `hand-rolled-toolchain` by quoting the form it

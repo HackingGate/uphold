@@ -1,0 +1,54 @@
+[[shim]]
+command = "gh"
+match = [
+  "pr:create",
+  "pr:edit",
+  "pr:comment",
+  "pr:review",
+  "pr:merge",
+  "pr:close",
+  "pr:reopen",
+  "issue:create",
+  "issue:edit",
+  "issue:comment",
+  "issue:close",
+  "issue:reopen",
+  "release:create",
+  "release:edit",
+  "release:upload",
+  "gist:create",
+  "api:*",
+]
+text_flags = ["-b", "--body", "-n", "--notes"]
+title_flags = ["-t", "--title"]
+file_flags = ["-F", "--body-file", "--notes-file"]
+target_flags = ["-R", "--repo"]
+skip_flags = ["--fill", "--fill-first", "--fill-verbose"]
+web_flags = ["-w", "--web"]
+editor_env = "GH_EDITOR"
+target = "forge-repo"
+scope = "public-target"
+
+[[shim.verbs]]
+match = ["release:upload"]
+editor = "never"
+
+[[shim.verbs]]
+match = ["issue:close", "pr:close", "issue:reopen", "pr:reopen"]
+text_flags = ["-c", "--comment"]
+editor = "never"
+
+[[shim.verbs]]
+match = ["gist:create"]
+text_flags = ["-d", "--desc"]
+web_flags = ["-w", "--web"]
+editor = "never"
+
+[[shim.verbs]]
+match = ["pr:merge"]
+text_flags = ["-b", "--body"]
+title_flags = ["-t", "--subject"]
+file_flags = ["-F", "--body-file"]
+editor = "interactive"
+editor_unless = ["-m", "--merge", "-r", "--rebase", "-s", "--squash", "--auto"]
+inert_flags = ["-h", "--help", "--disable-auto"]

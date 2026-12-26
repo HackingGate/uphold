@@ -67,12 +67,12 @@ sentence say it -- a reader who needs the announcement has already read past it.
 prose_regexp = '(?i)\b(?:the (?:next|following) (?:section|paragraph|sentence)s? (?:will|describes?|explains?|shows?|covers?)|as (?:we|you) (?:will|shall) see|in what follows|this (?:section|document) (?:describes|explains|covers|discusses))\b'
 files.include = ["."]
 files.exclude = [
-    "**/tests/**",
-    "**/test/**",
-    "**/testdata/**",
-    "**/fixtures/**",
-    "**/*_test.go",
-    "CHANGELOG*",
+  "**/tests/**",
+  "**/test/**",
+  "**/testdata/**",
+  "**/fixtures/**",
+  "**/*_test.go",
+  "CHANGELOG*",
 ]
 command.before = ["gh", "git push"]
 
@@ -87,12 +87,12 @@ better first one.
 prose_regexp = '(?i)(?:--|\x{2014})[[:space:]]*(?:(?:in other words|which is to say|put differently|to put it (?:another way|differently))\b|i\.e\.)'
 files.include = ["."]
 files.exclude = [
-    "**/tests/**",
-    "**/test/**",
-    "**/testdata/**",
-    "**/fixtures/**",
-    "**/*_test.go",
-    "CHANGELOG*",
+  "**/tests/**",
+  "**/test/**",
+  "**/testdata/**",
+  "**/fixtures/**",
+  "**/*_test.go",
+  "CHANGELOG*",
 ]
 command.before = ["gh", "git push"]
 
@@ -107,12 +107,12 @@ State the claim, or state what is actually unknown about it.
 prose_regexp = '(?i)\b(?:arguably|it could be (?:said|argued)|in some sense|to some extent|it is worth noting|it should be noted|needless to say|as it were|so to speak)\b'
 files.include = ["."]
 files.exclude = [
-    "**/tests/**",
-    "**/test/**",
-    "**/testdata/**",
-    "**/fixtures/**",
-    "**/*_test.go",
-    "CHANGELOG*",
+  "**/tests/**",
+  "**/test/**",
+  "**/testdata/**",
+  "**/fixtures/**",
+  "**/*_test.go",
+  "CHANGELOG*",
 ]
 command.before = ["gh", "git push"]
 
@@ -126,11 +126,11 @@ actually proposed, or state the position and stop.
 prose_regexp = '(?i)\b(?:one (?:might|could) (?:argue|object)|some (?:would|might|may) (?:argue|object)|it (?:might|could) be (?:argued|objected|tempting)|a (?:skeptic|sceptic|critic) (?:might|would|could))\b'
 files.include = ["."]
 files.exclude = [
-    "**/tests/**",
-    "**/test/**",
-    "**/testdata/**",
-    "**/fixtures/**",
-    "**/*_test.go",
-    "CHANGELOG*",
+  "**/tests/**",
+  "**/test/**",
+  "**/testdata/**",
+  "**/fixtures/**",
+  "**/*_test.go",
+  "CHANGELOG*",
 ]
 command.before = ["gh", "git push"]
