@@ -84,16 +84,16 @@ chronology in Git history.
 regexp = 'github\.com/[^[:space:])]+/(?:issues|pull)/[0-9]+|\b(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+|[A-Za-z0-9_.-]*[a-z][A-Za-z0-9_.-]*)#[0-9]+\b|(?:^|\b[a-z]+[\t ]+|(?i:\b(?:issue|pr)[\t ]+)|\(|\[)#[0-9]+\b|[,;/][\t ]*#(?:[0-9]{1,2}|[0-9]{4,5}|[0-9]{7,})\b|[,;/][\t ]*#(?:[0-9]{3}|[0-9]{6})(?:[^\w\t ),;%]|[\t ]*$|[\t ]+(?:[^\t ),;%0-9]|[0-9]+(?:[^0-9%]|$)))'
 files.include = ["."]
 files.exclude = [
-    "*.md",
-    "*.rst",
-    "*.txt",
-    "*.css",
-    "*.scss",
-    "*.sass",
-    "*.less",
-    "*.styl",
-    "**/tests/**",
-    "**/test/**",
-    "**/*_test.go",
-    "**/testdata/**",
+  "*.md",
+  "*.rst",
+  "*.txt",
+  "*.css",
+  "*.scss",
+  "*.sass",
+  "*.less",
+  "*.styl",
+  "**/tests/**",
+  "**/test/**",
+  "**/*_test.go",
+  "**/testdata/**",
 ]

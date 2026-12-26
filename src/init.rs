@@ -52,59 +52,11 @@ const SETS: &[(&str, &str)] = &[
 /// Also the table a `gh` invocation is read with where no policy is in reach
 /// at all -- see `shim::without_policy` -- so which verbs publish, and through
 /// which flags, is written once for both.
-pub(crate) const GH_SHIM: &str = r#"[[shim]]
-command = "gh"
-match = [
-  "pr:create", "pr:edit", "pr:comment", "pr:review", "pr:merge",
-  "pr:close", "pr:reopen",
-  "issue:create", "issue:edit", "issue:comment", "issue:close", "issue:reopen",
-  "release:create", "release:edit", "release:upload", "gist:create",
-  "api:*",
-]
-text_flags = ["-b", "--body", "-n", "--notes"]
-title_flags = ["-t", "--title"]
-file_flags = ["-F", "--body-file", "--notes-file"]
-target_flags = ["-R", "--repo"]
-skip_flags = ["--fill", "--fill-first", "--fill-verbose"]
-web_flags = ["-w", "--web"]
-editor_env = "GH_EDITOR"
-target = "forge-repo"
-scope = "public-target"
-
-  [[shim.verbs]]
-  match = ["release:upload"]
-  editor = "never"
-
-  [[shim.verbs]]
-  match = ["issue:close", "pr:close", "issue:reopen", "pr:reopen"]
-  text_flags = ["-c", "--comment"]
-  editor = "never"
-
-  [[shim.verbs]]
-  match = ["gist:create"]
-  text_flags = ["-d", "--desc"]
-  web_flags = ["-w", "--web"]
-  editor = "never"
-
-  [[shim.verbs]]
-  match = ["pr:merge"]
-  text_flags = ["-b", "--body"]
-  title_flags = ["-t", "--subject"]
-  file_flags = ["-F", "--body-file"]
-  editor = "interactive"
-  editor_unless = ["-m", "--merge", "-r", "--rebase", "-s", "--squash", "--auto"]
-  inert_flags = ["-h", "--help", "--disable-auto"]
-"#;
+pub(crate) const GH_SHIM: &str = include_str!("init/gh-shim.toml");
 
 /// The `git` table beside it. A first policy declares both; the no-policy
 /// reading stands in front of `gh` alone.
-const GIT_SHIM: &str = r#"[[shim]]
-command = "git"
-match = ["push:*", "send-pack:*"]
-collect = "git-refs"
-target = "git-remote"
-scope = "public-target"
-"#;
+const GIT_SHIM: &str = include_str!("init/git-shim.toml");
 
 /// Two claims, each on a rule the sets above ship and the hook ids below run.
 const CLAIMS: &str = r#"# What enforces which principle here. `uphold check` refuses a claim whose
@@ -124,7 +76,7 @@ fn policy(owner: &str, visibility: &str) -> String {
     let width = SETS.iter().map(|(name, _)| name.len()).max().unwrap_or(0) + 4;
     let mut sets = String::new();
     for (name, why) in SETS {
-        writeln!(sets, "    {:<width$}# {why}", format!("\"{name}\",")).ok();
+        writeln!(sets, "  {:<width$}# {why}", format!("\"{name}\",")).ok();
     }
     format!(
         "# Written by `uphold init` at v{version}. Every line is now this\n\

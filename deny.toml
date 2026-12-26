@@ -37,17 +37,17 @@ ignore = []
 # that is gone: it reads as a decision while doing nothing, and it will keep
 # reading that way after the dependency it was for has left.
 allow = [
-    "Apache-2.0",
-    "Apache-2.0 WITH LLVM-exception",
-    "BSD-2-Clause",
-    "BSD-3-Clause",
-    "MIT",
-    "Unicode-3.0",
-    "Unicode-DFS-2016",
-    "Unlicense",
-    # foldhash, which serde_json depends on. Permissive and OSI
-    # approved: no attribution in the binary, no copyleft.
-    "Zlib",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "MIT",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Unlicense",
+  # foldhash, which serde_json depends on. Permissive and OSI
+  # approved: no attribution in the binary, no copyleft.
+  "Zlib",
 ]
 # A dual-licensed crate is taken under the first of its licences this list
 # admits, which is how `MIT OR Apache-2.0` resolves without a note per crate.

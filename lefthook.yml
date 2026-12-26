@@ -30,6 +30,10 @@ pre-commit:
     # The lint profile lives in Cargo.toml, so all three runners hold the crate
     # to the same set. What differs is when a contributor hears about it: a
     # profile only CI reads is one whose first reader is a failed push.
+    # The pin is in .pre-commit-config.yaml, so both runners format with one taplo.
+    toml-format:
+      glob: "*.toml"
+      run: prek run taplo-format --files {staged_files}
     engine-fmt:
       run: cargo fmt --check
     # Report rather than fix, which is the one difference from the ruff hook the
