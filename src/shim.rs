@@ -9525,7 +9525,13 @@ mod tests {
         assert!(named(shim, "issue comment 1 --body x"));
         assert!(!named(shim, "issue view 1"));
         let ids: Vec<&str> = policy.rules.iter().map(|rule| rule.id.as_str()).collect();
-        assert_eq!(ids, ["no-published-private-repo-names"]);
+        assert_eq!(
+            ids,
+            [
+                "no-published-host-identity",
+                "no-published-private-repo-names"
+            ]
+        );
         assert!(policy.owners_unreadable.is_some());
 
         assert!(without_policy(Path::new("/"), "git").unwrap().is_none());
