@@ -50,6 +50,7 @@ use crate::text::{Answer, Judgment, Verdict};
 mod checker;
 mod destination;
 pub(crate) mod head_status;
+mod yields;
 
 pub(crate) use checker::pattern_finding;
 use checker::{consult, pattern_refusal};

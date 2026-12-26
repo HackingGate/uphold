@@ -29,6 +29,7 @@ before = ["faux"]
 [[shim]]
 command = "faux"
 match = ["pr:create"]
+text_flags = ["--body"]
 scope = "always"
 "#;
 

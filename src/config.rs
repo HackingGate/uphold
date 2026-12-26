@@ -2461,6 +2461,7 @@ pub(crate) fn load_text(root: &Path, policy_path: &Path, text: &str) -> Result<P
     validate_shim_contexts(policy_path, &file.shims)?;
     validate_shim_unresolved(policy_path, &rules, &file.shims)?;
     validate_shims(policy_path, &rules, &file.shims)?;
+    validate_shim_subjects(policy_path, &rules, &file.shims)?;
     let mut hooks = load_hooks(policy_path, &rules, Some(&file.shims), file.hooks.clone())?;
     hooks.extend(load_hooks(policy_path, &rules, None, hook_defaults()?)?);
     // Last, and after `rule.validate`, because this one reads a rule as the
@@ -3429,6 +3430,66 @@ fn validate_shims(policy_path: &Path, rules: &[Rule], shims: &[crate::shim::Shim
                 ),
             ));
         }
+    }
+    Ok(())
+}
+
+/// Every rule only a shim runs is handed something to read.
+///
+/// [`validate_shims`] pairs the names, and a pair can hold with nothing passing
+/// between the two: a rule with `subjects = ["argv"]` behind a table without
+/// `argv_subject` was asked about nothing, and the command it was written to
+/// refuse ran with exit 0.
+///
+/// Two rules load all the same, and `uphold check` credits the shim for
+/// neither. One is a rule another seam also runs. The other reads commit
+/// statuses alone, which `published-text` carries inert until a table names
+/// `contexts`: naming none is a documented choice, not a rule left unfed.
+fn validate_shim_subjects(
+    policy_path: &Path,
+    rules: &[Rule],
+    shims: &[crate::shim::Shim],
+) -> Result<()> {
+    for rule in rules {
+        let only_statuses = rule.subjects.as_ref().is_some_and(|kinds| {
+            kinds
+                .iter()
+                .all(|kind| kind == crate::shim::head_status::KIND)
+        });
+        if rule.seams() != ["shim"] || only_statuses || shims.iter().any(|shim| shim.feeds(rule)) {
+            continue;
+        }
+        let before = rule
+            .command
+            .iter()
+            .flat_map(|where_| where_.before.iter())
+            .map(|line| format!("`{line}`"))
+            .collect::<Vec<String>>()
+            .join(", ");
+        let reads = rule.subjects.as_ref().map_or_else(
+            || String::from("any subject"),
+            |kinds| format!("subjects of kind {}", kinds.join(", ")),
+        );
+        let cure = if rule
+            .subjects
+            .as_ref()
+            .is_some_and(|kinds| kinds.iter().any(|kind| kind == "argv"))
+        {
+            "Set `argv_subject = true` on that table, or on its `[[shim.verbs]]` entry for this \
+             verb"
+        } else {
+            "Name the flags that carry the text, set `collect`, or set `argv_subject = true` to \
+             judge the command line itself"
+        };
+        return Err(Fatal::at(
+            policy_path,
+            format!(
+                "rule {:?} reads {reads}, and the `[[shim]]` in front of {before} collects none, \
+                 so the rule is asked about nothing -- which reads exactly like a rule that \
+                 passes. {cure}, or drop the rule",
+                rule.id
+            ),
+        ));
     }
     Ok(())
 }

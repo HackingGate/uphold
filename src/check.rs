@@ -752,12 +752,21 @@ pub(crate) fn suppliers(policy: &Policy, installed: &Installed) -> Supply {
                         .iter()
                         .flat_map(|where_| where_.before.iter())
                         .filter_map(|line| line.split_whitespace().next())
-                        .filter(|name| policy.shims.iter().any(|shim| shim.command == *name))
+                        .filter(|name| {
+                            policy
+                                .shims
+                                .iter()
+                                .any(|shim| shim.command == *name && shim.feeds(rule))
+                        })
                         .collect::<BTreeSet<&str>>()
                         .into_iter()
                         .collect();
                     if declared.is_empty() {
-                        unestablished.push(format!("{} (stands in front of a command)", rule.id));
+                        unestablished.push(format!(
+                            "{} (stands in front of a command, and no `[[shim]]` hands it a \
+                             subject)",
+                            rule.id
+                        ));
                     } else {
                         by.push(format!("the `{}` shim", declared.join("`, `")));
                     }

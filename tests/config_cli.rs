@@ -235,6 +235,60 @@ fn a_checker_naming_a_command_no_shim_declares_stops_the_binary() {
     assert!(text.contains("no `[[shim]]` declares"), "{text}");
 }
 
+/// A policy whose one rule reads the command line, behind the shim given.
+fn argv_rule(before: &str, shim: &str) -> PathBuf {
+    workspace(&format!(
+        "[rule.no-force]\nmessage = \"push without rewriting\"\nregexp = '(^| )--force'\n\
+         subjects = [\"argv\"]\ncommand.before = [\"{before}\"]\n\n\
+         [[shim]]\ncommand = \"faux\"\nscope = \"always\"\n{shim}"
+    ))
+}
+
+/// A shim that names the command and never hands the rule what it reads.
+///
+/// The pairing above holds, so this loaded: the shim collected nothing of kind
+/// `argv`, the rule was asked about nothing, and the command it was written to
+/// refuse ran with exit 0.
+#[test]
+fn a_rule_no_shim_hands_a_subject_stops_the_binary() {
+    let root = argv_rule("faux push", "match = [\"push:*\"]\n");
+    let ran = uphold(&root, &["shim", "faux", "push", "--force"]);
+    assert_eq!(code(&ran), 2, "{}{}", stdout(&ran), stderr(&ran));
+    assert!(!stdout(&ran).contains("faux ran:"), "{}", stdout(&ran));
+    let text = stderr(&ran);
+    assert!(text.contains("no-force"), "{text}");
+    assert!(text.contains("argv_subject = true"), "{text}");
+}
+
+/// The same rule once the table hands it the command line, for the table and
+/// for the one verb the rule names: it loads, and it refuses.
+#[test]
+fn a_rule_the_shim_hands_the_command_line_loads_and_refuses() {
+    for shim in [
+        "match = [\"push:*\"]\nargv_subject = true\n",
+        "match = [\"push:*\"]\n[[shim.verbs]]\nmatch = [\"push:*\"]\nargv_subject = true\n",
+    ] {
+        let root = argv_rule("faux push", shim);
+        let ran = uphold(&root, &["shim", "faux", "push", "--force"]);
+        assert_eq!(code(&ran), 1, "{shim}{}{}", stdout(&ran), stderr(&ran));
+        assert!(stderr(&ran).contains("push without rewriting"), "{shim}");
+    }
+}
+
+/// `argv_subject` on one verb hands nothing to a rule about another.
+#[test]
+fn a_command_line_collected_for_another_verb_does_not_count() {
+    let root = argv_rule(
+        "faux pr create",
+        "match = [\"pr:create\", \"release:create\"]\n\
+         [[shim.verbs]]\nmatch = [\"release:create\"]\nargv_subject = true\n",
+    );
+    let listed = uphold(&root, &["rules", "--effective"]);
+    assert_eq!(code(&listed), 2, "{}", stderr(&listed));
+    let text = stderr(&listed);
+    assert!(text.contains("reads subjects of kind argv"), "{text}");
+}
+
 /// The control, without which every assertion above passes for a policy that
 /// simply does not parse.
 ///
