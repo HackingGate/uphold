@@ -474,6 +474,46 @@ fn a_claim_on_a_shim_only_rule_is_credited_to_the_shim_and_not_the_scan() {
     );
 }
 
+/// A shim that names the rule's command and hands it nothing to read supplies
+/// nothing, so a claim resting on it is refused.
+///
+/// The rule also runs at the hook, which is why it loads; no hook is registered
+/// here, and the shim used to be credited for it.
+#[test]
+fn a_claim_is_not_credited_to_a_shim_that_hands_the_rule_nothing() {
+    let policy = |argv: bool| {
+        format!(
+            "[[shim]]\ncommand = \"git\"\nmatch = [\"push:*\"]\nargv_subject = {argv}\n\n\
+             [rule.no-force-push]\nmessage = \"push without rewriting\"\n\
+             prose_regexp = '--force'\nsubjects = [\"argv\"]\n\
+             seams = [\"shim\", \"hook\"]\ncommand.before = [\"git push\"]\n"
+        )
+    };
+    let root = workspace();
+    write(
+        &root,
+        "policy/upheld.toml",
+        "[[enforce]]\nprinciple = \"complete-mediation\"\nrule = \"no-force-push\"\n",
+    );
+    write(&root, "policy/principles.toml", &policy(false));
+    let dead = check(&root, &[]);
+    assert_eq!(code(&dead), 1, "{}{}", stdout(&dead), stderr(&dead));
+    assert!(
+        stderr(&dead).contains("which no seam here supplies"),
+        "{}",
+        stderr(&dead)
+    );
+
+    write(&root, "policy/principles.toml", &policy(true));
+    let live = check(&root, &[]);
+    assert_eq!(code(&live), 0, "{}{}", stdout(&live), stderr(&live));
+    assert!(
+        stdout(&live).contains("no-force-push  enforced by the `git` shim"),
+        "{}",
+        stdout(&live)
+    );
+}
+
 /// A rule scoped to the hook alone, the shape a rule takes when it must not
 /// fire at `--text`.
 const HOOK_ONLY_POLICY: &str = "\

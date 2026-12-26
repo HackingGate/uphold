@@ -8463,6 +8463,7 @@ before = ["git"]
 [[shim]]
 command = "git"
 match = ["*"]
+argv_subject = true
 target = "git-remote"
 scope = "public-target"
 "#;

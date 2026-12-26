@@ -1362,6 +1362,19 @@ impl Rule {
         self.files.is_some()
     }
 
+    /// Every kind of subject a rule may name in `subjects`.
+    pub(crate) const SUBJECT_KINDS: [&'static str; 7] =
+        ["text", "title", "path", "ref", "argv", "tool", "status"];
+
+    /// Whether this rule judges the invocation -- where it goes, whose
+    /// credential it runs under -- and so needs no subject to run on.
+    pub(crate) fn judges_the_invocation(&self) -> bool {
+        self.builtin().is_some_and(|builtin| {
+            crate::guard::TARGET_GUARDS.contains(&builtin)
+                || crate::guard::INVOCATION_GUARDS.contains(&builtin)
+        })
+    }
+
     /// Whether this rule is asked about a subject of one kind. Absent means
     /// every kind, which is every rule written before `subjects` existed.
     pub(crate) fn selects_subject(&self, kind: &str) -> bool {
@@ -2063,7 +2076,6 @@ impl Rule {
     /// The `subjects` half of [`Rule::validate`]: the filter names kinds a
     /// shim collects, beside the one table that hands this rule a subject.
     fn validate_subjects(&self) -> Result<()> {
-        const KINDS: [&str; 7] = ["text", "title", "path", "ref", "argv", "tool", "status"];
         let Some(kinds) = self.subjects.as_ref() else {
             return Ok(());
         };
@@ -2083,11 +2095,11 @@ impl Rule {
             )));
         }
         for kind in kinds {
-            if !KINDS.contains(&kind.as_str()) {
+            if !Self::SUBJECT_KINDS.contains(&kind.as_str()) {
                 return Err(Fatal::new(format!(
                     "rule {:?}: no subject kind is called {kind:?}. A shim collects {}",
                     self.id,
-                    KINDS.join(", ")
+                    Self::SUBJECT_KINDS.join(", ")
                 )));
             }
         }
