@@ -23,3 +23,8 @@ states the behavior.
 
 - **A release is cut by its two scripts**, in the order CONTRIBUTING.md gives.
   Never type a tag or edit a version by hand.
+- **Release cadence:** batch non-urgent rules and fixes into periodic releases
+  (biweekly or monthly) rather than cutting a new version for every few commits.
+  Do not fan out pin-bump pull requests across consumer repositories just
+  because a release exists; consumers bump their pin only when they need a
+  specific rule or fix.
