@@ -14,7 +14,7 @@
 //!
 //! Isolation is what makes step 1 an answer about the hook rather than about the
 //! stage: the runner is asked for that hook id and nothing else, so a non-zero
-//! exit is that hook refusing and not a neighbour.
+//! exit is that hook refusing and not a neighbor.
 //!
 //! WHERE THE FIXTURES COME FROM, and why they are not generated. uphold knows
 //! what its own rules match and knows nothing at all about `gofmt`, `ruff` or a
@@ -105,7 +105,7 @@ struct Probe {
     /// Words the refusal must contain -- a rule id, a finding's own text.
     ///
     /// Without it a probe passes on a red that came from somewhere else: the
-    /// planted fixture trips a NEIGHBOURING rule in the same hook, the hook it
+    /// planted fixture trips a NEIGHBORING rule in the same hook, the hook it
     /// was written for silently stops matching, and the probe goes on
     /// reporting a demonstrated gate. Running the hook alone narrows the
     /// refusal to the hook; only the words narrow it to the rule. Measured
@@ -666,7 +666,7 @@ impl Runner {
     /// Run one hook, alone, and return its exit code with everything it said.
     ///
     /// Alone is the whole point: asked for one id, a non-zero exit is that
-    /// hook refusing rather than a neighbour at the same stage. The words come
+    /// hook refusing rather than a neighbor at the same stage. The words come
     /// back too, because `expect` narrows a refusal to the RULE the probe is
     /// about, and only the output holds the rule's name.
     fn drive(

@@ -200,8 +200,8 @@ fn dispatch_labels(node: Node<'_>, shape: Shape, source: &str) -> Option<BTreeSe
     let on_something = node.child_by_field_name(shape.subject).is_some();
     let mut cursor = node.walk();
     let mut verbs: BTreeSet<String> = BTreeSet::new();
-    let mut labelled = 0usize;
-    let mut unlabelled = 0usize;
+    let mut labeled = 0usize;
+    let mut unlabeled = 0usize;
     let mut catch_all = false;
     let mut stack = vec![node];
     while let Some(current) = stack.pop() {
@@ -213,10 +213,10 @@ fn dispatch_labels(node: Node<'_>, shape: Shape, source: &str) -> Option<BTreeSe
             if child.kind() == shape.arm {
                 let labels = labels_of(child, shape, source);
                 if labels.is_empty() {
-                    unlabelled += 1;
+                    unlabeled += 1;
                     catch_all = true;
                 } else {
-                    labelled += 1;
+                    labeled += 1;
                     verbs.extend(labels);
                 }
                 continue;
@@ -229,7 +229,7 @@ fn dispatch_labels(node: Node<'_>, shape: Shape, source: &str) -> Option<BTreeSe
             }
         }
     }
-    let readable = labelled >= 2 && catch_all && (on_something || unlabelled == 0);
+    let readable = labeled >= 2 && catch_all && (on_something || unlabeled == 0);
     readable.then_some(verbs)
 }
 
@@ -241,7 +241,7 @@ fn dispatch_labels(node: Node<'_>, shape: Shape, source: &str) -> Option<BTreeSe
 /// so a sibling binary in the same repository cannot lend it verbs. That
 /// collision is not hypothetical -- a repository-wide widening in the
 /// implementation this ports resolved a flag-only command to the verbs of its
-/// neighbour, and a document naming one of them would have passed.
+/// neighbor, and a document naming one of them would have passed.
 pub(crate) fn dispatched(sources: &[(String, String)]) -> BTreeSet<String> {
     let mut verbs: BTreeSet<String> = BTreeSet::new();
     for (path, text) in sources {

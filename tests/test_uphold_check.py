@@ -1,4 +1,4 @@
-"""Behaviour tests for the reconciler.
+"""Behavior tests for the reconciler.
 
 The exit-code contract is tested through a subprocess, the way a hook runner
 invokes it, because the contract *is* the interface: 0 clean, 1 refused, 2 could

@@ -724,7 +724,7 @@
       ]
     },
     "Unresolved": {
-      "description": "What a shim does with a scope predicate that could not be asked.\n\n`refuse` is the default and the reading the rest of this tool takes: an\nunobserved property must not resolve to success. `run` is the older\nbehaviour, kept as an opt-in for a workspace whose forge is routinely\nunreachable and who would rather have the command than the answer -- it\nstill says on stderr that no checker ran.",
+      "description": "What a shim does with a scope predicate that could not be asked.\n\n`refuse` is the default and the reading the rest of this tool takes: an\nunobserved property must not resolve to success. `run` is the older\nbehavior, kept as an opt-in for a workspace whose forge is routinely\nunreachable and who would rather have the command than the answer -- it\nstill says on stderr that no checker ran.",
       "oneOf": [
         {
           "const": "refuse",
@@ -1033,7 +1033,7 @@
     },
     "baselines_signed": {
       "default": false,
-      "description": "Whether every path-baseline entry must say who excused it and why.\n\nOff by default, and the default is not neutrality -- it is what every\nexisting baseline file already is. A repository turns it on when its\nbaselines stop being one homogeneous debt with a header explaining all\nof it, and start holding entries that differ from each other. The\n`.ljust(` case is the shape: one call site should take the dependency\nand another is correct as it stands, and no pattern separates them, so\nthe entry that excuses the second has to carry the judgement or the\njudgement is nowhere.\n\nPolicy-level rather than per-rule, because \"may an exemption be\nanonymous\" is one answer a repository gives once. Per-rule it would be a\nsetting every new baseline has to remember, which is the same as not\nhaving it.",
+      "description": "Whether every path-baseline entry must say who excused it and why.\n\nOff by default, and the default is not neutrality -- it is what every\nexisting baseline file already is. A repository turns it on when its\nbaselines stop being one homogeneous debt with a header explaining all\nof it, and start holding entries that differ from each other. The\n`.ljust(` case is the shape: one call site should take the dependency\nand another is correct as it stands, and no pattern separates them, so\nthe entry that excuses the second has to carry the judgment or the\njudgment is nowhere.\n\nPolicy-level rather than per-rule, because \"may an exemption be\nanonymous\" is one answer a repository gives once. Per-rule it would be a\nsetting every new baseline has to remember, which is the same as not\nhaving it.",
       "type": "boolean"
     },
     "decide": {
@@ -1071,7 +1071,7 @@
       "type": "string"
     },
     "owner_from": {
-      "description": "A command whose stdout is this repository's owner.\n\nThe duplication is measured rather than asserted: across one fleet, 78\npolicy files declare an `owner` for seven distinct values -- 41 copies of\none string inside a single organisation. That is a workspace fact\ntranscribed once per repository, and it is the same shape\n[`PolicyFile::private_owners_from`] already answered by reading from\noutside the tree.\n\nIt is NOT permission to derive the owner from `origin`. Deriving it is\nthe defect rather than the fix -- repointing `origin` at somebody else's\nremote is the exact accident `prevent-public-push` exists to catch, and a\nderived allow-list is repointed by the same command. This field moves a\nDECLARATION out of the tree; it never reads one off the thing being\nguarded.\n\nRefused beside a literal `owner`, and refused in a bundled set or an\ninherited file. See [`refuse_two_statements_of_one_fact`] and\n[`refuse_inherited_declaration`].",
+      "description": "A command whose stdout is this repository's owner.\n\nThe duplication is measured rather than asserted: across one fleet, 78\npolicy files declare an `owner` for seven distinct values -- 41 copies of\none string inside a single organization. That is a workspace fact\ntranscribed once per repository, and it is the same shape\n[`PolicyFile::private_owners_from`] already answered by reading from\noutside the tree.\n\nIt is NOT permission to derive the owner from `origin`. Deriving it is\nthe defect rather than the fix -- repointing `origin` at somebody else's\nremote is the exact accident `prevent-public-push` exists to catch, and a\nderived allow-list is repointed by the same command. This field moves a\nDECLARATION out of the tree; it never reads one off the thing being\nguarded.\n\nRefused beside a literal `owner`, and refused in a bundled set or an\ninherited file. See [`refuse_two_statements_of_one_fact`] and\n[`refuse_inherited_declaration`].",
       "type": "string"
     },
     "private_owners_file": {
@@ -1122,7 +1122,7 @@
       "type": "string"
     },
     "visibility_from": {
-      "description": "A command whose stdout is this repository's visibility.\n\nSame mechanism as [`PolicyFile::owner_from`], for a host the built-in\nlookup does not speak to or a workspace that would rather answer from a\ncached organisation index than a request per repository. The word it\nprints is held to `public`, `private` or `internal` exactly as a written\none is.\n\nWhat it must not become is a probe. This is a declaration read from\nsomewhere else, and a command that asks a forge what a repository is\nTODAY hands the private-name family's one scope condition to a network\ncall -- which answers nothing on a train, nothing in CI without a token,\nand answers about the visibility a repository is in the middle of\nchanging. So a command that cannot answer must fail, and failing is exit\n2: a quiet `private` would stand the whole family down, which is\nfail-open on the one rule family where fail-open is unacceptable.",
+      "description": "A command whose stdout is this repository's visibility.\n\nSame mechanism as [`PolicyFile::owner_from`], for a host the built-in\nlookup does not speak to or a workspace that would rather answer from a\ncached organization index than a request per repository. The word it\nprints is held to `public`, `private` or `internal` exactly as a written\none is.\n\nWhat it must not become is a probe. This is a declaration read from\nsomewhere else, and a command that asks a forge what a repository is\nTODAY hands the private-name family's one scope condition to a network\ncall -- which answers nothing on a train, nothing in CI without a token,\nand answers about the visibility a repository is in the middle of\nchanging. So a command that cannot answer must fail, and failing is exit\n2: a quiet `private` would stand the whole family down, which is\nfail-open on the one rule family where fail-open is unacceptable.",
       "type": "string"
     }
   },

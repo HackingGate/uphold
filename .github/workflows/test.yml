@@ -98,7 +98,7 @@ jobs:
       - name: Generated reference and name index are current
         run: uv run --no-project scripts/build_reference.py --check
 
-      - name: Behaviour tests
+      - name: Behavior tests
         run: uv run --no-project python -m unittest discover -s tests
 
   engine:
@@ -290,7 +290,7 @@ jobs:
       # works: it reads this repository and public ones, and answers 404 for
       # everything else -- which is the right answer for an invented name in a
       # document, and the same answer a contributor's own `gh` gives for a
-      # private organisation they are not a member of.
+      # private organization they are not a member of.
       GH_TOKEN: ${{ github.token }}
     strategy:
       fail-fast: false

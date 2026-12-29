@@ -364,7 +364,7 @@ fn misplaced_range_ids(repos: &[PreCommitRepo]) -> Vec<String> {
 ///
 /// By ID and not by repository url, which is the whole of what
 /// `published_seams` is for. The predicate this replaced was a repository name,
-/// and a consumer does not necessarily write one a matcher would recognise:
+/// and a consumer does not necessarily write one a matcher would recognize:
 /// `scripts/consumer_check.sh` clones this repository to a temporary directory
 /// and pins it by PATH, so the last segment of its `repo:` is `hooks`. Scoping
 /// on the url told that consumer the seam supplying every guard was absent.
@@ -472,7 +472,7 @@ fn lefthook_seams(root: &Path, guards: &BTreeMap<String, String>) -> Result<Inst
             // binary out of the tree with `cargo run -- scan`, a consumer runs
             // `uphold scan` from PATH, and a third by absolute path. All three
             // are the same seam, and a pattern anchored on the program name
-            // recognised only the middle one.
+            // recognized only the middle one.
             let Some((before, subcommand)) = words.windows(2).find_map(|pair| match pair {
                 [before, word @ ("scan" | "guard")] => Some((*before, *word)),
                 _ => None,

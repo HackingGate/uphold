@@ -1574,7 +1574,7 @@ impl<'a> Scan<'a> {
     /// line -- every entry is the same debt and the file's header says so. A
     /// file listing the places a rule is WRONG needs one reason per line, and
     /// nothing in the format could say it: the whole line was the path, so a
-    /// judgement about why this instance is the exception had nowhere to go
+    /// judgment about why this instance is the exception had nowhere to go
     /// except a comment nothing associates with an entry.
     ///
     /// The separator is `|` rather than whitespace or `#`. Whitespace is the
@@ -1807,7 +1807,7 @@ impl Baseline {
                 "This policy requires every baseline entry to say who excused it and why, and \
                  these say neither. Write them as `path | owner | reason` in {}.\n\nA path on \
                  its own records that a rule was switched off there and nothing about the \
-                 judgement behind it -- which is the difference between debt somebody is \
+                 judgment behind it -- which is the difference between debt somebody is \
                  carrying and a finding somebody silenced.",
                 self.file
             ),

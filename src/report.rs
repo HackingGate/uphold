@@ -50,7 +50,7 @@ impl Failure {
 /// Strip the common leading indentation a TOML multi-line string carries.
 ///
 /// The indent is counted in CHARACTERS and never in bytes. It used to be a byte
-/// count minimised over the non-blank lines while `trim_start` stripped Unicode
+/// count minimized over the non-blank lines while `trim_start` stripped Unicode
 /// whitespace, so one line indented with a wide space -- U+3000 is three bytes
 /// and one character -- put the minimum inside a character of another line, and
 /// `&line[indent..]` panicked. That is exit 101 out of the function whose whole

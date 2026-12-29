@@ -1562,7 +1562,7 @@ fn private_checkout() -> PathBuf {
 }
 
 /// [`private_checkout`] with `example-org` declared in `private_owners`, where
-/// the owner half of the destination's own name is not the organisation named
+/// the owner half of the destination's own name is not the organization named
 /// on its own.
 fn declared_checkout() -> PathBuf {
     checkout_under(&DESTINATION_NAMES_POLICY.replace(
@@ -1646,7 +1646,7 @@ fn a_repositorys_name_published_to_itself_still_passes() {
 fn a_declared_owners_repository_names_itself_and_nobody_else() {
     // The owner is declared, so the bare search reads every `example-org` in
     // the body. The one that opens the destination's own name is not the
-    // organisation named on its own; sent anywhere else it is still refused.
+    // organization named on its own; sent anywhere else it is still refused.
     let root = declared_checkout();
     let body = "Clone example-org/private-repo to build it.";
     let ours = shim(
@@ -2017,7 +2017,7 @@ fn a_builtin_checker_satisfies_the_shim_that_would_otherwise_check_nothing() {
 
 #[test]
 fn a_policy_that_cannot_be_read_refuses_the_command_and_names_the_way_out() {
-    // The trap this closes: with an unparseable policy, the shim refused every
+    // The trap this closes: with an unparsable policy, the shim refused every
     // invocation of the command it stands in front of -- including the `git
     // checkout` that would put the file back. The refusal is right. Being
     // unable to repair the declaration without knowing the real binary's path
@@ -4836,12 +4836,12 @@ fn the_alt_text_and_name_an_attachment_publishes_are_judged() {
 fn the_label_and_name_a_release_asset_publishes_are_judged() {
     let zw = "x\u{200B}y";
     let root = own_gh_workspace();
-    let labelled = format!("./dist.zip#{zw}");
+    let labeled = format!("./dist.zip#{zw}");
     let named = format!("./{zw}.zip");
     refuses_each(
         &root,
         &[
-            vec!["gh", "release", "create", "v1.0.0", "-n", "ok", &labelled],
+            vec!["gh", "release", "create", "v1.0.0", "-n", "ok", &labeled],
             vec![
                 "gh", "release", "create", "v1.0.0", "-n", "ok", "./a.zip", &named,
             ],
@@ -5593,7 +5593,7 @@ scope = "always"
 fn a_rule_whose_own_scope_does_not_hold_is_stood_down_alone() {
     // The policy answered: this check does not apply to this destination.
     // The marker walks through because the ONLY rule for it stood down --
-    // which is the declared behaviour, not a gap.
+    // which is the declared behavior, not a gap.
     let root = workspace(NARROWER_RULE_POLICY);
     std::fs::remove_file(root.join("bin/uphold")).unwrap();
 
@@ -6570,7 +6570,7 @@ fn a_destination_that_could_not_be_resolved_is_exit_two_and_not_a_pass() {
 fn a_target_rule_whose_own_scope_does_not_hold_is_stood_down_alone() {
     // The policy answered: this check does not apply to this invocation. The
     // unowned destination goes through because the ONLY rule for it stood down
-    // -- which is the declared behaviour, not a gap, and it is the same reading
+    // -- which is the declared behavior, not a gap, and it is the same reading
     // the text path takes.
     let root = workspace(&target_policy(
         "command.scope = { command = { command = \"exit 1\" } }\n",
@@ -7049,7 +7049,7 @@ scope = "always"
 #[test]
 fn the_force_marker_is_grammar_and_no_part_of_a_name() {
     // `+acme-outage` is `acme-outage`, forced. Left on, it is a name no rule
-    // recognises -- which made the force-push the documented way past a rule
+    // recognizes -- which made the force-push the documented way past a rule
     // standing in front of the branch it names.
     let root = workspace(FORCE_POLICY);
     plumbing_git(&root);
@@ -7890,7 +7890,7 @@ fn a_body_bound_for_a_repository_this_workspace_does_not_own_is_refused() {
 
 /// The invocation that started this: a public repository the operator owns.
 ///
-/// The workspace is pinned to one organisation, which is the right first
+/// The workspace is pinned to one organization, which is the right first
 /// answer and stays first. What the pin could not express is a destination the
 /// same operator owns elsewhere -- a bundled rule takes no parameter, so the
 /// only lever left was `UPHOLD_ALLOW`, which switches the guard off rather than
@@ -7899,7 +7899,7 @@ fn a_body_bound_for_a_repository_this_workspace_does_not_own_is_refused() {
 ///
 /// Both questions are driven, because either alone is passed by a wrong guard:
 /// an operator's own login answers for their personal repositories, and the
-/// admin permission is what answers for an organisation they run.
+/// admin permission is what answers for an organization they run.
 #[test]
 fn a_destination_the_forge_says_the_operator_owns_is_published_to() {
     let root = workspace(API_TARGET_POLICY);
@@ -8224,7 +8224,7 @@ scope = "public-target"
 /// "asked, and could not be told" and "never asked" are then two different
 /// states on disk rather than one exit code, which is what makes a forge call
 /// that should not have happened visible at all. It is also what a rate-limited
-/// account looks like, which is the failure this behaviour was reported from.
+/// account looks like, which is the failure this behavior was reported from.
 fn declared_workspace(policy: &str, origin: &str) -> PathBuf {
     let root = workspace(policy);
     stub(

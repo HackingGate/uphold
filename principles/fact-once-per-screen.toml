@@ -20,9 +20,9 @@ review_questions = ["Which facts on this screen appear more than once, and which
 [enforcement]
 level = "test"
 automatable = "partially"
-observable = ["The labelled fields a list row renders and the labelled fields the item's own view renders, in a component or story test.", "Two elements on one rendered screen with the same label and value."]
+observable = ["The labeled fields a list row renders and the labeled fields the item's own view renders, in a component or story test.", "Two elements on one rendered screen with the same label and value."]
 checks = ["Render the list row and the item's view for the same item and fail when a field other than the name and state appears in both.", "Fail a story when one label and value pair renders twice on the screen."]
-limits = ["Whether two differently labelled fields carry the same fact is a judgment.", "Whether a repeated fact is needed where the person acts is a judgment about the task."]
+limits = ["Whether two differently labeled fields carry the same fact is a judgment.", "Whether a repeated fact is needed where the person acts is a judgment about the task."]
 
 [[sources]]
 title = "Nielsen Norman Group, Reduce Redundancy: Decrease Duplicated Design Decisions"

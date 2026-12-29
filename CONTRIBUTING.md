@@ -182,7 +182,7 @@ cargo deny check
 ```
 
 `deny.toml` defines what this crate may depend on and under what terms:
-advisories, licences named one at a time, no wildcard versions, and crates.io as
+advisories, licenses named one at a time, no wildcard versions, and crates.io as
 the only source. These are facts about the dependency graph rather than about
 the tree's files, so no rule in `policy/principles.toml` can check them.
 

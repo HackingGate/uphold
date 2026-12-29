@@ -330,7 +330,7 @@ fn a_pre_commit_pin_behind_its_upstream_passes_and_names_the_hook_that_asks() {
     assert!(report.contains("prek-pins-current"), "{report}");
 }
 
-/// The behaviour every change above had to leave alone.
+/// The behavior every change above had to leave alone.
 #[test]
 fn a_current_pin_still_passes() {
     let root = repository();

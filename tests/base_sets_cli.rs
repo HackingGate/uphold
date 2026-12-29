@@ -80,7 +80,7 @@ const GH_SAYS_NO: &str = "case \"$*\" in\n\
 /// The two failure modes this distinguishes are only distinguishable by what
 /// `gh` writes to stderr, so the only honest test drives a `gh` that writes
 /// each. A test that called the classifier directly would be asserting on the
-/// function rather than on the behaviour a repository gets.
+/// function rather than on the behavior a repository gets.
 fn guard_with_gh(root: &Path, stderr_line: &str, args: &[&str]) -> Output {
     guard_with_stub_gh(root, &format!("echo '{stderr_line}' >&2\nexit 1\n"), args)
 }

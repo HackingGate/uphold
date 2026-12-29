@@ -119,7 +119,7 @@ fn sweep(all: &Path) {
 /// named after each command, all pointing at this binary.
 ///
 /// The limit, stated rather than discovered: a shim installed under a binary
-/// with some other file name is not recognised, and neither is a wrapper script
+/// with some other file name is not recognized, and neither is a wrapper script
 /// that is not a link. `--install` makes links to this binary and nothing else,
 /// so what is covered is what the tool does; what is not covered is somebody
 /// having built their own front-end, and that person is not surprised by this.
@@ -210,7 +210,7 @@ pub fn git_command(root: &Path) -> Command {
 /// `GIT_CONFIG_VALUE_<n>` pairs only through it: an exported
 /// `tag.gpgSign=true` there reaches a fixture as surely as the global file.
 /// It is not on [`GIT_ENVIRONMENT`], which mirrors what the binary strips: a
-/// user's own settings are the binary's to honour, and only the suite's to
+/// user's own settings are the binary's to honor, and only the suite's to
 /// refuse.
 pub fn without_git_environment(command: &mut Command) -> &mut Command {
     for name in GIT_ENVIRONMENT {

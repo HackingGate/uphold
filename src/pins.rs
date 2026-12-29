@@ -1590,7 +1590,7 @@ mod tests {
         }
     }
 
-    /// The behaviour the numeric key was written for, unchanged.
+    /// The behavior the numeric key was written for, unchanged.
     #[test]
     fn ten_is_still_newer_than_nine() {
         let mut tags = [String::from("v9"), String::from("v10")];

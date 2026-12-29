@@ -76,7 +76,7 @@ Authority must be verified on every access to a protected object or effect, on e
 An interface over objects another party defines, whether an API, a page, a terminal screen, a command or a configuration file, exposes the same objects with the same containment and identifiers as that party's model, and one operation for each upstream operation it supports. An upstream operation it does not support is stated as missing where the object is shown, and is never offered through a different operation whose side effect happens to reach it.
 
 **Applies when**
-- An interface creates, lists, changes or removes objects that a kernel API, protocol, daemon interface, configuration format or neighbouring tool already defines.
+- An interface creates, lists, changes or removes objects that a kernel API, protocol, daemon interface, configuration format or neighboring tool already defines.
 - The interface is built one feature at a time, so no single change compares its objects and operations with the upstream's whole set.
 - Users or agents will act in the upstream's own tools or documentation as well as in this interface.
 - A need is about to be met by an operation whose name denotes something else, because the operation that denotes it does not exist yet.
@@ -579,7 +579,7 @@ A claim about what a person sees or does is verified by rendering the interface 
 **Applies when**
 - A change or review touches pages, layout, navigation or copy.
 - The product renders at more than one size or theme.
-- A review is summarised as covering an interface.
+- A review is summarized as covering an interface.
 
 **Ask**
 - Was the interface rendered, and at which widths, themes and states?
@@ -684,7 +684,7 @@ Do not hand-roll a function that a maintained component already provides at adeq
 - A candidate component exists whose maintenance can be judged from evidence: release history, open advisories, and how many projects depend on it.
 
 **Ask**
-- Which maintained library, standard-library module, or tool already does what this code does, why was it not used, and if it was rejected, is the reason written beside the code: poor fit, size against the need, licence, or maintenance?
+- Which maintained library, standard-library module, or tool already does what this code does, why was it not used, and if it was rejected, is the reason written beside the code: poor fit, size against the need, license, or maintenance?
 - Which inputs and platforms has the hand-rolled form been run on, and which has the maintained component met that this one has not?
 - Is the chosen component maintained, judged by its release history, open advisories, dependents, and its Contributor Absence Factor over the commits on its default branch in the 12 months before the reading, stated with that window, the source of the commit list, and the date it was read, and who updates it here?
 

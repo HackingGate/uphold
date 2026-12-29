@@ -32,7 +32,7 @@
 //! carries an `http` or `https` URL, inline or written out, or is
 //! `none -- ` followed by a reason. No link is fetched and no forge is asked,
 //! so there is no exit 2: a body is judged on its text alone, whatever the
-//! issue is labelled.
+//! issue is labeled.
 //!
 //! WHAT IT CANNOT READ. A questions section with text in it and no question in
 //! any of the shapes above. Nothing there can be judged, and the guard says so

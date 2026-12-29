@@ -326,7 +326,7 @@ fn candidates(text: &str, owners: &OwnerMatchers) -> BTreeSet<(String, String)> 
     }
     for (owner, matcher) in &owners.bare {
         // Every occurrence, not `is_match`, because two of the shapes an owner
-        // name occurs in are not a mention of the organisation on its own. A
+        // name occurs in are not a mention of the organization on its own. A
         // text whose only occurrences are schema ids, or the owner halves of
         // names yielded above, has nothing in it to refuse as the owner.
         if matcher.find_iter(text).any(|hit| {
@@ -359,16 +359,16 @@ fn schema_id_tail() -> &'static Regex {
 
 /// Whether the owner name ending at `end` is the first segment of a schema id.
 ///
-/// An organisation that publishes document formats names itself in every one of
+/// An organization that publishes document formats names itself in every one of
 /// their ids -- `acme.widget_state.v1` is the id of a FORMAT, and the format is
 /// usually what the pull request adding it is about. The bare-owner search read
-/// that as the organisation named on its own, so a repository could not quote
+/// that as the organization named on its own, so a repository could not quote
 /// the id of the schema it was changing: measured on one workspace where every
 /// published contract carries the prefix, and the author elided the line.
 ///
 /// Only this arm, and deliberately. A schema id has no slash in it, so nothing
 /// here reaches `<owner>/<repo>` in any of its forms -- a repository name under
-/// a private owner is refused exactly as before, and so is the organisation
+/// a private owner is refused exactly as before, and so is the organization
 /// written on its own in a sentence. The id is told from the name by what
 /// FOLLOWS it, which is the one place the two shapes differ.
 fn opens_a_schema_id(text: &str, end: usize) -> bool {
@@ -380,7 +380,7 @@ fn opens_a_schema_id(text: &str, end: usize) -> bool {
 /// from where the name starts to its slash, which is the span the bare search
 /// matches at the same place.
 ///
-/// A bare hit with exactly this span is not the organisation named on its own.
+/// A bare hit with exactly this span is not the organization named on its own.
 /// Under a declared owner the bare search matched the owner half of every
 /// `owner/repo`, so one name was refused twice -- as the repository and as its
 /// owner -- and where the name was exempt, as the repository's own or a
@@ -389,7 +389,7 @@ fn opens_a_schema_id(text: &str, end: usize) -> bool {
 /// refuses it as private or skips it as exempt; its owner half yields to that.
 ///
 /// Per occurrence, not per text: the owner written on its own anywhere else in
-/// the same text is still the organisation named on its own. And only for a
+/// the same text is still the organization named on its own. And only for a
 /// name actually yielded, read the way that matcher reads it, so the two halves
 /// cannot disagree about which occurrences are names.
 fn owner_half(capture: &regex::Captures<'_>) -> Option<(usize, usize)> {
@@ -398,7 +398,7 @@ fn owner_half(capture: &regex::Captures<'_>) -> Option<(usize, usize)> {
     Some((name.start(), repo.start().checked_sub(1)?))
 }
 
-/// The patterns that depend only on the OWNER, compiled once per judgement.
+/// The patterns that depend only on the OWNER, compiled once per judgment.
 ///
 /// Built here rather than inside `candidates` because `candidates` is asked
 /// about one source at a time, and the staged scan now hands it one ADDED LINE
@@ -445,7 +445,7 @@ impl OwnerMatchers {
     /// operator's list said one thing and the search did another, with nothing
     /// printed either way. An owner is escaped before it becomes a pattern, so
     /// a failure here is a name no regex can hold rather than a typo in a
-    /// regex -- and either way it is a declaration this run cannot honour,
+    /// regex -- and either way it is a declaration this run cannot honor,
     /// which is a config error and not a silent narrowing.
     fn new(private_owners: &[String], own_owner: Option<&str>) -> Result<Self> {
         // The repository's OWN owner, treated as though it had been declared.
@@ -512,10 +512,10 @@ impl OwnerMatchers {
 
             // The owner ON ITS OWN, with no repository after it. Every form
             // above needs an `owner/repo`, and this is the one that got past a
-            // hand audit: a sentence naming a private organisation discloses
+            // hand audit: a sentence naming a private organization discloses
             // that it exists and who owns it without ever naming one of its
             // repositories. Only for a DECLARED owner -- a bare word is not
-            // otherwise a name, and treating any capitalised token as one would
+            // otherwise a name, and treating any capitalized token as one would
             // fire on ordinary prose. The repository's own owner is
             // deliberately not in this half: its name is published by the
             // repository existing.
@@ -565,7 +565,7 @@ pub(crate) fn lookup(cache: &mut BTreeMap<String, Resolved>, owner: &str, repo: 
             let mut fields = answer.trim().split('\t');
             let visibility = match fields.next().unwrap_or("").trim().to_lowercase().as_str() {
                 // `internal` is deliberately NOT counted as public. It is
-                // visible to an organisation and to nobody else, which is the
+                // visible to an organization and to nobody else, which is the
                 // property this guard is about.
                 "public" => Visibility::Public,
                 "private" | "internal" => Visibility::Private,
@@ -618,7 +618,7 @@ pub(crate) fn lookup(cache: &mut BTreeMap<String, Resolved>, owner: &str, repo: 
 /// That account is judged as a bare owner is: private where the policy
 /// declared it, and nothing to report otherwise -- an owner on its own is not a
 /// name this guard can ask the forge about. An App owned by a user and one
-/// owned by an organisation are judged alike, because the disclosure is the
+/// owned by an organization are judged alike, because the disclosure is the
 /// same. The owner's login travels back as `canonical`, so the refusal can say
 /// whose App it was.
 fn resolve(
@@ -947,7 +947,7 @@ pub(crate) fn declared_owners(root: &Path, policy: &Policy, rule: &Rule) -> Resu
              `private_owners_optional` allows that{declared_by}. Names in URL form, and \
              names under this repository's own owner, are still checked. NOT checked here: \
              a bare `owner/repo` under an owner nothing declared, a private \
-             organisation named on its own, and a declared private repository named without \
+             organization named on its own, and a declared private repository named without \
              its owner.",
             rule.id,
         );
@@ -1074,7 +1074,7 @@ fn judge(
                     resolved.canonical.as_deref().unwrap_or("?")
                 )),
                 Visibility::Private if bare_owner => refused.push(format!(
-                    "{where_found}: {name} is a private organisation, named on its own"
+                    "{where_found}: {name} is a private organization, named on its own"
                 )),
                 Visibility::Private => refused.push(format!("{where_found}: {name} is private")),
                 Visibility::Unknown => {
@@ -1100,7 +1100,7 @@ fn judge(
         // bucket, exit 2, where a `gh` that could not be reached lands.
         //
         // Under any other owner it is the inconclusive answer it always was.
-        // Every `host.tld/a/b` in a document has this shape -- a DOI, a licence
+        // Every `host.tld/a/b` in a document has this shape -- a DOI, a license
         // URL, an encyclopaedia article -- and treating all of them as
         // could-not-look makes the fix "enumerate every host you cite" in every
         // consuming repository, which is `parameterize-do-not-enumerate` with
@@ -1134,7 +1134,7 @@ fn judge(
     })
 }
 
-/// The judgement, over what was read AND what could not be.
+/// The judgment, over what was read AND what could not be.
 ///
 /// `unread` is the second list because the two halves of could-not-look arrive
 /// from different places and must not be able to cancel each other out: a text
@@ -1419,7 +1419,7 @@ fn hunk_start(header: &str) -> Option<usize> {
 /// Every flag here closes a way this diff was reported as empty over a file
 /// that was not:
 ///
-/// * `--no-ext-diff` and `--no-textconv`, because `git diff` honours
+/// * `--no-ext-diff` and `--no-textconv`, because `git diff` honors
 ///   `diff.external` and a per-path `textconv` from the repository's config AND
 ///   from the global and system files. A difftastic or delta setup -- somebody
 ///   else's, on their own machine, made for reading diffs and not for this --
@@ -1513,7 +1513,7 @@ fn located(path: &str, line: Option<usize>) -> String {
 /// and reporting it at every commit that touches the file would be a wall
 /// somebody bypasses by reflex rather than a finding they act on.
 ///
-/// Spelled with the same flags as its two neighbours, for the reason
+/// Spelled with the same flags as its two neighbors, for the reason
 /// `staged_paths` gives: whose config gets a say in what this guard can see is
 /// one decision, and three call sites that answer it three ways is the fork
 /// this tool exists to catch.
@@ -1538,7 +1538,7 @@ fn introduced_paths(root: &Path) -> Result<Vec<String>> {
 ///
 /// One source per ADDED LINE rather than one blob for the whole commit: the
 /// rule's `[rule.files]` scope is a question about a PATH, so a single blob
-/// labelled "staged changes" could not be scoped at all -- and the finding it
+/// labeled "staged changes" could not be scoped at all -- and the finding it
 /// produced named neither the file it came from nor anything a reader could
 /// open. A path answers the scope; the line is what a reader opens.
 pub(crate) fn in_staged(request: &Request<'_>) -> Result<Option<Refusal>> {
@@ -1735,7 +1735,7 @@ pub(crate) fn in_text(
 mod tests {
     use super::*;
 
-    /// The owner patterns are compiled once per judgement now, so a test that
+    /// The owner patterns are compiled once per judgment now, so a test that
     /// asks what a text names builds them the way `judge` does.
     fn named(
         text: &str,
@@ -2010,7 +2010,7 @@ mod tests {
         let list = crate::fixture::scratch("owners");
         std::fs::create_dir_all(&list).unwrap();
         let file = list.join("private-owners");
-        std::fs::write(&file, "# organisations\n\n  acme  \nsecretcorp\n# end\n").unwrap();
+        std::fs::write(&file, "# organizations\n\n  acme  \nsecretcorp\n# end\n").unwrap();
         let (dir, policy) =
             policy_reading_owners(&format!("private_owners_file = {:?}\n", file.display()));
         let rule = policy.rules.iter().find(|rule| rule.id == "names").unwrap();
@@ -2118,7 +2118,7 @@ mod tests {
     #[test]
     fn a_declared_owner_written_on_its_own_is_a_finding() {
         // The control the exemption below is measured against: nothing about a
-        // schema id makes the organisation in a sentence acceptable.
+        // schema id makes the organization in a sentence acceptable.
         let declared = vec!["acme".to_owned()];
         let found = named("a change landed in acme this week", &declared, None);
         assert!(
@@ -2128,10 +2128,10 @@ mod tests {
     }
 
     #[test]
-    fn a_schema_id_is_not_the_organisation_named_on_its_own() {
+    fn a_schema_id_is_not_the_organization_named_on_its_own() {
         // `<owner>.<document>.v<N>` is the id of a document FORMAT. It carries
-        // the organisation's name the way every id in a published set does, and
-        // reading it as the organisation left a pull request unable to name the
+        // the organization's name the way every id in a published set does, and
+        // reading it as the organization left a pull request unable to name the
         // schema it was adding.
         let declared = vec!["acme".to_owned()];
         let found = named(
@@ -2170,7 +2170,7 @@ mod tests {
         // The exemption is the whole shape or nothing. A dotted name with no
         // `v<N>` on the end is not an id this convention publishes, and reading
         // it as one would quiet any sentence that happened to put a dot after
-        // the organisation.
+        // the organization.
         let declared = vec!["acme".to_owned()];
         let found = named("acme.internal runs the build", &declared, None);
         assert!(
@@ -2182,7 +2182,7 @@ mod tests {
     #[test]
     fn the_owner_half_of_a_name_yields_to_the_name() {
         // One name under a declared owner was refused twice: as the repository
-        // and, through its owner half, as the organisation named on its own.
+        // and, through its owner half, as the organization named on its own.
         // The name is the finding; its owner half is not a second one.
         let declared = vec!["example-org".to_owned()];
         let bare = ("example-org".to_owned(), String::new());
@@ -2208,7 +2208,7 @@ mod tests {
         }
 
         // Per occurrence, not per text: the owner written on its own in the
-        // next sentence is still the organisation named on its own.
+        // next sentence is still the organization named on its own.
         for text in [
             "See example-org/other-repo. Built at example-org.",
             "See https://github.com/example-org/other-repo. Built at example-org.",
@@ -2245,9 +2245,9 @@ mod tests {
     }
 
     #[test]
-    fn the_owner_half_of_our_own_name_is_not_the_organisation_named_on_its_own() {
+    fn the_owner_half_of_our_own_name_is_not_the_organization_named_on_its_own() {
         // A repository under a declared owner names itself, and the bare search
-        // read the owner half of that name as the organisation on its own. The
+        // read the owner half of that name as the organization on its own. The
         // name is yielded, for `judge` to skip as ours; its owner half is not.
         let declared = vec!["example-org".to_owned()];
         let bare = ("example-org".to_owned(), String::new());
@@ -2271,7 +2271,7 @@ mod tests {
         }
 
         // Per occurrence, not per text: the owner written on its own in the
-        // next sentence is still the organisation named on its own.
+        // next sentence is still the organization named on its own.
         let found = named(
             "See example-org/private-repo. Built at example-org.",
             &declared,
