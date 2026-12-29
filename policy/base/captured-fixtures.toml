@@ -79,7 +79,7 @@
 #
 # WHEN NOT TO TAKE IT. A repository whose fixtures legitimately carry another
 # script -- a parser tested against the text it parses, an encoding test, a
-# localisation corpus -- should not inherit this set, or should exempt those
+# localization corpus -- should not inherit this set, or should exempt those
 # fixtures with `[override.no-non-ascii-in-fixtures]` and `files.exclude`
 # naming them, which keeps the pattern current on a pin bump. The honest form of
 # that exemption is a named path; a repository that needs the whole tree

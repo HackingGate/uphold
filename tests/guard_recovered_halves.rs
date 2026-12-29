@@ -137,7 +137,7 @@ hooks = ["pre-commit", "pre-merge-commit", "pre-push", "manual"]
 
 #[test]
 fn a_staged_finding_names_the_file_it_arrived_in() {
-    // Every added line used to be concatenated into one blob labelled "staged
+    // Every added line used to be concatenated into one blob labeled "staged
     // changes", so the report named nothing a reader could open -- and the
     // rule's `[rule.files]` scope, which is a question about a PATH, could not
     // be applied to it at all.
@@ -185,7 +185,7 @@ fn a_files_scope_written_on_the_staged_guard_is_obeyed() {
 
 #[test]
 fn an_external_diff_driver_cannot_blind_the_staged_scan() {
-    // `git diff` honours `diff.external` from the repository's config and from
+    // `git diff` honors `diff.external` from the repository's config and from
     // the global and system files alike, so somebody's difftastic or delta
     // setup -- made for reading diffs, not for this -- emitted no `+` line at
     // all and the guard reported a pass over a diff it never saw.
@@ -303,7 +303,7 @@ fn a_declared_host_quiets_the_owner_it_carries() {
 
 /// Anybody else's `host.tld/a/b` is the inconclusive answer it always was.
 ///
-/// A DOI, a licence URL and an encyclopaedia article all have the shape of a
+/// A DOI, a license URL and an encyclopaedia article all have the shape of a
 /// repository name and are not one. Reporting each as could-not-look would make
 /// the cure "enumerate every host you cite" in every consuming repository,
 /// which would move one engine behavior into every consumer's policy file. It

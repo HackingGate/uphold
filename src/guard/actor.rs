@@ -63,7 +63,7 @@ const INSTALLATION_PREFIX: &str = "ghs_";
 /// The token kinds that act as a PERSON, by prefix, and what each is called.
 ///
 /// `ghu_` is here although an App issued it: a user-to-server token acts as the
-/// person who authorised the App, and its writes are authored by that person.
+/// person who authorized the App, and its writes are authored by that person.
 /// `github_pat_` is listed before nothing it could shadow -- no other prefix
 /// begins `gith` -- so the order is only for reading.
 const PERSONAL_PREFIXES: &[(&str, &str)] = &[
@@ -75,7 +75,7 @@ const PERSONAL_PREFIXES: &[(&str, &str)] = &[
     ),
     (
         "ghu_",
-        "a user-to-server token, which acts as the person who authorised the App",
+        "a user-to-server token, which acts as the person who authorized the App",
     ),
 ];
 
@@ -157,7 +157,7 @@ enum Credential {
     /// kind of token it is.
     Personal(&'static str, &'static str),
     /// A token of no kind GitHub's prefixes declare: the variable.
-    Unrecognised(&'static str),
+    Unrecognized(&'static str),
     /// An installation token: the variable, and the token, which is kept only
     /// so that nothing printed can carry it.
     Installation(&'static str, String),
@@ -182,14 +182,14 @@ fn credential(read: &dyn Fn(&str) -> Option<String>) -> Credential {
     PERSONAL_PREFIXES
         .iter()
         .find(|(prefix, _)| token.starts_with(prefix))
-        .map_or(Credential::Unrecognised(variable), |(_, kind)| {
+        .map_or(Credential::Unrecognized(variable), |(_, kind)| {
             Credential::Personal(variable, kind)
         })
 }
 
 /// One `gh` write, as this guard is asked about it.
 pub(crate) struct Attempt<'a> {
-    /// What was typed, to the depth a reader recognises -- `gh pr merge`,
+    /// What was typed, to the depth a reader recognizes -- `gh pr merge`,
     /// `gh api` -- and never its arguments, which carry bodies and names.
     pub command: &'a str,
     /// The host the invocation reaches, as the shim's destination resolved it.
@@ -262,7 +262,7 @@ pub(crate) fn judge(
                  token's would be `{INSTALLATION_PREFIX}`"
             ),
         },
-        Credential::Unrecognised(variable) => Found {
+        Credential::Unrecognized(variable) => Found {
             who: String::from("an unidentified token"),
             why: format!(
                 "{variable} holds a token of no kind GitHub's prefixes declare, and an \

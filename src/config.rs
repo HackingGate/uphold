@@ -177,7 +177,7 @@ pub(crate) const BUNDLED: &[(&str, &str)] = &[
     // the text discloses something -- a host name, a private repository, a
     // refused marker -- and the answer is the same wherever the text came from.
     // This one asks how the sentence is written, which is a house-style
-    // judgement a repository takes on its own: a workspace that wants its
+    // judgment a repository takes on its own: a workspace that wants its
     // disclosure checks has said nothing about whether it wants its prose
     // refused for hedging.
     (
@@ -1064,7 +1064,7 @@ pub(crate) struct PolicyFile {
     ///
     /// The duplication is measured rather than asserted: across one fleet, 78
     /// policy files declare an `owner` for seven distinct values -- 41 copies of
-    /// one string inside a single organisation. That is a workspace fact
+    /// one string inside a single organization. That is a workspace fact
     /// transcribed once per repository, and it is the same shape
     /// [`PolicyFile::private_owners_from`] already answered by reading from
     /// outside the tree.
@@ -1085,7 +1085,7 @@ pub(crate) struct PolicyFile {
     ///
     /// Same mechanism as [`PolicyFile::owner_from`], for a host the built-in
     /// lookup does not speak to or a workspace that would rather answer from a
-    /// cached organisation index than a request per repository. The word it
+    /// cached organization index than a request per repository. The word it
     /// prints is held to `public`, `private` or `internal` exactly as a written
     /// one is.
     ///
@@ -1229,8 +1229,8 @@ pub(crate) struct PolicyFile {
     /// of it, and start holding entries that differ from each other. The
     /// `.ljust(` case is the shape: one call site should take the dependency
     /// and another is correct as it stands, and no pattern separates them, so
-    /// the entry that excuses the second has to carry the judgement or the
-    /// judgement is nowhere.
+    /// the entry that excuses the second has to carry the judgment or the
+    /// judgment is nowhere.
     ///
     /// Policy-level rather than per-rule, because "may an exemption be
     /// anonymous" is one answer a repository gives once. Per-rule it would be a
@@ -1253,7 +1253,7 @@ pub(crate) struct PolicyFile {
 /// `app.greptile.com` is the same case from a review bot. Its links are
 /// `<workspace>/<provider>/<owner>/<repo>/-/pull/N`, so the first two segments
 /// are a workspace and the word `github`, never a repository, and a workspace
-/// named for the organisation reads as a declared owner's repository on a host
+/// named for the organization reads as a declared owner's repository on a host
 /// `gh` cannot ask: exit 2 for every pull request the bot commented on. The
 /// repository the link does name is the `owner/repo` after `github/`, which the
 /// declared-owner match finds in the text whichever host carries it.
@@ -1501,7 +1501,7 @@ pub(crate) struct Policy {
     /// would run the visibility command for a caller that only asked who this
     /// repository belongs to. The resolution itself IS parameterised -- one
     /// [`declared`] reads either -- so what is duplicated here is storage, not a
-    /// unit of behaviour.
+    /// unit of behavior.
     ///
     /// Per process rather than on disk. A declaration exists to avoid a stale
     /// answer, and a cache that outlives the run is a stale answer with a
@@ -1599,7 +1599,7 @@ impl Policy {
                 "`visibility_from` answered {word:?}, which is not a visibility. The \
                      command must print \"public\", \"private\" or \"internal\" -- the word \
                      decides whether the guards that fire only on a published tree fire here \
-                     at all, so there is no reading of an unrecognised one that is safe to \
+                     at all, so there is no reading of an unrecognized one that is safe to \
                      guess at."
             )));
         }
@@ -2009,7 +2009,7 @@ fn read_declaration(root: &Path, field: &str, command: &str) -> Result<String> {
 ///
 /// The command runs on the first ask and never again, because the guards ask
 /// more than once -- the private-name family asks about visibility three times,
-/// once per variant -- and a workspace that answers with an organisation index
+/// once per variant -- and a workspace that answers with an organization index
 /// is paying for a forge round trip each time.
 fn declared(
     root: &Path,
@@ -2551,7 +2551,7 @@ pub(crate) struct BundledSet {
     pub commands: Vec<String>,
     /// The private-owner source this set ships as a default, if it ships one.
     /// In the lock document beside the rules, because a set changing where
-    /// every inheriting repository reads its owner list from is a behaviour
+    /// every inheriting repository reads its owner list from is a behavior
     /// change with no diff anywhere else.
     pub private_owners: Option<OwnersDeclaration>,
     pub rules: Vec<Rule>,
@@ -2598,7 +2598,7 @@ pub(crate) fn bundled_set(name: &str) -> Result<BundledSet> {
 /// The whole of what a version of this binary would install in a repository
 /// that inherited everything -- which is the document `rules --sets --json`
 /// prints and `policy/base/sets.lock.json` holds, so that a set changing shape
-/// between two versions is a diff somebody reads rather than a behaviour change
+/// between two versions is a diff somebody reads rather than a behavior change
 /// with no diff anywhere.
 pub(crate) fn bundled_sets() -> Result<Vec<BundledSet>> {
     BUNDLED.iter().map(|(name, _)| bundled_set(name)).collect()
@@ -5273,7 +5273,7 @@ mod tests {
     /// 1. It never panics. `load` is reached by `uphold shim` standing in front
     ///    of `git`, so a panic here is a panic in front of every command in a
     ///    repository whose policy somebody mistyped.
-    /// 2. Unparseable is never CLEAN. A `Result` is the whole answer: an `Err`
+    /// 2. Unparsable is never CLEAN. A `Result` is the whole answer: an `Err`
     ///    is exit 2 and a policy with no rules in it is exit 0, and the second
     ///    over a file that could not be read is the failure this repository
     ///    exists to refuse.

@@ -62,12 +62,12 @@ const TRACKER_REFUSES: &[&str] = &[
     "The first half is in the estate; #8 has the rest.\n",
     "#7/#8 are the pair.\n",
     "Under the widget/#8 as well.\n",
-    // The capitalised forms, which the lowercase prose-word arm reads past.
+    // The capitalized forms, which the lowercase prose-word arm reads past.
     // They were the history rule's until its record-naming arms moved here,
     // and a sample for each is what says the move lost nothing.
     "Issue #5 has the measurement.\n",
     "PR #7 landed the rest.\n",
-    // A colour's digit count after a separator, where nothing a colour is
+    // A color's digit count after a separator, where nothing a color is
     // followed by comes next. The first item is refused by the prose-word arm
     // either way, so it is the second that holds the separator arm to it.
     "Fixed in #100, #200.\n",
@@ -77,13 +77,13 @@ const TRACKER_REFUSES: &[&str] = &[
 /// The near misses the tracker pattern was written to let through.
 const TRACKER_ALLOWS: &[&str] = &[
     "The rule is stated here rather than in a tracker.\n",
-    // The forms the bare arm stays narrow for: a heading level, a colour, a
-    // unit, and a number a capitalised word introduces.
+    // The forms the bare arm stays narrow for: a heading level, a color, a
+    // unit, and a number a capitalized word introduces.
     "## Heading\n",
     "color: #fff\n",
     "border: 1px, #1px wide\n",
     "The #4 seed plays first.\n",
-    // A colour written in digits after a separator, which is the arm's one
+    // A color written in digits after a separator, which is the arm's one
     // near miss: a closing paren, a semicolon, a comma or a percentage next.
     "color-mix(in srgb, #000 20%)\n",
     "background: linear-gradient(red, #000000);\n",
@@ -198,7 +198,7 @@ const CORPUS: &[Case] = &[
         set: "process-residue",
         rule: "no-tracked-private-data-paths",
         path: "artifacts/run.log",
-        refuses: &["a build artefact somebody committed\n"],
+        refuses: &["a build artifact somebody committed\n"],
         allows: &[],
     },
     Case {

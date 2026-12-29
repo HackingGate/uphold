@@ -429,7 +429,7 @@ fn a_refusal_carrying_the_expected_words_is_demonstrated() {
 
 #[test]
 fn a_refusal_without_the_expected_words_is_a_red_from_somewhere_else() {
-    // The case `expect` exists for: the planted fixture trips a NEIGHBOURING
+    // The case `expect` exists for: the planted fixture trips a NEIGHBORING
     // rule, the rule the probe was written for has silently stopped matching,
     // and without the words the probe reports a demonstrated gate.
     let root = repository(EXPECTING_PROBE);

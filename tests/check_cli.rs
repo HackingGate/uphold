@@ -747,7 +747,7 @@ fn the_seam_is_found_by_a_published_id_not_by_one_repositorys_name() {
     // Every published guard id has to make its own stage visible, and the id is
     // the whole of what is matched. The predicate this replaced was a
     // repository NAME, and a consumer does not necessarily write one a matcher
-    // would recognise: `scripts/consumer_check.sh` clones this repository to a
+    // would recognize: `scripts/consumer_check.sh` clones this repository to a
     // temporary directory and pins it by path, so the last segment of its
     // `repo:` is `hooks`. Scoping on the url told that consumer the seam
     // supplying every guard was absent.

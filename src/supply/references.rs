@@ -89,7 +89,7 @@ fn by_reference(
     if let Some(git) = reference.strip_prefix("git+") {
         match split_git(git) {
             Some((remote, commit)) => {
-                let tag = tags.get(&(normalise(name), commit.clone())).cloned();
+                let tag = tags.get(&(normalize(name), commit.clone())).cloned();
                 sorted.git.push(GitPin {
                     name: name.to_owned(),
                     remote,
@@ -171,8 +171,8 @@ fn split_git(url: &str) -> Option<(String, String)> {
     Some((format!("{scheme}://{authority}{path}"), rev.to_owned()))
 }
 
-/// PEP 503's normalised name, which is how the lock and the export agree.
-pub(super) fn normalise(name: &str) -> String {
+/// PEP 503's normalized name, which is how the lock and the export agree.
+pub(super) fn normalize(name: &str) -> String {
     let mut out = String::with_capacity(name.len());
     let mut run = false;
     for character in name.chars() {
@@ -219,7 +219,7 @@ fn tags_in_lock(lock: &str) -> BTreeMap<(String, String), String> {
             .find_map(|pair| pair.strip_prefix("tag="))
             .filter(|tag| !tag.is_empty())
         {
-            tags.insert((normalise(name), commit.to_owned()), tag.to_owned());
+            tags.insert((normalize(name), commit.to_owned()), tag.to_owned());
         }
     }
     tags
@@ -541,7 +541,7 @@ fn ls_remote(remote: &str, directory: &Path) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Checked, FirstParty, GitPin, against_refs, check, normalise, npm_git, sort, sort_npm,
+        Checked, FirstParty, GitPin, against_refs, check, normalize, npm_git, sort, sort_npm,
         split_git, tags_in_lock,
     };
 
@@ -634,7 +634,7 @@ mod tests {
         );
         let tags = tags_in_lock(&lock);
         assert_eq!(
-            tags.get(&(normalise("example-kit"), String::from(COMMIT))),
+            tags.get(&(normalize("example-kit"), String::from(COMMIT))),
             Some(&String::from("v0.1.0"))
         );
         assert!(tags_in_lock("not toml [").is_empty());

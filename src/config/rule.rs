@@ -363,7 +363,7 @@ pub(crate) struct Parameters {
     /// The capture also BOUNDS the union. A command's verbs are read from the
     /// files its own pattern selects and no others, so a sibling binary in the
     /// same repository cannot lend it verbs -- a widening that read the whole
-    /// repository resolved a flag-only command to its neighbour's verbs, and a
+    /// repository resolved a flag-only command to its neighbor's verbs, and a
     /// document naming one of them would have passed.
     pub command_sources: Option<Vec<String>>,
 }
@@ -507,7 +507,7 @@ pub(crate) enum Check {
     /// appear anywhere is not the pattern that must not appear in prose a
     /// reader is asked to trust.
     ///
-    /// Documentation comments are excluded. `///` is an artefact rustdoc
+    /// Documentation comments are excluded. `///` is an artifact rustdoc
     /// publishes, not a remark about the code, and a rule that cannot tell the
     /// two apart is one whose fix deletes a public item's documentation.
     CommentRegexp { comment_regexp: String },
@@ -962,8 +962,8 @@ impl Rule {
     ///
     /// A constructor rather than a struct literal at each call site: a literal
     /// has to name every field, so adding one to the schema breaks each of them
-    /// and gets fixed by copying whatever the neighbour said. That is how a
-    /// synthesised rule quietly acquires a setting nobody chose for it.
+    /// and gets fixed by copying whatever the neighbor said. That is how a
+    /// synthesized rule quietly acquires a setting nobody chose for it.
     pub(crate) fn synthetic(id: &str, check: Check) -> Self {
         let files = check.kind().requires_files().then(Files::default);
         Self {
@@ -1649,7 +1649,7 @@ impl Rule {
         }
 
         // Every declared private owner becomes a pattern, and a pattern that
-        // will not compile is a declaration this policy cannot honour. Refused
+        // will not compile is a declaration this policy cannot honor. Refused
         // at load rather than dropped mid-search: an owner the search silently
         // omits is an operator's list saying one thing while the guard looks
         // for another, with nothing printed either way. The owner is escaped
@@ -1826,7 +1826,7 @@ impl Rule {
         };
         parameters.refuse_unread(&self.id, self.kind().as_str(), self.builtin())?;
         // The message guard's `allow` is read here as well as at each
-        // judgement, so an entry that names no character, carries a glob, or
+        // judgment, so an entry that names no character, carries a glob, or
         // names a character no allowance may admit is refused when the policy
         // loads and not on the first commit somebody writes under it.
         if matches!(

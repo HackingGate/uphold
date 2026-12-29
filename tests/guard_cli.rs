@@ -1554,7 +1554,7 @@ fn guard_under_global_as(
 fn a_repository_identity_that_is_not_the_global_one_is_refused() {
     // The case the guard exists for: a tree whose local `user.email` is not the
     // one the author publishes under, so the commit lands attributed to nobody
-    // they recognise -- and a forge keys attribution on the address, so it is
+    // they recognize -- and a forge keys attribution on the address, so it is
     // the half that decides.
     let root = repository(AUTHOR_MISMATCH);
     let output = guard_under_global(
@@ -2096,7 +2096,7 @@ fn a_visibility_declared_on_the_rule_is_read_and_a_missing_origin_is_not_a_pass(
 ///
 /// A policy-level `visibility` is held to the three spellings at load. The
 /// rule's own field is not -- nothing validates it before a guard reads it --
-/// so this is the only place a typo there is caught. Reading an unrecognised
+/// so this is the only place a typo there is caught. Reading an unrecognized
 /// word as "not private" would exit 0 on the sentence "there is no claim of
 /// privacy to disprove", which is a check reporting a pass over a claim it did
 /// not understand.
@@ -2558,7 +2558,7 @@ fn a_destination_the_forge_says_the_operator_owns_is_allowed() {
     assert_eq!(code(&output), 0, "{}", stderr(&output));
 
     // A different login, and a token that administers the repository. An
-    // organisation the operator owns is not a login, so the second question is
+    // organization the operator owns is not a login, so the second question is
     // the one that answers for most of them.
     gh_says(
         &root,

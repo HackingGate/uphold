@@ -265,7 +265,7 @@ mod tests {
     #[test]
     fn a_missing_remote_sha_is_the_zero_id_and_not_a_missing_field() {
         // A new branch is the ordinary case. Dropping the field instead would
-        // make the line unparseable and turn every first push into an error.
+        // make the line unparsable and turn every first push into an error.
         assert_eq!(ZERO.len(), 40);
         assert!(ZERO.chars().all(|character| character == '0'));
     }

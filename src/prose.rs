@@ -354,8 +354,8 @@ pub(crate) fn over_text(
         if !rule.judged_at(seam) {
             continue;
         }
-        // The same waiver the shim seam honours for the same rule. A prose rule
-        // is a judgement about a sentence, and the sentence it is wrong about
+        // The same waiver the shim seam honors for the same rule. A prose rule
+        // is a judgment about a sentence, and the sentence it is wrong about
         // is one invocation's -- which is what `UPHOLD_ALLOW` is for, and why
         // it stays in the environment rather than becoming a field.
         if let Some(allowed) = crate::guard::allowed(&rule.id) {

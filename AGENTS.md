@@ -7,9 +7,9 @@ states the behavior.
 
 - **Reviewing a change:** read [REVIEW.md](REVIEW.md) first. It is the compiled
   review tier, the judgment no rule decides, and it is read for a review only.
-- **This repository is public.** Name no private organisation, repository or
+- **This repository is public.** Name no private organization, repository or
   machine in a commit, a branch, a pull request or an issue. Without the
-  machine's owner list the name guards miss a private organisation named on
+  machine's owner list the name guards miss a private organization named on
   its own.
 - **A generated file is never edited.** `REVIEW.md`, `QUICK_REFERENCE.md`,
   `name-index.json` and `review-controls.json` come from the records and

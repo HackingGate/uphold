@@ -408,7 +408,7 @@ fn probe_command(arguments: &cli::Probe) -> Result<Exit> {
 /// `uphold hook <harness>`.
 fn hook_command(arguments: &cli::Hook) -> Result<Exit> {
     // Before the harness is looked up or the event read, as every seam judges
-    // it: a value that cannot be honoured is exit 2 while nothing has been
+    // it: a value that cannot be honored is exit 2 while nothing has been
     // decided. A directory only, since a harness calls this once per
     // publishing call and one file would keep only the last.
     let evidence = junit::directory_requested(arguments.junit.as_deref(), "uphold hook")?;
@@ -757,7 +757,7 @@ fn rules_command(name: &str) -> Result<Exit> {
 ///
 /// Serialized from the rule struct itself rather than field by field. A writer
 /// naming the fields it knows about is a list that drifts from the schema, and
-/// a field missing from THIS output is a behaviour change that diffs to
+/// a field missing from THIS output is a behavior change that diffs to
 /// nothing -- which is the exact failure the output exists to catch.
 fn set_json_command(only: Option<&str>) -> Result<Exit> {
     let sets = match only {
@@ -1070,7 +1070,7 @@ fn link_names(from_argv: Vec<String>) -> Result<Vec<String>> {
         }
     }
     // One link per name however many times it was written -- `dedup` alone drops
-    // only neighbours, and the report would say `linked` and then `already` for
+    // only neighbors, and the report would say `linked` and then `already` for
     // one file.
     let mut seen = std::collections::BTreeSet::new();
     names.retain(|name| seen.insert(name.clone()));
@@ -1097,7 +1097,7 @@ fn shim_command(name: &str, argv: &[OsString], invoked: shim::Invoked) -> Result
         return Ok(exit);
     }
     // Judged next, and before anything this invocation decides or runs: a
-    // value the shim cannot honour is exit 2 with the wrapped command not run,
+    // value the shim cannot honor is exit 2 with the wrapped command not run,
     // as every other exit 2 here is. The variable and not a flag, because the
     // argv is the wrapped command's and the shim owns none of it.
     let place = junit::directory_requested(None, "uphold shim")?;

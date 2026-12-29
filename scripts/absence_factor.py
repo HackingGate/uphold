@@ -14,7 +14,7 @@ caller's, through git:
 
 Input is one author per line, as `--format=%aE` prints it; blank lines are
 skipped. A contributor is a person, not an address: merge one person's
-identities before the count, with a .mailmap (which `%aE` honours) or by
+identities before the count, with a .mailmap (which `%aE` honors) or by
 keying each commit on the forge's account for it. An author split across
 identities can only raise the factor, so an unmerged 1 holds and an unmerged 2
 may be a 1 written under several addresses.
