@@ -1,4 +1,4 @@
-"""Behaviour tests for the routing and the ceiling.
+"""Behavior tests for the routing and the ceiling.
 
 The routing decides what a reviewer is shown, and the ceiling is the half of
 `enforcement-needs-a-trigger`'s carve-out that keeps this tier from becoming

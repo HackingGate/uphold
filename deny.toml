@@ -27,7 +27,7 @@ yanked = "deny"
 ignore = []
 
 [licenses]
-# Permissive licences only, named one at a time rather than by a category, so
+# Permissive licenses only, named one at a time rather than by a category, so
 # that adding one is a decision in a diff. This crate ships under Apache-2.0 and
 # is installed as a binary by consumers who did not choose its dependency tree.
 #
@@ -49,7 +49,7 @@ allow = [
   # approved: no attribution in the binary, no copyleft.
   "Zlib",
 ]
-# A dual-licensed crate is taken under the first of its licences this list
+# A dual-licensed crate is taken under the first of its licenses this list
 # admits, which is how `MIT OR Apache-2.0` resolves without a note per crate.
 confidence-threshold = 0.9
 

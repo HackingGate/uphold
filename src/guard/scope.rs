@@ -108,7 +108,7 @@ const GITLINK: &str = "160000";
 impl Blob {
     /// Whether this repository holds bytes at this entry.
     ///
-    /// False for exactly one thing, and it is not a judgement about the file:
+    /// False for exactly one thing, and it is not a judgment about the file:
     /// a submodule's commit belongs to a repository with its own object
     /// database and its own hooks. There is nothing here to read, and nothing
     /// hidden by not reading it -- the path above is this repository's and is
@@ -451,7 +451,7 @@ pub(crate) fn pushed_messages(
         }
         for (sha, body) in tag_messages(root, local_sha)? {
             if seen.insert(sha.clone()) {
-                messages.push((labelled("tag", &sha), body));
+                messages.push((labeled("tag", &sha), body));
             }
         }
         let range = range_of(root, local_sha, remote_sha, remote)?;
@@ -472,14 +472,14 @@ pub(crate) fn pushed_messages(
                 continue;
             };
             if seen.insert(sha.to_owned()) {
-                messages.push((labelled("commit", sha), body.to_owned()));
+                messages.push((labeled("commit", sha), body.to_owned()));
             }
         }
     }
     Ok(messages)
 }
 
-fn labelled(kind: &str, sha: &str) -> String {
+fn labeled(kind: &str, sha: &str) -> String {
     let short: String = sha.chars().take(12).collect();
     format!("{kind} {short} (its MESSAGE)")
 }

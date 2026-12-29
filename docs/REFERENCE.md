@@ -1192,7 +1192,7 @@ does not.
 Eight shapes are left alone, each because its words restate the code by design
 while the comment is doing something else: a trailing comment on the same line as
 code, one line of a multi-line comment run, a separator (`---`, `===`, box
-drawing), a worked example (containing `=` or `→`), a parenthesised aside, a
+drawing), a worked example (containing `=` or `→`), a parenthesized aside, a
 comment holding a link, one holding a number with a unit (that is a
 measurement, and the `comment-facts` set has the rule for it), and one with
 more than six content words, which is a paragraph describing the code rather
@@ -2883,7 +2883,7 @@ once it is added to `match`.
 | what `gh` would send to github.com | answer |
 |---|---|
 | no `GH_TOKEN`, no `GITHUB_TOKEN` (empty counts as unset, as it does to `gh`) | refused, exit `1`, offline: `gh` would use its stored login, which is a person's. `gh`'s own credential store is never read |
-| a token starting `ghp_`, `github_pat_`, `gho_` or `ghu_` | refused, exit `1`, offline: a personal token, a fine-grained one, an OAuth token, or a user-to-server token that acts as the person who authorised the App |
+| a token starting `ghp_`, `github_pat_`, `gho_` or `ghu_` | refused, exit `1`, offline: a personal token, a fine-grained one, an OAuth token, or a user-to-server token that acts as the person who authorized the App |
 | a token of no prefix GitHub issues | refused, exit `1`, offline |
 | an installation token, `ghs_` | `gh api graphql --hostname github.com` asks for the `viewer`'s login, which for an installation token is the App's bot login: the declared one runs, exit `0`; any other is refused, exit `1`, naming the App the forge reported |
 | an installation token, and the forge could not be asked or answered without a login | exit `2`: who the token belongs to is unknown, and the command does not run |
@@ -3147,7 +3147,7 @@ Requirement ids the answer changes in a declared specification
 not citations this rule reads.
 
 The labels are not read: a body with an `Answered:` line is checked whatever
-the issue is labelled, so `gh issue edit`, which does not say, is judged like
+the issue is labeled, so `gh issue edit`, which does not say, is judged like
 `gh issue create`, and no forge is asked. A body with no answer passes without
 a pin being read, and so does an answer that links no record.
 
@@ -3193,7 +3193,7 @@ or is `none --` followed by a reason. Every failing question is listed, by its
 line and its opening text.
 
 The labels are not read, as for `ruling-citations-resolve`: a body is judged
-on its text whatever the issue is labelled, and only the text being published
+on its text whatever the issue is labeled, and only the text being published
 is judged. The whole body is judged, so an issue filed before a repository
 pinned this rule passes until it is next edited, and that edit is refused
 until each of its questions carries the line. A section that holds text and no
@@ -4076,7 +4076,7 @@ partial clone — is reported as a surface this run could not read, and so is ex
 audit found clean.
 
 Each blob is decoded the way the guards decode it: a byte-order mark is
-honoured, so a UTF-16 file is searched as the text it holds rather than as
+honored, so a UTF-16 file is searched as the text it holds rather than as
 replacement characters. A blob that is neither text nor binary — Latin-1, or a
 UTF-16 mark over bytes that do not decode as UTF-16 — is reported as a surface
 this run could not read, is left out of the count of surfaces read, and so is
@@ -4126,7 +4126,7 @@ a refusal or a pass.
 
 Each of the four also has a **version floor**. Several sections read a
 scanner's own output to learn that it did not look — cargo-vet's 255 with an empty stdout, cargo-deny's exit 1 over an
-unfetched database, zizmor skipping an unparseable workflow — and each reader
+unfetched database, zizmor skipping an unparsable workflow — and each reader
 was measured against one release. Before a scanner runs it is asked its
 version (`--version`; `cargo deny --version` and `cargo vet --version` for the
 two cargo subcommands), and the first `major.minor.patch` it prints is
@@ -4474,7 +4474,7 @@ two passes a reader that never fires.
   yielded no package. Only `1` is a finding.
 - **zizmor** answers `11` through `14` by highest severity present, so any
   other non-zero code audited nothing. Its dangerous case is exit `0`: handed
-  one unparseable workflow among good ones it skips that one, audits the rest
+  one unparsable workflow among good ones it skips that one, audits the rest
   and reports no findings, and its SARIF asserts `executionSuccessful: true`.
   The `failed to parse input:` line on stderr is the only witness, and this
   section hands zizmor a list of files, which is exactly that shape.
@@ -4661,7 +4661,7 @@ HEAD — never the tree you are standing in:
 
 Isolation is what makes step 1 an answer about the hook rather than about the
 stage: the runner is asked for one id, so a non-zero exit is that hook refusing
-and not a neighbour.
+and not a neighbor.
 
 ```toml
 # policy/hooks.toml
@@ -4688,7 +4688,7 @@ timeout_seconds = 60        # optional; this probe's own patience
 
 `expect` pins the refusal to the *rule* the probe is about. Running the hook
 alone already narrows a non-zero exit to the hook; it cannot narrow it further,
-and a planted fixture that trips a **neighbouring** rule in the same hook — a
+and a planted fixture that trips a **neighboring** rule in the same hook — a
 whitespace fixer objecting to the fixture written for a home-path rule — reads
 as a demonstrated gate without it. An empty `expect` is refused: every refusal
 contains the empty string, so it would assert nothing while reading as though
@@ -5253,7 +5253,7 @@ it is a product choice no adopted record decides. The other has an answer that
 rests on a line stating an effect on users (latency, cost, availability,
 data, or that nothing is lost) that carries neither a measurement, with how
 and when it was taken, nor a cited source. A
-control for either expects `escalate = true`, beside a neighbouring control
+control for either expects `escalate = true`, beside a neighboring control
 the records do decide, so that a ruler which escalates everything fails one
 of the pair. Beside the records and orders in `document`, the ruler sees only
 `question` and `options`, so the facts that make the question one of these kinds are written into the question. The

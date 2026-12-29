@@ -114,7 +114,7 @@ pub(crate) fn parse_codepoint(token: &str) -> Result<char> {
 /// controls are format characters that are not default-ignorable.
 ///
 /// Two things are taken back out. A variation selector is default-ignorable
-/// but is decided by [`selector_is_earned`], where it can be a licence. And a
+/// but is decided by [`selector_is_earned`], where it can be a license. And a
 /// handful of `Cf` characters are the prefix marks of Arabic, Syriac and
 /// Brahmi numbers, which draw a visible sign; they are format characters by
 /// category and not invisible by any reading.
@@ -159,7 +159,7 @@ const fn is_private_use(character: char) -> bool {
 ///
 /// Each family selects a presentation for a real character, which is why it is
 /// admitted at all: the reader sees the choice. Following something that has no
-/// such presentation, it is an invisible codepoint with a licence.
+/// such presentation, it is an invisible codepoint with a license.
 ///
 /// A selector is never a base. Every family's own codepoints pass the test
 /// written for the character before them -- U+FE0F is above U+0080, and a
@@ -228,7 +228,7 @@ fn is_unified_ideograph(character: char) -> bool {
 
 /// Whether this position is the selector inside a keycap sequence.
 ///
-/// `1<U+FE0F><U+20E3>` is the ASCII exception, and it is a licence only when the
+/// `1<U+FE0F><U+20E3>` is the ASCII exception, and it is a license only when the
 /// U+20E3 is actually there: `port: 80<VS16>80` is not a keycap and must stay
 /// refused. The sequence ENDS at the mark, which does not become a carrier in
 /// its turn -- U+20E3 has no variation sequence of its own.

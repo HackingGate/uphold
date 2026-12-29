@@ -730,7 +730,7 @@ fn an_unsigned_baseline_entry_is_reported_where_the_policy_asks_for_signatures()
     // A baseline holds two different things and the format could only express
     // one. Eight modules awaiting the same migration need one reason at the top
     // of the file. A list of the places a rule is WRONG needs one reason per
-    // line -- and until now the whole line was the path, so the judgement had
+    // line -- and until now the whole line was the path, so the judgment had
     // nowhere to go but a comment nothing associates with an entry.
     let root = workspace();
     write(

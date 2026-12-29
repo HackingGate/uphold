@@ -89,7 +89,7 @@ lockfile) where a bot can see it move.
 The same applies to a git tag given to an installer -- `cargo install --git URL
 --tag vX.Y.Z` -- and to the ref a hook manager pins a remote config at.
 """
-# TWO ALTERNATIVES THAT READ LIKE OUTLIERS AND ARE THE CENTRE OF THE RULE. Both
+# TWO ALTERNATIVES THAT READ LIKE OUTLIERS AND ARE THE CENTER OF THE RULE. Both
 # are shapes the install instructions of the repository shipping this rule hand
 # to a consumer, which is where a missing alternative is easiest to find and
 # hardest to argue with.

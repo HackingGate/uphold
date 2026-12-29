@@ -1,0 +1,73 @@
+# American spelling, checked by typos (https://github.com/crate-ci/typos).
+[default]
+locale = "en-us"
+extend-ignore-re = [
+  # A rule that refuses both spellings of a word, and the sample that proves the
+  # British one is refused.
+  'skeptic\|sceptic',
+  'A sceptic might say',
+  # A rule's pattern that spells an optional "u".
+  'behaviou\?r',
+  # An ISO standard's title, and its wording as the notes beside it quote it.
+  'Human-centred design',
+  'user-centred evaluation',
+  # The GDPR's own wording, as the note on Article 5 quotes it.
+  'data minimisation',
+  # A product's name.
+  'axe-core',
+  # A German book's title.
+  'Kobra-Effekt',
+  # A file extension, and the first bytes of "café" written with an escape.
+  '\*\.styl',
+  'caf\\(x|u\{)',
+  # A possessive written without its apostrophe inside a test's name.
+  'repositorys_',
+  'an_entrys_',
+]
+
+[default.extend-identifiers]
+# The distribution id EndeavourOS writes in os-release.
+endeavour = "endeavour"
+# A misspelled word that a test gives on purpose.
+resaon = "resaon"
+
+[default.extend-words]
+# A surname (Nam Suh), and the prefix of "mis-typed" and its like.
+suh = "suh"
+mis = "mis"
+
+[files]
+# Hidden files are tracked too: workflows, hook configuration, agent settings.
+ignore-hidden = false
+# Static files: the license text, captured forge help, recorded data with its hashes, the promotion corpus and the ast-grep snapshots.
+extend-exclude = [
+  ".git/",
+  "*.lock",
+  "LICENSE",
+  "tests/fixtures/forge-help/",
+  "tests/fixtures/drive-record.json",
+  "tests/fixtures/promotion-corpus.json",
+  "ast-grep/tests/__snapshots__/",
+]
+
+# git hands the commit-msg hook the file before cleaning it: its own `#` lines,
+# and under `git commit -v` the diff below the scissors line, are not the message.
+[type.commit-message]
+extend-glob = ["COMMIT_EDITMSG", "MERGE_MSG"]
+extend-ignore-re = ["(?s)# -+ >8 -+\n.*", "(?m)^#.*$"]
+
+# The old names of renamed functions: the unnamed-removal guard requires the
+# commit message that renames them to name them.
+[type.commit-message.extend-identifiers]
+a_changed_workflow_is_handed_to_zizmor_by_file_and_its_neighbours_are_not = "a_changed_workflow_is_handed_to_zizmor_by_file_and_its_neighbours_are_not"
+a_command_source_reads_labelled_and_bare_lines = "a_command_source_reads_labelled_and_bare_lines"
+a_members_own_not_text_declaration_is_honoured_for_its_files = "a_members_own_not_text_declaration_is_honoured_for_its_files"
+an_unparseable_manifest_is_reported_not_skipped = "an_unparseable_manifest_is_reported_not_skipped"
+a_parenthesised_aside_is_the_part_the_code_does_not_carry = "a_parenthesised_aside_is_the_part_the_code_does_not_carry"
+a_schema_id_is_not_the_organisation_named_on_its_own = "a_schema_id_is_not_the_organisation_named_on_its_own"
+every_kind_of_judgement_is_reached_from_some_seam = "every_kind_of_judgement_is_reached_from_some_seam"
+initialise_inner = "initialise_inner"
+labelled = "labelled"
+normalise = "normalise"
+quiet_neighbours = "quiet_neighbours"
+the_owner_half_of_our_own_name_is_not_the_organisation_named_on_its_own = "the_owner_half_of_our_own_name_is_not_the_organisation_named_on_its_own"

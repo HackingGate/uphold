@@ -103,7 +103,7 @@ fn declaration_pattern(language: Language) -> Option<&'static Regex> {
 /// One path's staged diff, with no context lines and nothing a personal
 /// config could put in front of a `+` or a `-`. The flags are the ones
 /// `guard::names::added_lines` argues for at length, and for the same
-/// reason: an external diff or a colour setting turns this into a diff with
+/// reason: an external diff or a color setting turns this into a diff with
 /// no marked lines in it, which reads as a change that removes nothing.
 fn staged_diff(root: &std::path::Path, path: &str) -> Result<String, String> {
     let spec = format!(":(literal){path}");

@@ -194,7 +194,7 @@ fn hostname() -> Option<String> {
 /// Searching only for the whole hostname misses the spelling that actually
 /// reaches a fixture. What gets typed into a reservation or a test is one part,
 /// and that fragment is every bit as identifying as the whole: it is the
-/// operator's hardware, and it is what a reader recognises.
+/// operator's hardware, and it is what a reader recognizes.
 pub(crate) fn hostname_segments(hostname: &str) -> Vec<String> {
     let label = hostname
         .split('.')
@@ -836,7 +836,7 @@ mod tests {
     }
 
     #[test]
-    fn a_command_source_reads_labelled_and_bare_lines() {
+    fn a_command_source_reads_labeled_and_bare_lines() {
         let needles = resolve(
             "command",
             Some("printf 'box\\tsecret-host\\nplain\\n'"),

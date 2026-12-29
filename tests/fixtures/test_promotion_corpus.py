@@ -5,7 +5,7 @@ WHY THIS FILE EXISTS
 
 Rules in `policy/base/` arrived there by promotion: they were found hand-copied
 into a fleet of 39 consuming repositories, and the point of promoting them is
-that those copies can be deleted in favour of one `[inherit] sets` line.
+that those copies can be deleted in favor of one `[inherit] sets` line.
 
 That deletion is the dangerous half. A repository whose local rule matched
 something the base rule does not would LOSE that coverage at the moment it

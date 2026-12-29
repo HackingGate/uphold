@@ -201,7 +201,7 @@ files.glob = [
 # one word the line lacks is saying something, whatever the word is, and a
 # comment carrying `because`, `unless`, `otherwise` or any other word that
 # opens a reason is never judged at all. So is one holding a link, a number
-# with a unit, a worked example, a parenthesised aside, or more than a
+# with a unit, a worked example, a parenthesized aside, or more than a
 # handful of words: each of those is doing something other than repeating.
 #
 # THE REMEDY IS A WHY, A CONSTRAINT OR A CONSEQUENCE. The comment worth having

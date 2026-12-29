@@ -94,7 +94,7 @@ impl Query {
     /// both to false, so `regexp` beside `fixed_strings = true` searched a
     /// REGEX anyway -- `$HOME/secrets` read its `$` as an anchor and matched
     /// nothing, silently, which is the shape of a rule that looks enforced and
-    /// is not. `require_regexp` honoured `fixed_strings` and dropped `word`, so
+    /// is not. `require_regexp` honored `fixed_strings` and dropped `word`, so
     /// `LICENSE` with `word = true` was satisfied by `LICENSEE`.
     ///
     /// Three call sites had three answers. One constructor now, so the

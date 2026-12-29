@@ -160,7 +160,7 @@ command.scope = "always"
 # link to the record with no revision or line, and a quote of the item it
 # used, resolved in the catalog this repository pins. The text is what is checked: a body with no `Answered:` line under a
 # questions heading passes without a pin being read, so the forge is never
-# asked how an issue is labelled -- `gh issue edit` does not say. `gh` alone:
+# asked how an issue is labeled -- `gh issue edit` does not say. `gh` alone:
 # an issue or pull-request body is where a ruling is published.
 #
 # `command.scope = "always"`: a ruling on a private repository cites the same
@@ -176,7 +176,7 @@ command.scope = "always"
 # `Standard: none -- <why none fits>`, so the ruling reads the same standard
 # the framer did. Read from the same questions heading as the rule above, and
 # from the text alone: a body with no questions heading passes, and the
-# forge is never asked how the issue is labelled. The whole body is judged,
+# forge is never asked how the issue is labeled. The whole body is judged,
 # so an issue filed before this rule is refused on its next edit until each
 # question carries the line, and nothing is judged that is not being
 # published. `gh` alone, and `command.scope = "always"`, as above.

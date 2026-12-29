@@ -141,7 +141,7 @@ edit chronology in Git history.
 # regex engine has no lookahead, so the arm is split in two: every digit count
 # a color cannot have, and a color's count followed by something none of
 # those is. The words `issue` and `pr` are admitted in any case, because a
-# sentence that opens with one of them capitalised is the commonest way a
+# sentence that opens with one of them capitalized is the commonest way a
 # document cites a tracker, and the lowercase prose-word arm reads past it.
 #
 # THE GLOB IS THE SCOPE THIS RULE HAD BEFORE IT WAS WIDENED, AND IT IS BACK ON

@@ -45,8 +45,8 @@
 //! cannot say so in their exit code. cargo-vet answers 255 both for an
 //! unvetted dependency and for a store it could not open; cargo-deny's exit 1
 //! is a matched advisory or a database it could not fetch; and zizmor, handed
-//! one unparseable workflow among good ones, skips it and exits 0. None of those
-//! is a judgement about a dependency being re-judged here. Each is the record
+//! one unparsable workflow among good ones, skips it and exits 0. None of those
+//! is a judgment about a dependency being re-judged here. Each is the record
 //! that a question went unasked, which is this command's third verdict and the
 //! reason it exists.
 //!
@@ -1209,7 +1209,7 @@ fn deny(root: &Path, scope: &Scope) -> Result<Section> {
         // 1. What separates them is the stream: a run that reached its checks
         // prints the per-check summary (`advisories FAILED`, `bans ok`) on
         // STDOUT whatever the verdict, and one that could not -- an
-        // unparseable lock, a manifest it could not read, an advisory database
+        // unparsable lock, a manifest it could not read, an advisory database
         // it could not fetch -- leaves stdout empty and puts `[ERROR]` on
         // stderr. Reading the code alone reports a database nobody could
         // download as a vulnerability in this tree.
@@ -2476,7 +2476,7 @@ mod tests {
     /// A manifest that is not TOML is named, not dropped: dropping it left the
     /// crate unjudged under a clean count.
     #[test]
-    fn an_unparseable_manifest_is_reported_not_skipped() {
+    fn an_unparsable_manifest_is_reported_not_skipped() {
         let root = crate::fixture::scratch("supply-deny-broken");
         std::fs::create_dir_all(&root).unwrap();
         let broken = root.join("broken.toml");

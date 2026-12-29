@@ -204,7 +204,7 @@ fn history(root: &Path) -> Result<Vec<Surface>> {
 /// survives the fix.
 ///
 /// Pruned, for the reason `refresh_origin` states about branches and this half
-/// did not honour: `refs/audit/pull/*` is a local destination that nothing else
+/// did not honor: `refs/audit/pull/*` is a local destination that nothing else
 /// writes and nothing else deletes, so a ref left by an earlier run outlives the
 /// pull request it named -- and outlives the remote it came from, if `origin`
 /// was ever repointed. Every commit under it was then read as one this forge

@@ -389,7 +389,7 @@ mod tests {
         let Observation::Unavailable { provider, reason } =
             observed(&root, &[String::from("lib.rs")])
         else {
-            unreachable!("an unparseable side is not a shorter list of facts");
+            unreachable!("an unparsable side is not a shorter list of facts");
         };
         assert_eq!(provider, PROVIDER);
         assert!(

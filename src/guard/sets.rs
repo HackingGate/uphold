@@ -28,7 +28,7 @@
 //!
 //! It shipped at `manual` and nowhere else, on the reasoning that a check
 //! reporting on the SHAPE of a policy has no business standing between anyone
-//! and a commit before its false-positive behaviour has been seen in the open.
+//! and a commit before its false-positive behavior has been seen in the open.
 //! That reasoning was sound and its consequence was measured: a sweep of 77
 //! repositories found 76 inheriting `process-residue` -- so the check was
 //! LOADED almost everywhere -- and roughly forty of them carrying
