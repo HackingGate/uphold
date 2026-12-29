@@ -120,7 +120,7 @@ pub(crate) enum Standing {
 ///
 /// `refuse` is the default and the reading the rest of this tool takes: an
 /// unobserved property must not resolve to success. `run` is the older
-/// behaviour, kept as an opt-in for a workspace whose forge is routinely
+/// behavior, kept as an opt-in for a workspace whose forge is routinely
 /// unreachable and who would rather have the command than the answer -- it
 /// still says on stderr that no checker ran.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default, schemars::JsonSchema)]
@@ -1408,7 +1408,7 @@ enum Lexing {
 /// arguments are in.
 ///
 /// Its state machine, state for state, so the reading is the command's and
-/// not a neighbour's: space, tab, CR and LF separate words; a `#` that opens a
+/// not a neighbor's: space, tab, CR and LF separate words; a `#` that opens a
 /// word comments out the rest of its line, while one inside a word is a
 /// letter; a backslash takes the next character as a letter, inside double
 /// quotes too, so `"a\b"` is `ab`; single quotes take everything up to the
@@ -1613,7 +1613,7 @@ fn refspec_names(positional: &[&str]) -> Vec<String> {
     let mut names = Vec::new();
     for argument in positional.iter().skip(2) {
         // `+topic:topic` is `topic:topic`, forced. The `+` is grammar and no
-        // part of any name, and leaving it on is a name no rule recognises: a
+        // part of any name, and leaving it on is a name no rule recognizes: a
         // pattern standing in front of `fix/acme-outage` saw `+fix/acme-outage`
         // and reported clean, so the force-push was the way past it.
         let spec = argument.strip_prefix('+').unwrap_or(argument);
@@ -2358,7 +2358,7 @@ impl Shim {
 
     /// An alias's expansion as the words the command will run.
     ///
-    /// git's `split_cmdline` honours single quotes, double quotes and
+    /// git's `split_cmdline` honors single quotes, double quotes and
     /// backslashes, so `commit -m "a b"` is three words; split on whitespace it
     /// was four, and every positional word after `"a` moved one place along --
     /// half the quoted value read as the remote, and the remote as a refspec
@@ -4014,7 +4014,7 @@ impl Forge {
         } else if host.contains("gitlab") {
             Some(Self::GitLab)
         } else {
-            // Not a guess. An unrecognised host means no client applies, and
+            // Not a guess. An unrecognized host means no client applies, and
             // the caller says so rather than reporting an answer nobody read.
             None
         }
@@ -4696,7 +4696,7 @@ const FORGE_GRAMMAR: &[Grammar] = &[
                 "--source-branch",
                 "-b",
                 "--target-branch",
-                // Hidden and deprecated in favour of `--repo`, and still read.
+                // Hidden and deprecated in favor of `--repo`, and still read.
                 "--target-project",
                 "--template",
                 "-t",
@@ -4743,7 +4743,7 @@ const FORGE_GRAMMAR: &[Grammar] = &[
         ],
     ),
     // `glab mr note` creates a note itself, through options its help no
-    // longer lists because they are deprecated in favour of `mr note create`
+    // longer lists because they are deprecated in favor of `mr note create`
     // -- and still read.
     Grammar {
         subcommands: &[
@@ -4854,7 +4854,7 @@ const FORGE_GRAMMAR: &[Grammar] = &[
                 "--remove-source-branch",
                 "-s",
                 "--squash",
-                // Hidden and deprecated in favour of `--auto-merge`.
+                // Hidden and deprecated in favor of `--auto-merge`.
                 "--when-pipeline-succeeds",
                 "-y",
                 "--yes",
@@ -5897,7 +5897,7 @@ pub(crate) fn inner_tool(program: impl AsRef<OsStr>) -> Command {
 }
 
 /// The marker one shim sets on the exec of the real command, so that the exec
-/// coming back to this binary is recognised as the same hand-off and not as a
+/// coming back to this binary is recognized as the same hand-off and not as a
 /// new invocation.
 ///
 /// `real_command` walks PATH past this binary's own file and past any link that
@@ -8349,7 +8349,7 @@ mod tests {
     #[test]
     fn a_target_on_a_host_no_resolver_knows_is_not_a_pass_either() {
         // `-R acme/widget` answers WHICH repository without answering whose
-        // forge it is, and an unrecognised host means no resolver applies. The
+        // forge it is, and an unrecognized host means no resolver applies. The
         // caller says so rather than reporting a pass over a visibility nobody
         // read.
         let dir = crate::fixture::scratch("shim-no-forge");
@@ -8380,7 +8380,7 @@ mod tests {
     /// A repository whose `origin` points at `url`, and whose forge no resolver
     /// knows.
     ///
-    /// The host is deliberately unrecognised, which is what makes "the forge
+    /// The host is deliberately unrecognized, which is what makes "the forge
     /// was not asked" an assertion rather than a hope: the only answer the
     /// lookup can give here is [`Standing::CouldNotTell`], so a definite
     /// standing coming back out is proof that the declaration answered and

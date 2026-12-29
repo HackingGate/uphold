@@ -16,7 +16,7 @@
 //! the hole.
 //!
 //! The allow-list is asked first and the forge second. A workspace pinned to
-//! one organisation refused a `gh issue create` on a public repository the
+//! one organization refused a `gh issue create` on a public repository the
 //! operator owns, and had no way to say so: a bundled rule takes no parameter,
 //! so the only lever left was `UPHOLD_ALLOW`, which switches the guard off rather
 //! than answering it. Ownership is a fact the forge holds and a repointed
@@ -502,7 +502,7 @@ mod tests {
     /// of them.
     ///
     /// The forge is `None` throughout, which is a destination on a host no
-    /// client answers for -- the case whose behaviour is exactly what it was
+    /// client answers for -- the case whose behavior is exactly what it was
     /// before the forge branch existed, so these cases keep testing the
     /// allow-list and its report and nothing else. The forge branch is asked
     /// about where it can be driven honestly: `tests/guard_cli.rs` and

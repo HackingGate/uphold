@@ -49,7 +49,7 @@ title = "Software Engineering at Google, Chapter 21: Dependency Management"
 url = "https://abseil.io/resources/swe-book/html/ch21.html"
 locator = "The Limitations of SemVer"
 type = "book"
-notes = "Argues that a semantic version is a lossy estimate of compatibility, which is why the record keeps version signalling and completed removal together."
+notes = "Argues that a semantic version is a lossy estimate of compatibility, which is why the record keeps version signaling and completed removal together."
 
 [[sources]]
 title = "OWASP Top 10:2021 A06 Vulnerable and Outdated Components"

@@ -50,7 +50,7 @@ use crate::error::{Fatal, Result};
 /// question was never answered, and the two must not arrive looking alike --
 /// `index_bytes` in this same module carries a note saying exactly that about
 /// `None` and an empty list, and this function used to break the rule its
-/// neighbour states. The consequence of folding them was not a missed finding
+/// neighbor states. The consequence of folding them was not a missed finding
 /// but an invented one: a declared binary file stops being excluded, so an
 /// `encoding` or `allowed_scripts` rule reports on bytes nobody wrote as text.
 /// That is the safe direction to fail in and still an unmeasured claim.
@@ -617,7 +617,7 @@ pub(crate) fn command_glob(pattern: &str) -> String {
 /// itself, so it is checked rather than assumed. The same pattern, widened to
 /// `*` as it is for selection, must compile to the identical regex with
 /// `[^/]*` where the capture is. Anything that made the placeholder something
-/// other than a wildcard of its own -- a neighbouring `*` that turns it into
+/// other than a wildcard of its own -- a neighboring `*` that turns it into
 /// half of a `**`, a backslash that makes it an escaped `*`, a bracket class
 /// around it -- changes that regex and is refused with the reason, not
 /// captured from.

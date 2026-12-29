@@ -1511,7 +1511,7 @@ fn a_stale_pending_marker_is_not_waited_on() {
 }
 
 /// Outside a git repository there is nowhere to keep a baseline. That is a
-/// missing baseline, which still honours the one-block rule.
+/// missing baseline, which still honors the one-block rule.
 #[test]
 fn outside_a_git_repository_the_baseline_is_missing_not_fatal() {
     let root = workspace("stop-no-git", Some(STOP_POLICY));

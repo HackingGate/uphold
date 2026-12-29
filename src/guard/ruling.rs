@@ -27,7 +27,7 @@
 //! in a [MADR 4.0](https://adr.github.io/madr/) record's one decision: the
 //! `Considered Options` section and the `Decision Outcome` after it
 //! ([`decision_sections`]). The marker is the subject, so no forge is asked how the issue is
-//! labelled and a body with no such line passes without a pin being read.
+//! labeled and a body with no such line passes without a pin being read.
 //!
 //! WHICH ITEM. Any string the record's TOML holds, its `claim`, an element of
 //! `applies_when` or `does_not_mean`, a source's `locator`, read as parsed, so

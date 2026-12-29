@@ -452,7 +452,7 @@ fn a_cargo_deny_that_is_not_installed_is_could_not_look_rather_than_a_finding() 
 /// automatically would manufacture stores nobody owns. The cost of that
 /// conditional is that the opted-in path is the one no other test reaches: a
 /// crate that ran `cargo vet init` and whose audit refuses must exit 1 with the
-/// words vet printed, not the "no store here" pass its neighbour gets.
+/// words vet printed, not the "no store here" pass its neighbor gets.
 #[test]
 fn a_repository_with_a_vet_store_runs_vet_and_reports_what_it_said() {
     let root = repository();
@@ -525,7 +525,7 @@ fn a_uv_export_that_fails_is_a_failure_rather_than_a_manifest_quietly_skipped() 
 /// The lock records an `exclude-newer` its `pyproject.toml` lacks, which is how
 /// a lock made with the option on the command line reads to `uv lock --check`.
 /// Whether the pair agrees is uv's question; the scan reads the pinned
-/// set. The `uv` modelled here refuses `--locked` on such a pair, relocks
+/// set. The `uv` modeled here refuses `--locked` on such a pair, relocks
 /// and writes without either flag, and exports the lock as it stands under
 /// `--frozen`.
 #[test]
@@ -683,7 +683,7 @@ fn metadata_of(root: &Path, packages: &[(&str, bool)]) -> String {
 /// A cargo that does what cargo does about a missing lock.
 ///
 /// Handed `--manifest-path` with no Cargo.lock beside it, it writes one -- the
-/// defect, modelled -- unless `--locked` is among its arguments, when it
+/// defect, modeled -- unless `--locked` is among its arguments, when it
 /// refuses on stderr with stdout empty, as cargo does. `metadata` then prints
 /// `metadata`, and anything else passes. Every call is recorded.
 fn lock_writing_cargo(metadata: &str) -> String {
@@ -1157,13 +1157,13 @@ fn a_moved_pyproject_with_no_uv_lock_is_not_exported_and_no_lock_is_written() {
     assert!(!ran.lines().any(|line| line.starts_with("uv ")), "{ran}");
 }
 
-/// A changed workflow reaches zizmor as a FILE, and its neighbours do not.
+/// A changed workflow reaches zizmor as a FILE, and its neighbors do not.
 ///
 /// zizmor handed the directory would report the whole directory's backlog for
 /// one edited workflow -- findings nobody in this push introduced, on the run
 /// that blocks it.
 #[test]
-fn a_changed_workflow_is_handed_to_zizmor_by_file_and_its_neighbours_are_not() {
+fn a_changed_workflow_is_handed_to_zizmor_by_file_and_its_neighbors_are_not() {
     let root = tracked();
     write(&root, ".github/workflows/release.yml", "on: release\n");
     let _ = commit(&root, "a workflow this push does not touch");
@@ -1814,7 +1814,7 @@ fn inheriting_credentials() -> PathBuf {
 }
 
 /// The two scanners that answer over an empty tree, clean, beside gitleaks.
-fn quiet_neighbours(gitleaks: &str) -> PathBuf {
+fn quiet_neighbors(gitleaks: &str) -> PathBuf {
     stubs(&[("osv-scanner", "exit 0"), ("gitleaks", gitleaks)])
 }
 
@@ -1833,7 +1833,7 @@ fn a_policy_inheriting_credentials_with_no_gitleaks_installed_is_exit_2() {
 fn a_gitleaks_at_another_version_is_exit_2_and_scans_nothing() {
     for version in ["8.29.0", "v8.30.2", "version is set by build process"] {
         let root = inheriting_credentials();
-        let tools = quiet_neighbours(&gitleaks_stub(version, "exit 0"));
+        let tools = quiet_neighbors(&gitleaks_stub(version, "exit 0"));
         let output = supply_without_the_system_path(&root, &tools);
         let said = text(&output);
         assert_eq!(code(&output), 2, "{version}: {said}");
@@ -1848,7 +1848,7 @@ fn a_gitleaks_at_another_version_is_exit_2_and_scans_nothing() {
 #[test]
 fn all_scans_every_commit_with_the_bundled_config_and_a_finding_code_of_its_own() {
     let root = inheriting_credentials();
-    let tools = quiet_neighbours(&gitleaks_stub(&format!("v{GITLEAKS_PINNED}"), "exit 0"));
+    let tools = quiet_neighbors(&gitleaks_stub(&format!("v{GITLEAKS_PINNED}"), "exit 0"));
     let output = supply_without_the_system_path(&root, &tools);
     let said = text(&output);
     assert_eq!(code(&output), 0, "{said}");
@@ -1875,7 +1875,7 @@ fn the_repositorys_own_gitleaks_toml_is_handed_over_in_place_of_the_default() {
         "# the repository's own\n[extend]\nuseDefault = true\n",
     )
     .unwrap();
-    let tools = quiet_neighbours(&gitleaks_stub(GITLEAKS_PINNED, "exit 0"));
+    let tools = quiet_neighbors(&gitleaks_stub(GITLEAKS_PINNED, "exit 0"));
     let output = supply_without_the_system_path(&root, &tools);
     assert_eq!(code(&output), 0, "{}", text(&output));
     let config = std::fs::read_to_string(root.join("stub.log.config")).unwrap();
@@ -1885,7 +1885,7 @@ fn the_repositorys_own_gitleaks_toml_is_handed_over_in_place_of_the_default() {
 #[test]
 fn a_gitleaks_finding_is_exit_1_and_its_words_are_shown() {
     let root = inheriting_credentials();
-    let tools = quiet_neighbours(&gitleaks_stub(
+    let tools = quiet_neighbors(&gitleaks_stub(
         GITLEAKS_PINNED,
         "echo 'RuleID: github-pat'\nexit 3",
     ));
@@ -1902,7 +1902,7 @@ fn a_gitleaks_finding_is_exit_1_and_its_words_are_shown() {
 #[test]
 fn gitleaks_own_exit_1_is_a_scan_that_did_not_finish() {
     let root = inheriting_credentials();
-    let tools = quiet_neighbours(&gitleaks_stub(
+    let tools = quiet_neighbors(&gitleaks_stub(
         GITLEAKS_PINNED,
         "echo 'partial scan completed' >&2\nexit 1",
     ));
@@ -1915,7 +1915,7 @@ fn gitleaks_own_exit_1_is_a_scan_that_did_not_finish() {
 #[test]
 fn a_policy_that_does_not_inherit_credentials_never_asks_gitleaks() {
     let root = repository();
-    let tools = quiet_neighbours(&gitleaks_stub(GITLEAKS_PINNED, "exit 3"));
+    let tools = quiet_neighbors(&gitleaks_stub(GITLEAKS_PINNED, "exit 3"));
     let output = supply_without_the_system_path(&root, &tools);
     let said = text(&output);
     assert_eq!(code(&output), 0, "{said}");

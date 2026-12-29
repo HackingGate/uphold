@@ -1300,7 +1300,7 @@ mod tests {
 
     /// The one thing the table exists to keep true.
     ///
-    /// A prose rule standing in front of a command is a judgement about a
+    /// A prose rule standing in front of a command is a judgment about a
     /// published sentence, and every seam here publishes sentences. It reached
     /// three of the four and missed `hook`, silently, for two releases -- which
     /// is what a hand-assembled list of rule kinds does. Written as a property
@@ -1318,7 +1318,7 @@ mod tests {
     /// The other direction of the same failure: a kind reachable from no seam
     /// is a rule a policy may declare, that loads, and that judges nothing.
     #[test]
-    fn every_kind_of_judgement_is_reached_from_some_seam() {
+    fn every_kind_of_judgment_is_reached_from_some_seam() {
         for kind in EVERY_JUDGED {
             assert!(
                 [Seam::Scan, Seam::Guard, Seam::Hook, Seam::Command]

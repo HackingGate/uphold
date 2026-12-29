@@ -14,7 +14,7 @@ use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A fictional owner, deliberately. A fixture that hardcoded the real one would
-/// write a private organisation's name into the tree -- a surface a flip
+/// write a private organization's name into the tree -- a surface a flip
 /// republishes -- which is the exact thing the code under test refuses. Caught
 /// by running that code over this repository.
 ///

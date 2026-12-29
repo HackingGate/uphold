@@ -73,7 +73,7 @@ fn code(output: &Output) -> i32 {
 
 /// A message no policy author is forbidden to write used to be a crash.
 ///
-/// `report::dedent` minimised a BYTE count over the non-blank lines while
+/// `report::dedent` minimized a BYTE count over the non-blank lines while
 /// `trim_start` stripped UNICODE whitespace, so the minimum taken from the
 /// two-space ASCII line landed inside the first U+3000 of the wide-indented
 /// line and `&line[indent..]` panicked. The two whitespace-only lines are the
@@ -415,9 +415,9 @@ scope = "always"
 
 /// The planted pair, run through the binary, one verdict each.
 ///
-/// An organisation that publishes document formats writes its own name into
+/// An organization that publishes document formats writes its own name into
 /// every id it publishes -- `acme.widget_state.v1` -- and the bare-owner search
-/// read that as the organisation named on its own. The cost was measured: a
+/// read that as the organization named on its own. The cost was measured: a
 /// pull request could not say which schema it was adding, in the one repository
 /// where that is the subject.
 #[test]
@@ -442,7 +442,7 @@ fn a_schema_id_passes_the_text_seam_and_a_repository_name_does_not() {
     let report = stderr(&name);
     assert!(report.contains("acme/widget-contracts"), "{report}");
 
-    // And the organisation in a sentence, which is the shape the exemption must
+    // And the organization in a sentence, which is the shape the exemption must
     // not reach: no id follows the name, so there is nothing to tell it from.
     let alone = guard_text(
         &root,
@@ -459,7 +459,7 @@ fn a_schema_id_passes_the_text_seam_and_a_repository_name_does_not() {
 }
 
 /// A repository under a declared owner names itself, and the owner half of that
-/// name is not the organisation named on its own. The owner in a sentence of
+/// name is not the organization named on its own. The owner in a sentence of
 /// its own, in the same repository, still is.
 #[test]
 fn a_checkout_under_a_declared_owner_names_itself_and_not_its_owner() {
@@ -489,7 +489,7 @@ fn a_checkout_under_a_declared_owner_names_itself_and_not_its_owner() {
     let alone = guard_text(&root, b"Built at example-org.\n", EXAMPLE_HOME, None);
     assert_eq!(code(&alone), 1, "{}", stderr(&alone));
     assert!(
-        stderr(&alone).contains("example-org is a private organisation, named on its own"),
+        stderr(&alone).contains("example-org is a private organization, named on its own"),
         "{}",
         stderr(&alone)
     );
@@ -704,7 +704,7 @@ const ZERO_WIDTH_BODY: &[u8] = "Ship\u{200B} it\n".as_bytes();
 
 /// The two observed failures, in one body: an accented city name, a degree
 /// sign in a longitude and a greater-or-equal sign in a quota were refused
-/// as paste artefacts and retyped as `deg` and `>=` to satisfy the tool.
+/// as paste artifacts and retyped as `deg` and `>=` to satisfy the tool.
 #[test]
 fn accented_text_a_degree_sign_and_a_comparison_sign_pass_guard_text() {
     let root = workspace(MESSAGE_POLICY);

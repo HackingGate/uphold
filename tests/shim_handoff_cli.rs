@@ -1428,7 +1428,7 @@ fn a_rule_reached_through_a_consultation_keeps_its_own_scope() {
     // policy and asked none of them whose destinations they were about, so a
     // `public-target` rule scoped by the table was consulted about a PRIVATE
     // repository -- every `gh issue comment`, `pr create` and `git push` whose
-    // text named the workspace's own organisation was refused, and the only way
+    // text named the workspace's own organization was refused, and the only way
     // out switched the marker check off along with it.
     let root = consulted_rule_workspace();
     let calls = root.join("gh-calls.log");

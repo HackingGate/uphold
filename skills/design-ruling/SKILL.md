@@ -59,7 +59,7 @@ out is an answer the records never see. Before ruling on a question:
 
 1. Name the published standard each part of the question reads, writes,
    speaks or implements (an RFC, ISO, W3C or ECMA text, or the protocol the
-   design is modelled on), and the convention of the neighbouring tools. The
+   design is modeled on), and the convention of the neighboring tools. The
    framer writes it under the question, before the options, on one line:
    `Standard: <the standard, with a link>`, or
    `Standard: none -- <why none fits>`. A question that lacks the line is not
@@ -115,7 +115,7 @@ decision of a MADR 4.0 record:
    source's `locator` or URL fragment too.
 5. Where no option meets the goal the records state, answer that none does,
    and cite the line that states the goal.
-6. Name the closest ruled precedent: an earlier design issue labelled
+6. Name the closest ruled precedent: an earlier design issue labeled
    `design:accepted`, or `ruling:accepted` where the repository still carries
    that label, whose `Answered:` line cites the same record items. None: say
    so.

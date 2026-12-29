@@ -282,7 +282,7 @@ fn an_include_may_name_a_path_inside_a_mount_and_the_floor_counts_the_member_fil
 }
 
 #[test]
-fn a_members_own_not_text_declaration_is_honoured_for_its_files() {
+fn a_members_own_not_text_declaration_is_honored_for_its_files() {
     let root = superproject("reach-attributes");
     let member = root.join("canary");
     write(&member, ".gitattributes", "*.bin -text\n");
@@ -425,7 +425,7 @@ fn nested(kind: &str) -> PathBuf {
 }
 
 /// Check out the inner member of a [`nested`] fixture.
-fn initialise_inner(root: &Path) {
+fn initialize_inner(root: &Path) {
     support::git(
         &root.join("outer"),
         &[
@@ -454,13 +454,13 @@ fn a_member_that_pins_a_member_is_followed_at_every_depth() {
         text(&output)
     );
 
-    initialise_inner(&root);
-    let initialised = scan(&root);
-    assert_eq!(code(&initialised), 1, "{}", text(&initialised));
+    initialize_inner(&root);
+    let initialized = scan(&root);
+    assert_eq!(code(&initialized), 1, "{}", text(&initialized));
     assert!(
-        text(&initialised).contains("outer/inner/deep.md:1:"),
+        text(&initialized).contains("outer/inner/deep.md:1:"),
         "{}",
-        text(&initialised)
+        text(&initialized)
     );
 }
 
@@ -473,7 +473,7 @@ fn a_scan_run_from_a_hook_asks_each_member_about_itself() {
     // every depth -- here the inner member, which only the outer member's own
     // configuration marks inactive.
     let root = nested("reach-hooked");
-    initialise_inner(&root);
+    initialize_inner(&root);
     support::git(
         &root.join("outer"),
         &["config", "submodule.inner.active", "false"],

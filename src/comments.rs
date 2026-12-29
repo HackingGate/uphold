@@ -8,7 +8,7 @@
 //! list of lines, and the language decides what one is.
 //!
 //! The distinction that matters most here is the one a prefix test cannot make.
-//! `///` starts with `//`, so any check that recognises a comment by its opening
+//! `///` starts with `//`, so any check that recognizes a comment by its opening
 //! characters treats a Rust doc comment as an ordinary one -- and a tool that
 //! then deletes what it matched deletes the documentation of a public item. The
 //! grammar gives the doc comment its own marker node, so [`Comment::doc`] is
@@ -104,7 +104,7 @@ pub(crate) struct Comment {
     /// against, so a pattern never has to know how a language spells `//`.
     pub text: String,
     /// A documentation comment: `///` and `//!` in Rust. Kept apart from the
-    /// ordinary kind because it is an artefact -- rustdoc publishes it -- and a
+    /// ordinary kind because it is an artifact -- rustdoc publishes it -- and a
     /// rule that treats it as a comment about the code is a rule that deletes
     /// the public API's documentation.
     ///
@@ -143,7 +143,7 @@ const FILLER: &[&str] = &[
 /// Words that make a comment an explanation rather than a restatement.
 ///
 /// A comment that says WHY -- a reason, a condition, a hazard -- is the comment
-/// worth keeping, and no subset test can recognise one: "close the file" and
+/// worth keeping, and no subset test can recognize one: "close the file" and
 /// "close the file or the lock outlives the process" have the same words plus a
 /// clause. The clause is what this list finds.
 const EXPLANATORY: &[&str] = &[
@@ -515,7 +515,7 @@ fn is_unit(token: &str) -> bool {
 /// Whether two words name the same thing.
 ///
 /// Exact match, then a shared stem, then a prefix of at least four characters --
-/// which is what lets `config` recognise the `CONF` in `DNSMASQ_CONF_FILE`.
+/// which is what lets `config` recognize the `CONF` in `DNSMASQ_CONF_FILE`.
 /// Four rather than three because `set` would otherwise match `settings`,
 /// `setup` and `setter` alike, and a comment saying `set` beside code that
 /// settles something is not a restatement.
@@ -573,7 +573,7 @@ pub(crate) fn is_trivial(comment: &Comment) -> bool {
     if comment.text.contains('=') || comment.text.contains('→') || comment.text.contains("->") {
         return false;
     }
-    // A parenthesised aside is a qualification -- `(optional, comma-separated)`
+    // A parenthesized aside is a qualification -- `(optional, comma-separated)`
     // -- and the words inside it are the part the code does not carry.
     if comment.text.contains('(') && comment.text.contains(')') {
         return false;
@@ -806,7 +806,7 @@ mod tests {
     }
 
     #[test]
-    fn a_parenthesised_aside_is_the_part_the_code_does_not_carry() {
+    fn a_parenthesized_aside_is_the_part_the_code_does_not_carry() {
         let found = rust(
             "fn f() {\n    // Ports (optional, comma-separated)\n    let ports = prompt(\"Ports\");\n}\n",
         );

@@ -1,6 +1,6 @@
 //! CLI-level tests for what `uphold audit --for-publication` COVERS.
 //!
-//! The sibling file, `audit_cli.rs`, tests the judgement: which names count and
+//! The sibling file, `audit_cli.rs`, tests the judgment: which names count and
 //! under whose visibility. These test the other half, which is the half that
 //! fails silently -- whether the surfaces a flip republishes were opened at all,
 //! and whether this subcommand tells the truth about the ones it could not open.
@@ -19,7 +19,7 @@ use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A fictional owner, deliberately. A fixture that hardcoded the real one would
-/// write a private organisation's name into the tree -- a surface a flip
+/// write a private organization's name into the tree -- a surface a flip
 /// republishes -- which is the exact thing the code under test refuses.
 ///
 /// The owners come from a file OUTSIDE the repository, for the reason the audit

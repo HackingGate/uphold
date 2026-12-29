@@ -61,7 +61,7 @@ pub(crate) fn message_text(request: &Request<'_>) -> Result<(PathBuf, String)> {
     Ok((path, text))
 }
 
-/// Every message this run is actually about, labelled.
+/// Every message this run is actually about, labeled.
 ///
 /// At `pre-push` that is the messages of the commits being published, and NOT
 /// `.git/COMMIT_EDITMSG`. Reading the fallback there is the same mistake the
@@ -113,7 +113,7 @@ pub(crate) fn ai_author_in(rule: &crate::config::Rule, label: &str, text: &str) 
 /// The codepoints a message rule's `allow` admits.
 ///
 /// Read at load, where a bad entry is refused with the rule's id on it, and
-/// again at each judgement, so the guard reads the declaration and never a
+/// again at each judgment, so the guard reads the declaration and never a
 /// copy of it. The file guard's `allow` takes a path glob after the codepoint;
 /// a message has no path, so an entry carrying one here would be a glob read
 /// by nothing, and it is refused rather than dropped.
@@ -180,7 +180,7 @@ pub(crate) fn unusual_unicode_in(
     unusual_unicode_over(rule, label, text, &headlines)
 }
 
-/// The judgement, with the lines that are a subject.
+/// The judgment, with the lines that are a subject.
 fn unusual_unicode_over(
     rule: &crate::config::Rule,
     label: &str,

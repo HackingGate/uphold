@@ -167,7 +167,7 @@ fn resolve_artifact(anchor: &Anchor, root: &Path) -> Option<String> {
     };
     // `standard_filters(false)`, and it is the difference between this check
     // working and this check being wrong about the case it exists for. The
-    // default walk honours `.gitignore`, `.ignore`, `.git/info/exclude` and the
+    // default walk honors `.gitignore`, `.ignore`, `.git/info/exclude` and the
     // global ignore file -- and a captured artifact is very often exactly the
     // thing a repository declines to track. Under the default an ignored
     // filing that is sitting right there reads as "nobody captured this",
