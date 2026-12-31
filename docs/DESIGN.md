@@ -218,26 +218,22 @@ refuses a catalog where a search would have two answers.
 
 ## One flat id namespace
 
-A single namespace of rule ids lets a claim name a rule by id alone. It also
-removes a class of drift that existed while the checks were seven separate
-table names: any consumer reasoning about "the rules" had to carry its own list
-of those names, and one such list was short by one. A `language_rule` claim was
-reported as enforcing nothing while it was in fact enforced, and neither side
-could catch it.
+A single namespace of rule ids lets a claim name a rule by id alone. With one
+table name per kind of check, any consumer reasoning about "the rules" would
+carry its own list of those names, and a list short by one reports an enforced
+claim as enforcing nothing.
 
 ## Guards: `git.hooks` is the whole registration
 
-The hook lists were a `match` arm in the binary until v3, so a repository could
-not add a hook, drop one it found too slow, or read its own answer out of its
-own configuration. The trade-offs are now lines a reader can edit rather than
-arguments sealed in a source comment: for example, the tree-wide name scan is
+The hook lists are lines a reader can edit rather than a `match` arm in the
+binary, so a repository can add a hook, drop one it finds too slow, and read its
+own answer out of its own configuration. The tree-wide name scan, for example, is
 not at `pre-commit` because it asks the forge about every distinct name in the
 tree.
 
-There was **no configuration file** for these before: allow-lists, visibility
-pins and owner pins were environment variables, and the `<OWNER>_`-prefixed
-scheme existed only because the environment was the only surface while one
-machine holds several workspaces. A per-workspace file *is* the workspace scope.
+Allow-lists, visibility pins and owner pins are in that file too, not in
+environment variables: one machine holds several workspaces, and a per-workspace
+file *is* the workspace scope.
 
 ### Which bytes a guard reads
 
@@ -261,7 +257,7 @@ a remote with every hook passing and no override in use.
 
 ### One override spelling
 
-`UPHOLD_ALLOW` replaced five differently named variables. The id is in it, so
+The rule's id is in `UPHOLD_ALLOW`, so
 what was switched off is legible in a shell history and in a CI log. It stays
 in the environment and is deliberately not a rule field: a bypass belongs to one
 invocation by whoever is running it, and written into the policy file it would
@@ -466,10 +462,9 @@ that coverage to another transport or an unknown command grammar.
 
 ### `before` scopes a checker
 
-Until v3 a checker was consulted by every declared shim: a check written for a
-pull-request body was also asked about a branch name on `git push` and a tarball
-on `npm publish`, and every one of those answers was a pass over a subject the
-rule had nothing to say about.
+A checker is consulted only by the shims `before` names. A check written for a
+pull-request body has nothing to say about a branch name on `git push` or a
+tarball on `npm publish`, and a pass over either would mean nothing.
 
 `UPHOLD_KIND` carries the kind for the same reason: a checker that greps prose
 for a private name and one that judges a branch name are not the same checker,
@@ -505,14 +500,10 @@ is enforced at another seam.
 `no-stale-hook-pins` asks both halves of one question of one answer: whether a
 pin has fallen behind the newest upstream tag, and whether the ref it names
 exists at all. The first half is asked of lefthook refs only; for a pre-commit
-`rev:` it belongs to `prek update --check`, run by the consumer. They were
-two checkers for a while (a `check_hook_pins.py` script beside the guard), and
-that arrangement is the drift this section warns about: the two read the same
-`rev:` lines, reached the same remote, and were free to return different
-verdicts, and did. The guard counted a pin whose remote it could not reach as
-passed, while the script called the same pin unresolvable, so the answer a
-repository got depended on which seam ran. One `git ls-remote` now answers both,
-and a pin that could not be checked is exit 2 rather than either verdict.
+`rev:` it belongs to `prek update --check`, run by the consumer. One `git
+ls-remote` answers both, because two checkers reading the same `rev:` lines are
+free to return different verdicts. A pin that could not be checked is exit 2
+rather than either verdict.
 
 A pin bumped ahead of a release that was never cut still fails at hook-init,
 before any hook runs, so nothing downstream of the clone can report it. That is
